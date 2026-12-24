@@ -2,20 +2,188 @@
  * 3d-pose-art.d.ts — 3d-pose-art 库（git 依赖）的 ambient 类型声明。
  *
  * 3d-pose-art 是纯 ESM JS（无 .d.ts），TS strict 下 import 会报 TS7016。
- * 这份声明给导演台用到的面定类型；库侧类型随导演需求稳定再收紧
- * （或库端补 JSDoc / .d.ts 后撤掉这份 ambient）。
+ *
+ * ⚠ 两条写法上的坎，别再踩：
+ * 1. **故意不带** `[key: string]: any` 兜底索引。v0.1.1 那份带了，于是 `stage.members()` /
+ *    `stage.camera` 这类「库出口上根本没有的键」照样过 typecheck，运行时才是 undefined ——
+ *    导演台的计数 / fov / 重置视角就这么静默失效了一整轮（构建全绿，页面是死的）。
+ *    键写全、写错就报错，是这份声明存在的意义。
+ * 2. **全部关在 `declare module` 里**，顶层不留 export。顶层一有 export，这份 .d.ts 就成了
+ *    模块，里面的 ambient 模块声明不再绑定到全局，import 照样 TS7016。
+ *
+ * 面照 v0.1.2 的 createStage 出口列：hostRuntime（stage.js:849）+ stageApi（stage.js:3610）
+ * + ready / destroy / isDisposed。库侧补 JSDoc / .d.ts 后撤掉这份 ambient。
  */
 declare module "3d-pose-art" {
+  /** three 的 Vector3 最小子集（库走 peerDependency，这里不引 three 的类型）。 */
+  export interface StageVector3 {
+    fromArray(value: number[]): StageVector3;
+    toArray(): number[];
+    x: number;
+    y: number;
+    z: number;
+  }
+
+  export interface StageCamera {
+    fov: number;
+    position: StageVector3;
+    updateProjectionMatrix(): void;
+  }
+
+  export interface StageOrbit {
+    target: StageVector3;
+    update(): void;
+    dispose?(): void;
+  }
+
+  /** hostCommands.dispatch 的回复契约：成功 {ok:true, data}，失败 {ok:false, error}（中文原因）。 */
+  export interface HostCommandResult<T = Record<string, any>> {
+    ok: boolean;
+    data?: T;
+    error?: string;
+  }
+
+  export interface HostCommands {
+    /** 动作清单（pose:call 的 action 取值） */
+    actions(): string[];
+    /** 分发一个动作；动作层自己把失败收成 {ok:false, error}，不抛给调用处 */
+    dispatch(action: string, args?: Record<string, any>): Promise<HostCommandResult>;
+  }
+
+  /** meta/list 的一行（素体 / 外观 / 视角 / 导出格式 / 道具项共用这张形状）。 */
+  export interface StageMetaRow {
+    key: string;
+    label: string;
+    hint?: string;
+    group?: string;
+    suffix?: string;
+    def?: boolean;
+    source?: string;
+    preview?: string;
+    cloud?: boolean;
+    path?: string;
+  }
+
+  export interface StagePlaybackState {
+    time: number;
+    isPlaying: boolean;
+    loop: boolean;
+    speed: number;
+    duration: number;
+  }
+
+  export interface StageMember {
+    id: string;
+    key: string;
+    x: number;
+  }
+
   export interface StageController {
+    /* ---- 生命周期 ---- */
     /** 素体装载门禁：mount 完成 resolve（失败回落程序化骨架也 resolve true）。 */
     ready: Promise<boolean>;
     /** 销毁：停渲染循环 + 释放 renderer。离页必须调，否则 rAF 泄漏。 */
     destroy(): void;
     isDisposed(): boolean;
-    /** 干净截图（UI 通道）；无头（ui:false）下返回 null——导演台自取 canvas.toDataURL。 */
+
+    /* ---- 宿主命令通道：面板动作的唯一入口 ---- */
+    hostCommands: HostCommands;
+    /** 画布状态快照（素体 / 人数 / 道具数 / 姿势模式 …） */
+    hostState(): Record<string, unknown>;
+
+    /* ---- 多人调度 ---- */
+    members(): StageMember[];
+    memberHips(): unknown[];
+    setMembers(count: number, keys?: (string | null)[] | null): Promise<StageMember[]>;
+    switchCharacter(key: string): Promise<unknown>;
+    addMember(key?: string): Promise<unknown>;
+    removeMember(): boolean;
+
+    /* ---- 相机与渲染句柄：机位（fov / 重置视角）与自取截图都要这几个 ---- */
+    camera: StageCamera;
+    orbit: StageOrbit;
+    renderer: any;
+    scene: any;
+    group: any;
+    bounds(): { min: number[]; max: number[]; center: number[]; size: number[] } | null;
+
+    /* ---- 场景文件 v2：整场导出 / 套用 / 解析 ---- */
+    exportSceneFile(opts?: {
+      meta?: Record<string, any>;
+      view?: unknown;
+      withOpenPose?: boolean;
+    }): Record<string, any>;
+    applySceneFile(file: Record<string, any>, opts?: Record<string, any>): Promise<Record<string, any>>;
+    parseSceneText(text: string): Record<string, any>;
+    sceneFileToText(file: Record<string, any>): string;
+    summarizeSceneFile(file: Record<string, any>): Record<string, any>;
+
+    /* ---- 物体层（道具） ---- */
+    props: any;
+    listProps(): Array<Record<string, any>>;
+    propOptions(): StageMetaRow[];
+
+    /* ---- 元数据（面板下拉与勾选组都从这份来，宿主不复刻定义） ---- */
+    characterOptions(): StageMetaRow[];
+    characterFootprints(): Array<{ minX: number; maxX: number; minZ: number; maxZ: number }>;
+    presets(): StageMetaRow[];
+    formats: StageMetaRow[];
+    sizes: number[];
+    views: StageMetaRow[];
+    looks: StageMetaRow[];
+    motions(): StageMetaRow[];
+
+    /* ---- 外观 ---- */
+    applyLook(key: string): string | null;
+    getLook(): string;
+    switchLook(): string;
+    setLook(key: string): string | null;
+    setOutline(on: boolean): boolean;
+    setSubjects(on: boolean): boolean;
+
+    /* ---- 素体注册表（自定义基座） ---- */
+    customCharacterKeys(): string[];
+    registerCharacter(entry: Record<string, any>, opts?: Record<string, any>): unknown;
+    unregisterCharacter(key: string, opts?: Record<string, any>): boolean;
+
+    /* ---- 资源地址：assetBase 覆盖后的取数口径 ---- */
+    assetUrl(path: string): string;
+    deployBase: string;
+
+    /* ---- 姿态原语（控制器在素体就绪前是 null，一律给 false / null 不抛） ---- */
+    setPoseMode(on: boolean): boolean;
+    togglePoseMode(): boolean;
+    resolveIKRoute(bone: string): unknown;
+    boneByShortName(name: string): unknown;
+    groundPose(): unknown;
+    /** 删画布上当前选中的一样东西：点中的物体优先，没物体选中时删当前素体（只剩一个不删）。
+     *  返回 true = 删掉了，调用方该吃掉这个按键（Delete / Backspace 由宿主页面绑）。 */
+    deleteSelected(): boolean;
+
+    /* ---- 截图与导出 ---- */
+    /** 干净截图（藏掉编辑器辅助物）；素体未就绪时 null。 */
     snapshot(): string | null;
-    /** hostRuntime 面（getController/switchCharacter/addMember/playback/scriptApply/…），暂松类型。 */
-    [key: string]: any;
+    exportImages(opts?: { view?: string; size?: number }): Record<string, string> | null;
+    exportClayImage(opts?: Record<string, any>): Record<string, string> | null;
+    exportSelfSubject(opts?: Record<string, any>): Record<string, any> | null;
+    applySubject(subject: Record<string, any>, opts?: Record<string, any>): unknown;
+    importOpenPose(input: unknown, opts?: Record<string, any>): unknown;
+    exportOpenPose(opts?: Record<string, any>): unknown;
+
+    /* ---- 时间轴 / 播放 / 脚本 ---- */
+    sceneView(): { camera: number[]; target: number[]; fov: number };
+    playback(): StagePlaybackState;
+    setPlayback(opts: { playing?: boolean; loop?: boolean; time?: number }): StagePlaybackState;
+    scriptApply(script: unknown, opts?: Record<string, any>): Promise<Record<string, any> | null>;
+    applySceneFrame(time: number, view: Record<string, any>): void;
+
+    /* ---- 杂项 ---- */
+    getController(): any;
+    getHips(): unknown;
+    getPropRuntime(): any;
+    syncUI(): void;
+    toast(msg: string): void;
+    state(): Record<string, unknown>;
   }
 
   export function createStage(

@@ -2,6 +2,7 @@
   "id": "director",
   "api": 1,
   "host": "host/index.js",
+  "devProxy": ["/director"],
   "page": {
     "module": "web/page.js",
     "title": "3D 导演台",

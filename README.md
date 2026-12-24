@@ -4,14 +4,14 @@ Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）：导演台页面�
 截图导出进素材库 `gallery/Director/`）+ 画布参考节点（只读，不铺运行腿 —— 与 pose-ext
 同口径：出图落素材库，画布上摆的是结果不是任务）。
 
-**与 pose-ext 的区别**：pose-ext 把 3D 包做成独立 SPA 用 iframe 嵌入（postMessage 桥）；
-导演台**不走 iframe** —— 三个直接在页面自己的 `<canvas>` 上渲染（three.js 直渲，v1 先占 2D
-占位，截图走 `canvas.toDataURL()`），不需要 iframe + postMessage 桥。
+**与 pose-ext 的分工**：两个扩展都**不走 iframe** —— 各自在页面自己的 `<canvas>` 上用
+`createStage` 直渲 3D（three.js）。pose-ext 管摆「人」（姿势 / 素体 / 参考图导出）；
+导演台管摆「镜头与场面」（机位 / 多角色调度 / 道具 / 默认布景 / 分镜截图）。
 
-**v1 骨架说明**：3D 场景与截图采集待接入（three.js 场景待接入页面 canvas）；
-宿主侧先给状态 / 截图导出两条路由，页面侧先占位。后端调用走 `fetch` 直接打本扩展
-自己的 `/director/*` 路由 —— studio 的 engine 客户端不内置 director 方法（与 pose-ext
-复用 studio 已内置的 pose 方法不同）。
+**能力现状**：画布直渲（素体 / 多人调度 / 机位 / 道具 / 姿势面板 / 默认布景）+ 截图导出进素材库
+`gallery/Director/`；宿主侧给状态 / 截图导出两条路由 + 模型伺服（`/director-models/`）。
+后端调用走 `fetch` 直接打本扩展自己的 `/director/*` 路由 —— studio 的 engine 客户端不内置
+director 方法（与 pose-ext 复用 studio 已内置的 pose 方法不同）。
 
 ## 安装
 
@@ -47,6 +47,29 @@ npm test             # node --test（host.test.mjs 假 api 跑路由判据）
 ```
 
 注意：Node ≥ 23 的 `--test` 不再吃目录参数，`npm test` 用的是 glob 形式 `tests/*.test.mjs`。
+
+## 开发：改 3d-pose-art 库不用发版
+
+库在 `package.json` 里钉的是 git tag（**发版口径**）。但开发期改库**不用**走「改库 → 打 tag →
+push → 两个扩展 npm install」那一串：`vite.config.ts` 有一条 `resolve.alias` —— 兄弟仓库
+`../3d-pose-art` 在，就把包指到它的 `src/stage.js`；不在（CI / 别的机器）回落 node_modules
+里的钉版依赖，构建口径不变。
+
+```
+npm run watch        # vite build --watch：改库 / 改页面自动重 build
+npm run build        # 或手动一次
+```
+
+开发环就是：改库 → 扩展重 build → 刷新浏览器。
+
+- **为什么不会双份 three**：只有库自己 `import three`（两个扩展都不直接引），指到兄弟仓库后
+  three 从库自己的 node_modules 解析，全链仍是一份，不会出现双实例。
+- **发版**：照旧在库仓库打 tag、把两个扩展的依赖串升到新 tag；alias 只在兄弟仓库存在时生效。
+- **注意**：本机 `npm run build` 一律用兄弟仓库源码。要构建「钉在某个 tag」的产物，得让兄弟
+  仓库停在那个 tag（或临时移开）。
+- **给库加公开键时**：`stage.js` 里 `__poseDebug`（调试钩子）与 `stageApi`（公开出口）形状相近，
+  锚点别只靠缩进 —— v0.1.3 就把 `deleteSelected` 加进了 `__poseDebug`，公开出口拿不到，
+  消费方报 not a function（v0.1.4 修）。加键时锚点要带 `stageApi` 独有的上下文。
 
 ## 目录
 

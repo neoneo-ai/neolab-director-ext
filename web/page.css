@@ -1,135 +1,414 @@
-/* page.css — 导演台页样式（v1 骨架，iframe-free）。 */
-.ns-page.ns-director {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  height: 100%;
+/* ============ 3D 导演台（画布外壳照姿势页那一套搬） ============
+   画布吃满整页 + 画布上的两条透明工具条与弹层 + 道具弹窗。
+   颜色一律取宿主页 :root 的 --ns-* token，页面自身不引入第二套色板。
+   这一族必须住在顶层：嵌进 @media 里桌面宽度下一条都不生效。 */
+
+/* 页壳吃满整页（44px 是顶栏）。满幅同时撤 #app 的夹档与内边距：画布跟着窗口走。 */
+#app:has(.ns-director) {
+  padding: 0;
+  max-width: none;
 }
 
-.ns-director-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 4px 0;
-}
-
-.ns-director-status {
-  color: var(--ns-muted, #888);
-  font-size: 12px;
-}
-
-/* 舞台容器：createStage 的容器化尺寸（库 v0.1.1 ResizeObserver）让 renderer 按本容器
-   clientWidth/Height 适配。aspect-ratio 给容器定死比例（布局前 canvas 不会塌成 0 高），
-   canvas 填满容器；scene.js 的 inline 尺寸随容器变化由 ResizeObserver 跟进。 */
-.ns-director-stage {
-  position: relative;
-  width: 100%;
-  max-width: 960px;
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--ns-border, #444);
-  border-radius: 8px;
-  background: #111;
-  overflow: hidden;
-  line-height: 0;
-}
-
-.ns-director-stage > canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+.ns-director {
+    position: relative;   /* 工具条与弹层浮在画布上，靠这一条定位 */
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 44px);
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
 }
 
 .ns-director-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--ns-border, #444);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ns-fg, #ddd);
-  cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--ns-border-soft, var(--ns-border, #444));
+    border-radius: 8px;
+    background: var(--ns-raised, #1a1a1a);
+    color: var(--ns-fg, #ddd);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
-.ns-director-btn:hover {
-  background: var(--ns-hover, #222);
+.ns-director-btn:hover { background: var(--ns-field-hover, #222); border-color: var(--ns-accent, #4a9eff); }
+
+.ns-director-btn:disabled { opacity: .45; cursor: default; }
+
+/* 舞台：满幅，不再夹 960px 也不再留边框 —— 画布就是这一页本身 */
+.ns-director-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
 }
 
-.ns-director-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.ns-director-stage > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
-.ns-director-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* 透明工具条：画布吃满整页，控件从这两条钮上点开弹层。底色是面板色掺透明再模糊 */
+.ns-director-dock {
+    position: absolute;
+    top: 8px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ns-panel, #16181d) 55%, transparent);
+    backdrop-filter: blur(8px);
 }
 
-.ns-director-group {
-  border: 1px solid var(--ns-border, #444);
-  border-radius: 8px;
-  padding: 8px;
+.ns-director-dock-left { left: 8px; }
+.ns-director-dock-right { right: 8px; }
+.ns-director-dock[hidden] { display: none; }
+
+.ns-director-dock-btn { background: transparent; border-color: transparent; }
+.ns-director-dock-btn:hover { background: rgb(255 255 255 / 10%); border-color: var(--ns-accent, #4a9eff); }
+.ns-director-dock-btn-on { background: var(--ns-primary-soft, #1d2733); border-color: var(--ns-primary, #4a9eff); }
+
+/* 弹层：浮在画布上的一扇面板，一次只留一扇，Esc / 点弹层外 / 再点同一条钮都关 */
+.ns-director-pop {
+    position: absolute;
+    top: 52px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(340px, calc(100% - 16px));
+    max-height: calc(100% - 62px);
+    overflow: auto;
+    padding: 10px;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ns-panel, #16181d) 84%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
 }
 
-.ns-director-group-title {
-  font-weight: 600;
-  margin-bottom: 6px;
+.ns-director-pop-left { left: 8px; }
+.ns-director-pop-right { right: 8px; }
+.ns-director-pop[hidden] { display: none; }
+
+.ns-director-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
 }
 
-.ns-director-select {
-  background: var(--ns-raised, #1a1a1a);
-  color: var(--ns-fg, #ddd);
-  border: 1px solid var(--ns-border, #444);
-  border-radius: 4px;
-  padding: 2px 6px;
+.ns-director-pop-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--ns-dim, #888);
 }
 
-.ns-director-chips {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+.ns-director-pop-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
 }
 
 .ns-director-head {
-  font-weight: 600;
-  font-size: 13px;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--ns-dim, #888);
+}
+
+.ns-director-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ns-border, #444);
+}
+
+.ns-director-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+/* 状态行是诊断信息不是控件：淡字，落在工具条里不抢戏 */
+.ns-director-status {
+    padding: 0 6px;
+    color: var(--ns-dim, #888);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.ns-director-select {
+    background: var(--ns-raised, #1a1a1a);
+    color: var(--ns-fg, #ddd);
+    border: 1px solid var(--ns-border, #444);
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+
+.ns-director-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ns-dim, #888);
+}
+
+.ns-director-fov {
+    width: 150px;
+    vertical-align: middle;
+}
+
+.ns-director-chips {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.ns-director-chip {
+    border: 1px solid var(--ns-border, #444);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ns-fg, #ddd);
+    padding: 2px 9px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.ns-director-chip:hover { background: var(--ns-field-hover, #222); border-color: var(--ns-accent, #4a9eff); }
+
+.ns-director-chip-on {
+    border-color: var(--ns-accent, #4a9eff);
+    background: var(--ns-primary-soft, #1d2733);
+    color: var(--ns-accent, #4a9eff);
 }
 
 .ns-director-img {
-  max-width: 100%;
-  border-radius: 4px;
+    max-width: 100%;
+    border-radius: 4px;
 }
 
 .ns-director-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* ══ 道具面板（UI 照姿势页那一套搬：名字行、分类 chip 行、数量行、一页卡片、页码条、动作行、场上道具清单） ══ */
+.ns-director-prop-chips { row-gap: 6px; }
+
+.ns-director-proppane {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    gap: 8px;
+    padding: 10px;
+    overflow: hidden;
+}
+
+.ns-director-prop-tools {
+    display: flex;
+    gap: 8px;
+}
+
+.ns-director-prop-tools .ns-director-prop-name {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+.ns-director-prop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-auto-rows: minmax(96px, auto);
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.ns-director-prop-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid var(--ns-border, #444);
+    border-radius: 8px;
+    background: var(--ns-raised, #1a1a1a);
+    font: inherit;
+    color: var(--ns-fg, #ddd);
+    text-align: center;
+    cursor: pointer;
+}
+
+.ns-director-prop-card:hover { border-color: var(--ns-accent, #4a9eff); }
+
+.ns-director-prop-card:disabled { opacity: .45; cursor: default; }
+
+.ns-director-prop-pic {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 64px;
+    border-radius: 6px;
+    background: #000;
+    overflow: hidden;
+}
+
+/* contain 不是 cover：道具是细长件，裁成方图就只剩一截 */
+.ns-director-prop-thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: grayscale(1);
+}
+
+.ns-director-prop-noimg {
+    font-size: 11px;
+    color: var(--ns-dim, #888);
+}
+
+.ns-director-prop-label {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ns-director-prop-badge {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 10px;
+    color: #0b1220;
+    background: #7fb3d6;
+    pointer-events: none;
+}
+
+.ns-director-prop-meta,
+.ns-director-prop-blank {
+    margin: 0;
+    font-size: 11px;
+    color: var(--ns-dim, #888);
+}
+
+/* 页码条：首末各三颗、当前页前后各一颗，空档用省略号接上；一页装得下整条不出 */
+.ns-director-prop-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.ns-director-prop-pager[hidden] { display: none; }
+
+.ns-director-prop-page {
+    min-width: 30px;
+    padding: 3px 8px;
+    font-size: 12px;
+}
+
+.ns-director-prop-page:disabled { opacity: .45; }
+
+.ns-director-prop-page-on {
+    border-color: var(--ns-accent, #4a9eff);
+    color: var(--ns-accent, #4a9eff);
+}
+
+.ns-director-prop-dots {
+    padding: 0 2px;
+    font-size: 12px;
+    color: var(--ns-muted, #888);
+    user-select: none;
+}
+
+.ns-director-prop-added {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 160px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ns-border, #444);
+    overflow: auto;
+}
+
+.ns-director-prop-item {
+    text-align: left;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ns-fg, #ddd);
+    padding: 3px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.ns-director-prop-item:hover { background: var(--ns-hover, #222); }
+
+.ns-director-prop-item-on { border-color: var(--ns-accent, #4a9eff); }
+
+/* 搜索框钉在弹窗标题栏右侧：内容区不再为它留一行 */
+.ns-director-prop-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: var(--ns-raised, #1a1a1a);
+    color: var(--ns-fg, #ddd);
+    border: 1px solid var(--ns-border, #444);
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.ns-director-prop-name {
+    background: var(--ns-raised, #1a1a1a);
+    color: var(--ns-fg, #ddd);
+    border: 1px solid var(--ns-border, #444);
+    border-radius: 6px;
+    padding: 4px 8px;
 }
 
 /* 画布节点卡面（canvas/nodes.js 的 render 落的那一片） */
 .ns-canvas-director {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    height: 100%;
 }
 
 .ns-canvas-director-stage {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed var(--ns-border, #444);
-  border-radius: 6px;
-  color: var(--ns-faint, #666);
-  font-size: 12px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--ns-border, #444);
+    border-radius: 6px;
+    color: var(--ns-faint, #666);
+    font-size: 12px;
 }
 
 .ns-canvas-director-note {
-  color: var(--ns-muted, #888);
-  font-size: 11px;
+    color: var(--ns-muted, #888);
+    font-size: 11px;
 }
