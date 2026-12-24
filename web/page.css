@@ -46,10 +46,21 @@
 }
 
 .ns-director-stage > canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
+
+/* 裁切参考框：标出截图会保留的区域（cover 裁切），框外压暗；不挡鼠标 */
+.ns-director-crop {
+  position: absolute;
+  z-index: 2;
+  border: 1px dashed var(--ns-accent, #4a9eff);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}
+
+.ns-director-crop[hidden] { display: none; }
 
 /* 透明工具条：画布吃满整页，控件从这两条钮上点开弹层。底色是面板色掺透明再模糊 */
 .ns-director-dock {
@@ -412,3 +423,50 @@
     color: var(--ns-muted, #888);
     font-size: 11px;
 }
+
+/* ══ 动画面板（AI 写脚本：自然语言 → beats → timeline/script 展开播放） ══ */
+.ns-director-anim-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    overflow: hidden;
+}
+
+.ns-director-anim-hint {
+    font-size: 11px;
+    color: var(--ns-dim, #888);
+}
+
+.ns-director-anim-hint-off { color: var(--ns-warn, #d9a441); }
+
+.ns-director-anim-input {
+    background: var(--ns-raised, #1a1a1a);
+    color: var(--ns-fg, #ddd);
+    border: 1px solid var(--ns-border, #444);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    min-height: 76px;
+}
+
+.ns-director-anim-input:focus { border-color: var(--ns-accent, #4a9eff); outline: none; }
+
+.ns-director-anim-out {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-top: 1px solid var(--ns-border, #444);
+    padding-top: 8px;
+}
+
+.ns-director-anim-line { font-size: 12px; color: var(--ns-fg, #ddd); }
+.ns-director-anim-warn { font-size: 12px; color: var(--ns-warn, #d9a441); }
+.ns-director-anim-err { font-size: 12px; color: var(--ns-err, #e5615e); }

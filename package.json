@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.host.json && tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "3d-pose-art": "github:neoneo-ai/3d-pose-art#v0.1.4",
+    "3d-pose-art": "github:neoneo-ai/3d-pose-art#v0.1.5",
     "three": "^0.170.0"
   },
   "devDependencies": {

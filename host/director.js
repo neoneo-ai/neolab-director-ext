@@ -68,4 +68,79 @@ function uniquePath(dir, stem, ext) {
     }
     return candidate;
 }
+function shotsDir() {
+    const dir = path.join(directorDir(), 'shots');
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+function safeShotName(raw) {
+    const base = path.basename(String(raw ?? '')).replace(/[<>:"/\\|?*]/g, '').replace(/\.+$/, '').trim();
+    if (!base)
+        throw new DirectorError('director_bad_request', '镜头名不能为空或全为禁字符');
+    return base;
+}
+function countSubjects(file, kind) {
+    const subjects = file?.subjects;
+    return Array.isArray(subjects) ? subjects.filter((s) => s?.kind === kind).length : 0;
+}
+export function listShots() {
+    const dir = shotsDir();
+    const shots = [];
+    for (const name of fs.readdirSync(dir)) {
+        if (!name.endsWith('.json'))
+            continue;
+        try {
+            const rec = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+            shots.push({
+                id: String(rec.id ?? path.basename(name, '.json')),
+                label: String(rec.label ?? ''),
+                updatedAt: String(rec.updatedAt ?? ''),
+                people: countSubjects(rec.file, 'rig'),
+                props: countSubjects(rec.file, 'prop'),
+            });
+        }
+        catch {
+            /* 坏文件跳过：一条存坏不该让整列表打不开 */
+        }
+    }
+    shots.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return { shots };
+}
+export function saveShot(label, file, meta = {}) {
+    if (!file || typeof file !== 'object' || !Array.isArray(file.subjects)) {
+        throw new DirectorError('director_bad_request', '镜头不是场景文件（要带 subjects 数组）');
+    }
+    const stem = safeShotName(label);
+    const dir = shotsDir();
+    let candidate = path.join(dir, `${stem}.json`);
+    let n = 1;
+    while (fs.existsSync(candidate)) {
+        n += 1;
+        candidate = path.join(dir, `${stem}_${n}.json`);
+    }
+    const rec = {
+        id: path.basename(candidate, '.json'),
+        label: String(label).trim() || stem,
+        updatedAt: new Date().toISOString(),
+        meta: meta ?? {},
+        file,
+    };
+    fs.writeFileSync(candidate, JSON.stringify(rec, null, 2));
+    return { id: rec.id };
+}
+export function readShot(id) {
+    const stem = safeShotName(id);
+    const dest = path.join(shotsDir(), `${stem}.json`);
+    if (!fs.existsSync(dest))
+        throw new DirectorError('director_not_found', `镜头不存在：${id}`, 404);
+    return JSON.parse(fs.readFileSync(dest, 'utf8'));
+}
+export function deleteShot(id) {
+    const stem = safeShotName(id);
+    const dest = path.join(shotsDir(), `${stem}.json`);
+    if (!fs.existsSync(dest))
+        throw new DirectorError('director_not_found', `镜头不存在：${id}`, 404);
+    fs.unlinkSync(dest);
+    return { success: true };
+}
 export { API, DIRECTOR_ERROR_CODES, bindEnv };

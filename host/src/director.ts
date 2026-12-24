@@ -75,4 +75,100 @@ function uniquePath(dir: string, stem: string, ext: string): string {
   return candidate
 }
 
+/* ── 镜头存档（<数据根>/director/shots/）────────────────────────────────────
+   一条镜头 = { id, label, updatedAt, meta, file }，file 即 stage.exportSceneFile({})
+   的 3dpose.scene/1（素体 + 姿势 + 道具 + 机位都在里面）。id 由 label 归一去重，
+   守门与 pose 的 scenes/ 同口径：Windows 禁字符与点号收尾不认。 */
+
+export interface ShotMeta {
+  note?: string
+  duration?: number
+  transition?: string
+}
+
+export interface ShotSummary {
+  id: string
+  label: string
+  updatedAt: string
+  people: number
+  props: number
+}
+
+function shotsDir(): string {
+  const dir = path.join(directorDir(), 'shots')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+function safeShotName(raw: string): string {
+  const base = path.basename(String(raw ?? '')).replace(/[<>:"/\\|?*]/g, '').replace(/\.+$/, '').trim()
+  if (!base) throw new DirectorError('director_bad_request', '镜头名不能为空或全为禁字符')
+  return base
+}
+
+function countSubjects(file: unknown, kind: string): number {
+  const subjects = (file as { subjects?: unknown[] } | null)?.subjects
+  return Array.isArray(subjects) ? subjects.filter((s) => (s as { kind?: string })?.kind === kind).length : 0
+}
+
+export function listShots(): { shots: ShotSummary[] } {
+  const dir = shotsDir()
+  const shots: ShotSummary[] = []
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.json')) continue
+    try {
+      const rec = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as Record<string, unknown>
+      shots.push({
+        id: String(rec.id ?? path.basename(name, '.json')),
+        label: String(rec.label ?? ''),
+        updatedAt: String(rec.updatedAt ?? ''),
+        people: countSubjects(rec.file, 'rig'),
+        props: countSubjects(rec.file, 'prop'),
+      })
+    } catch {
+      /* 坏文件跳过：一条存坏不该让整列表打不开 */
+    }
+  }
+  shots.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  return { shots }
+}
+
+export function saveShot(label: string, file: unknown, meta: ShotMeta = {}): { id: string } {
+  if (!file || typeof file !== 'object' || !Array.isArray((file as { subjects?: unknown }).subjects)) {
+    throw new DirectorError('director_bad_request', '镜头不是场景文件（要带 subjects 数组）')
+  }
+  const stem = safeShotName(label)
+  const dir = shotsDir()
+  let candidate = path.join(dir, `${stem}.json`)
+  let n = 1
+  while (fs.existsSync(candidate)) {
+    n += 1
+    candidate = path.join(dir, `${stem}_${n}.json`)
+  }
+  const rec = {
+    id: path.basename(candidate, '.json'),
+    label: String(label).trim() || stem,
+    updatedAt: new Date().toISOString(),
+    meta: meta ?? {},
+    file,
+  }
+  fs.writeFileSync(candidate, JSON.stringify(rec, null, 2))
+  return { id: rec.id }
+}
+
+export function readShot(id: string): Record<string, unknown> {
+  const stem = safeShotName(id)
+  const dest = path.join(shotsDir(), `${stem}.json`)
+  if (!fs.existsSync(dest)) throw new DirectorError('director_not_found', `镜头不存在：${id}`, 404)
+  return JSON.parse(fs.readFileSync(dest, 'utf8')) as Record<string, unknown>
+}
+
+export function deleteShot(id: string): { success: true } {
+  const stem = safeShotName(id)
+  const dest = path.join(shotsDir(), `${stem}.json`)
+  if (!fs.existsSync(dest)) throw new DirectorError('director_not_found', `镜头不存在：${id}`, 404)
+  fs.unlinkSync(dest)
+  return { success: true }
+}
+
 export { API, DIRECTOR_ERROR_CODES, bindEnv }

@@ -1,7 +1,7 @@
 /**
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
-import { DirectorError, bindEnv, exportScreenshot, statusPayload } from './director.js';
+import { DirectorError, bindEnv, deleteShot, exportScreenshot, listShots, readShot, saveShot, statusPayload } from './director.js';
 import { API } from './director-consts.js';
 import { MODELS_PREFIX, serveModel } from './models.js';
 function sendJson(reply, payload, status = 200) {
@@ -64,6 +64,35 @@ export default {
                 }
                 throw exc;
             }
+        });
+        // 镜头存档：列表 / 存 / 读 / 删。读与删走 POST body —— 路由表不引 path 参数，
+        // 与现有几条 POST 同形；错误形状统一 { success:false, code, error }。
+        function respond(reply, fn, status = 200) {
+            try {
+                sendJson(reply, (fn() ?? {}), status);
+            }
+            catch (exc) {
+                if (exc instanceof DirectorError) {
+                    fail(reply, exc.message, exc.status, exc.code);
+                    return;
+                }
+                throw exc;
+            }
+        }
+        api.http.get(`${API}/shots`, (_req, reply) => {
+            respond(reply, () => listShots());
+        });
+        api.http.post(`${API}/shots/save`, (req, reply) => {
+            const body = jsonBody(req);
+            respond(reply, () => saveShot(String(body.label ?? ''), body.file, (body.meta ?? {})), 201);
+        });
+        api.http.post(`${API}/shots/load`, (req, reply) => {
+            const body = jsonBody(req);
+            respond(reply, () => readShot(String(body.id ?? '')));
+        });
+        api.http.post(`${API}/shots/delete`, (req, reply) => {
+            const body = jsonBody(req);
+            respond(reply, () => deleteShot(String(body.id ?? '')));
         });
     },
 };

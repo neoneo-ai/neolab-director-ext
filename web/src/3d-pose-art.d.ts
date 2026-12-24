@@ -159,6 +159,28 @@ declare module "3d-pose-art" {
     /** 删画布上当前选中的一样东西：点中的物体优先，没物体选中时删当前素体（只剩一个不删）。
      *  返回 true = 删掉了，调用方该吃掉这个按键（Delete / Backspace 由宿主页面绑）。 */
     deleteSelected(): boolean;
+    /** 走位（D8）：读 / 改每个角色的位置与朝向。layout() 会按人数重排 x，故「排完再改」。 */
+    memberTransforms(): Array<{ id: number; key: string; x: number; y: number; z: number; rotationY: number; active: boolean }>;
+    setMemberTransform(id: number, patch: { x?: number; y?: number; z?: number; rotationY?: number }): { id: number; x: number; y: number; z: number; rotationY: number };
+    /** 参考图平面（D10）：描图板层。导出截图时整层照旧隐藏。 */
+    refPlanes: {
+      add(subject: Record<string, any>): Promise<{ ok: boolean; id?: string; error?: string }>;
+      list(): Array<Record<string, any>>;
+      count(): number;
+      update(id: string, patch: Record<string, any>): unknown;
+      remove(id: string): unknown;
+      clear(): unknown;
+      select(id: string | null): unknown;
+      setVisibleAll(on: boolean): unknown;
+    };
+    /** HDRI 全景背景：.exr/.hdr 当环境 + 全景/纯色来回。look 管纯色底，HDRI 管环境贴图 + 照明。 */
+    hdri: {
+      readonly mode: string;
+      loadFromFile(f: File): Promise<{ ok: true; label: string; width: number; height: number }>;
+      useHdri(): unknown;
+      useColor(): unknown;
+      toggle(): unknown;
+    };
 
     /* ---- 截图与导出 ---- */
     /** 干净截图（藏掉编辑器辅助物）；素体未就绪时 null。 */

@@ -1,0 +1,343 @@
+/**
+ * animation.ts — 动画面板（导演台）：自然语言 → LLM 写节拍脚本 → timeline/script 展开 → 播放。
+ *
+ * 为什么这条路走得通：库的 timeline/scriptAnim 本就是「LLM 的动作意图 → 时间轴关键帧」的
+ * 展开器 —— 模型只写动作名与几个参数（哪个动作、哪档镜头、缓动、move 目标坐标），展开过程
+ * 确定性、认不出的动作丢掉并回报原因，不崩。这个面板把自然语言喂给 studio 的
+ * /studio/llm/stream（task=chat + 自定义系统提示），收回一段 JSON，交给 timeline/script 展开播放。
+ *
+ * 同源可达：扩展页与宿主同源（/studio 恒代理），回环免 token —— 与 directorFetch 一样裸 fetch，
+ * 不经 engine 客户端（注入面的 engine 是 unknown，且扩展的口径就是不 import studio 内部）。
+ *
+ * 根运动（move）：库侧 rootTrackAt 是旁路通道（与道具轨同纪律），这里只负责把带 move 的脚本
+ * 送到 timeline/script；角色真的挪位由 stage.js 的 syncScriptRoot 跟播放头做。
+ */
+import { el, onPageLeave, t, tf, toast } from "./ext";
+import { btn, group, row, sel } from "./widgets";
+import type { StageController } from "3d-pose-art";
+
+/* ── 纯逻辑：词表 → 系统提示；模型回文 → beats 数组 ── */
+
+/** motion/list 回包里这个面板要用的那几样（其余键不读）。 */
+export interface ScriptVocab {
+  motions: Array<{ key: string; label: string; group?: string }>;
+  cameras: string[];
+  easings: string[];
+  maxBeats: number;
+  maxSeconds: number;
+  move: { maxRange: number };
+}
+
+/**
+ * 系统提示：脚本 schema + 动作词表 + 约束。模型只写 JSON，程序直接解析播放 ——
+ * 词表从 motion/list 现读，库改了动作清单提示跟着改，不在这里复刻一份。
+ */
+export function buildScriptSystem(v: ScriptVocab): string {
+  const motionLines = (v.motions ?? []).map((m) => `${m.key}(${m.label})`).join("、");
+  const maxRange = v.move?.maxRange ?? 30;
+  const cameras = (v.cameras ?? []).join("/");
+  const easings = (v.easings ?? []).join("/");
+  return [
+    "你是 3D 动画脚本作者。把用户的想法拆成一拍一拍的脚本（beats）。",
+    "要求：",
+    '1. 只输出一个 JSON 对象，不带 markdown 围栏、不带解释、不带标题：{"beats":[...]}',
+    `2. 每拍这些键：action（中文动作名，给人看）；source（固定写 {"kind":"motion","key":"<动作key>"}）；seconds（0.2 到 ${v.maxSeconds} 的数）；easing（${easings} 选一个）；camera（${cameras} 选一个）；move（可选）。`,
+    `3. move 是根运动（角色真的挪位）：{"to":[x,z],"facing":度数} —— 走到台面目标坐标 [x,z]（米，每轴 ±${maxRange} 以内）；facing 可选（度数，到达后面朝的方向）。不写 move 的拍原地做动作。`,
+    `4. 动作 key 只能从这份清单里挑（key(中文名)）：${motionLines}`,
+    `5. 把用户的中文动作词映射到清单里的 key；别造清单外的 key；最多 ${v.maxBeats} 拍，按想法写 2-6 拍。`,
+    "6. 走路段配 source key=walk 并写 move，角色才会边走边挪位；只写 walk 不写 move 是原地踏步。",
+    "7. 只输出 JSON。",
+  ].join("\n");
+}
+
+/** 剥模型常包的围栏：```json … ``` 或裸 ``` … ```（与库侧 parseStoryboardShots 同口径）。 */
+export function stripFences(text: string): string {
+  const fenced = /^```[a-zA-Z]*\s*\n?([\s\S]*?)\n?\s*```$/.exec(text.trim());
+  return fenced ? fenced[1].trim() : text.trim();
+}
+
+/**
+ * 模型回文 → beats 数组：整份解析失败就取首 { 末 } / 首 [ 末 ] 再试一次（tolerate 前后带一句人话）；
+ * 数组直接用，对象取 beats / timeline / segments；一条没有显式抛，不静默回落。
+ */
+export function extractBeats(text: string): unknown[] {
+  const cleaned = stripFences(String(text ?? ""));
+  let data: unknown;
+  try {
+    data = JSON.parse(cleaned);
+  } catch {
+    data = undefined;
+    const os = cleaned.indexOf("{");
+    const oe = cleaned.lastIndexOf("}");
+    if (os >= 0 && oe > os) {
+      try { data = JSON.parse(cleaned.slice(os, oe + 1)); } catch { data = undefined; }
+    }
+    if (data === undefined) {
+      const as = cleaned.indexOf("[");
+      const ae = cleaned.lastIndexOf("]");
+      if (as >= 0 && ae > as) {
+        try { data = JSON.parse(cleaned.slice(as, ae + 1)); } catch { data = undefined; }
+      }
+    }
+    if (data === undefined) throw new Error(t("模型回文不是合法 JSON"));
+  }
+  if (Array.isArray(data)) return data;
+  const obj = data as { beats?: unknown; timeline?: unknown; segments?: unknown };
+  const beats = obj.beats ?? obj.timeline ?? obj.segments;
+  if (!Array.isArray(beats) || !beats.length) throw new Error(t("脚本里没有 beats 数组"));
+  return beats;
+}
+
+/* ── SSE：打 /studio/llm/stream 收正文（照 studio web engine.ts 的 streamLlm 手解） ── */
+
+interface LlmFrame { text?: string; kind?: string; meta?: unknown }
+
+/**
+ * POST /studio/llm/stream，手写 SSE 解析（EventSource 发不出 POST），收集正文（kind≠thinking）交回。
+ * 错误面照宿主：HTTP 4xx/5xx 抛带 code/status 的 Error；流里 [ERROR] 同抛；[DONE] 收尾。
+ * onContent 每收到一段正文回调一次（累计字数），供界面显示「生成中」。
+ */
+export async function streamLlmScript(
+  payload: Record<string, unknown>,
+  onContent: (accumulated: string) => void,
+): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch("/studio/llm/stream", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+    });
+  } catch (exc) {
+    throw new Error(tf("服务不可达：{0}", String(exc)));
+  }
+  if (!res.ok || !res.body) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+    const err = new Error(body.error || body.code || `http_${res.status}`) as Error & { code?: string; status?: number };
+    err.code = body.code;
+    err.status = res.status;
+    throw err;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  let collected = "";
+  const feed = (chunk: string): boolean => {
+    for (const line of chunk.split("\n")) {
+      const text = line.startsWith("data:") ? line.slice(5).trim() : "";
+      if (!text) continue;
+      if (text === "[DONE]") return false;
+      if (text.startsWith("[ERROR]")) {
+        const err = new Error(text.slice("[ERROR]".length).trim()) as Error & { code?: string };
+        err.code = "llm_stream_failed";
+        throw err;
+      }
+      try {
+        const frame = JSON.parse(text) as LlmFrame;
+        if (frame.meta) continue;
+        const kind = frame.kind ?? "content";
+        if (kind !== "thinking" && frame.text) {
+          collected += frame.text;
+          onContent(collected);
+        }
+      } catch { /* 半截帧：等下一批字节拼齐 */ }
+    }
+    return true;
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let cut = buf.indexOf("\n\n");
+    while (cut >= 0) {
+      const keep = feed(buf.slice(0, cut));
+      buf = buf.slice(cut + 2);
+      if (!keep) { reader.cancel(); return collected; }
+      cut = buf.indexOf("\n\n");
+    }
+  }
+  if (buf.trim()) feed(buf);
+  return collected;
+}
+
+/* ── 面板（照 shots.ts 的 modal 范式） ── */
+
+export interface AnimationPanel {
+  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗 */
+  modal: LibraryModal;
+  modalEl: HTMLElement;
+  open(): void;
+  close(): void;
+  isOpen(): boolean;
+}
+
+interface ScriptResult {
+  seconds?: number;
+  keys?: number;
+  dropped?: Array<{ action: string; reason: string }>;
+  playing?: boolean;
+}
+
+export function createAnimationPanel(
+  stage: StageController,
+  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
+): AnimationPanel {
+  const modal = makeModal({ storageKey: "neo_studio_director_animmodal", scope: "director" });
+
+  const hint = el("div", { class: "ns-director-anim-hint", text: t("读取 LLM 配置…") });
+  const input = el("textarea", {
+    class: "ns-director-anim-input",
+    attrs: {
+      spellcheck: "false",
+      rows: "4",
+      placeholder: t("描述你想要的动画。例：角色走到台心，挥挥手，再转身面向镜头"),
+    },
+  }) as HTMLTextAreaElement;
+  const genBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
+  genBtn.textContent = t("生成动画");
+  const out = el("div", { class: "ns-director-anim-out" });
+
+  /* ── 播放控制：角色动画的全局时钟（播放 / 暂停 / 循环 / 速度 / scrub / 读数）。
+     从导演台「视角」弹层挪进动画面板 —— 播放服务的是动画，不该混在机位控件里。
+     读写走 playback/set / playback/state；库侧状态字段是 isPlaying（读成 playing 会把
+     本地播放态锁回 false，播放键就永远发不出 playing:false）。 ── */
+  let playing = false;
+  const playBtn = btn(t("播放"), "", () => void setPlaying(!playing));
+  const loopBtn = btn(t("循环"), "", () => void setLooping(!loopBtn.classList.contains("ns-director-dock-btn-on")));
+  const speedSel = sel([
+    { value: "0.5", label: "0.5x" }, { value: "1", label: "1x" }, { value: "2", label: "2x" },
+  ], "1", (v) => void setSpeed(Number(v) || 1));
+  async function setPlaying(on: boolean): Promise<void> {
+    playing = on;
+    playBtn.textContent = on ? t("暂停") : t("播放");
+    try { await stage.hostCommands.dispatch("playback/set", { playing: on }); } catch { /* 未就绪 */ }
+  }
+  async function setLooping(on: boolean): Promise<void> {
+    loopBtn.classList.toggle("ns-director-dock-btn-on", on);
+    try { await stage.hostCommands.dispatch("playback/set", { loop: on }); } catch { /* 未就绪 */ }
+  }
+  async function setSpeed(v: number): Promise<void> {
+    try { await stage.hostCommands.dispatch("playback/set", { speed: v }); } catch { /* 未就绪 */ }
+  }
+  const timeScrub = el("input", {
+    class: "ns-director-fov",
+    attrs: { type: "range", min: "0", max: "0", step: "0.05", value: "0" },
+  }) as HTMLInputElement;
+  const timeRead = el("span", { class: "ns-director-status", text: "0.0s / 0.0s" });
+  let scrubbing = false;
+  timeScrub.addEventListener("pointerdown", () => { scrubbing = true; });
+  timeScrub.addEventListener("pointerup", () => { scrubbing = false; });
+  timeScrub.addEventListener("input", () => void seekTo(Number(timeScrub.value)));
+  async function seekTo(sec: number): Promise<void> {
+    try { await stage.hostCommands.dispatch("playback/set", { time: sec }); } catch { /* 无播放通道 */ }
+  }
+  async function syncPlayback(): Promise<void> {
+    try {
+      const res = await stage.hostCommands.dispatch("playback/state");
+      const st = res.data as { time?: number; isPlaying?: boolean; duration?: number } | undefined;
+      if (!st) return;
+      const dur = Number(st.duration) || 0;
+      timeScrub.max = String(Math.max(dur, 0.001));
+      if (!scrubbing) timeScrub.value = String(Number(st.time) || 0);
+      timeRead.textContent = `${(Number(st.time) || 0).toFixed(1)}s / ${dur.toFixed(1)}s`;
+      playing = !!st.isPlaying;
+      playBtn.textContent = playing ? t("暂停") : t("播放");
+    } catch { /* 无播放通道：保持上一帧 */ }
+  }
+
+  modal.setContent(el("div", { class: "ns-director-anim-pane" }, [
+    hint,
+    input,
+    el("div", { class: "ns-director-row" }, [genBtn]),
+    out,
+    group(t("播放"), row(playBtn, loopBtn), row(speedSel), row(timeScrub), row(timeRead)),
+  ]));
+
+  /* 播放头对账：scrub / 播放键 / 读数跟 playback/state 同步（拖拽时不抢滑杆）。离页停表。 */
+  const playbackPoll = window.setInterval(() => void syncPlayback(), 400);
+  onPageLeave(() => window.clearInterval(playbackPoll));
+
+  let busy = false;
+
+  const line = (text: string, cls: string): HTMLElement => el("div", { class: cls, text });
+
+  /** 开面板时读一眼 LLM 配置，给条提示（不硬挡：本机 LM Studio / Ollama 免密钥，真正的闸在 stream 的 409）。 */
+  async function checkLlm(): Promise<void> {
+    try {
+      const res = await fetch("/studio/llm/config");
+      const cfg = (await res.json()) as { api_key_set?: boolean; model?: string };
+      if (cfg?.api_key_set || cfg?.model) {
+        hint.textContent = tf("LLM：{0}", cfg.model || t("已配置"));
+        hint.classList.remove("ns-director-anim-hint-off");
+      } else {
+        hint.textContent = t("未配置 LLM —— 生成时若提示缺密钥，去 设置 → 模型（LLM）填接口地址与密钥（本机 LM Studio / Ollama 可免密钥）");
+        hint.classList.add("ns-director-anim-hint-off");
+      }
+    } catch {
+      hint.textContent = t("LLM 配置读不到");
+      hint.classList.add("ns-director-anim-hint-off");
+    }
+  }
+
+  async function generate(): Promise<void> {
+    if (busy) return;
+    const prompt = input.value.trim();
+    if (!prompt) { toast(t("先描述想要的动画")); input.focus(); return; }
+    busy = true;
+    genBtn.disabled = true;
+    out.replaceChildren(line(t("生成动画脚本…"), "ns-director-anim-line"));
+    try {
+      await stage.ready;
+      const vocabRes = await stage.hostCommands.dispatch("motion/list");
+      const vocab = vocabRes.data as unknown as ScriptVocab;
+      if (!vocabRes.ok || !Array.isArray(vocab?.motions)) {
+        throw new Error(vocabRes.error || t("读不到动作词表"));
+      }
+      const collected = await streamLlmScript(
+        { task: "chat", system: buildScriptSystem(vocab), prompt, temperature: 0.3 },
+        (acc) => out.replaceChildren(line(tf("生成中… {0} 字", acc.length), "ns-director-anim-line")),
+      );
+      const beats = extractBeats(collected);
+      out.replaceChildren(line(t("套用脚本…"), "ns-director-anim-line"));
+      const res = await stage.hostCommands.dispatch("timeline/script", { script: { beats }, name: t("AI 动画") });
+      if (!res.ok) throw new Error(res.error || t("脚本套用失败"));
+      const d = (res.data ?? {}) as ScriptResult;
+      const rows: HTMLElement[] = [
+        line(tf("已生成 {0} 秒 · {1} 个关键帧", d.seconds ?? 0, d.keys ?? 0), "ns-director-anim-line"),
+      ];
+      for (const drop of d.dropped ?? []) {
+        rows.push(line(tf("丢掉一拍「{0}」：{1}", drop.action, drop.reason), "ns-director-anim-warn"));
+      }
+      out.replaceChildren(...rows);
+      toast(t("动画已生成，正在播放"));
+    } catch (e) {
+      const err = e as Error & { code?: string; status?: number };
+      if (err.status === 409 || err.code === "llm_key_missing") {
+        out.replaceChildren(line(t("未配置 LLM 密钥：设置 → 模型（LLM）里填接口地址与密钥"), "ns-director-anim-err"));
+      } else {
+        out.replaceChildren(line(tf("生成失败：{0}", err.message), "ns-director-anim-err"));
+      }
+      toast(tf("动画生成失败：{0}", err.message));
+    } finally {
+      busy = false;
+      genBtn.disabled = false;
+    }
+  }
+
+  genBtn.onclick = () => void generate();
+  input.onkeydown = (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void generate(); }
+  };
+
+  function open(): void {
+    if (modal.isOpen()) { modal.close(); return; }
+    modal.open(t("动画"));
+    void checkLlm();
+  }
+
+  return {
+    modal, modalEl: modal.el, open,
+    close: () => modal.close(),
+    isOpen: () => modal.isOpen(),
+  };
+}

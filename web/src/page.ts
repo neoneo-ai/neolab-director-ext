@@ -9,12 +9,17 @@
  * 镜头截图（stage.snapshot → gallery/Director/）与道具（摆物件归这边，姿势页管摆人）。
  */
 import "./i18n-ext";
-import { el, onPageLeave, t, tf, toast } from "./ext";
+import { el, EXT, onPageLeave, t, tf, toast } from "./ext";
 import { DIRECTOR_STATUS_POLL_MS } from "./context";
 import { btn, group, row, sel, field } from "./widgets";
 import { createChrome } from "./chrome";
 import { createPropsPanel } from "./props";
 import { createPosePanel } from "./pose";
+import { createShotsPanel } from "./shots";
+import { createAnimationPanel } from "./animation";
+import {
+  ASPECT_OPTIONS, SCALE_OPTIONS, applyPose, frameShot, readNamedCameras, readPose, recropShot, writeNamedCameras,
+} from "./camera";
 import { createStage } from "3d-pose-art";
 
 /** 打本扩展自己的路由：studio engine 不内置 director 方法，扩展自己 fetch。 */
@@ -33,7 +38,7 @@ interface ViewState {
   fov: number;
 }
 
-async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, string> }): Promise<void> {
+async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, string> }): Promise<void> {
   host.className = "ns-page ns-director";
   host.replaceChildren();
 
@@ -64,6 +69,19 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
   ];
   let castKey = "bodyMale";
   const castSel = sel(castOptions, castKey, (v) => { castKey = v; });
+  // 外观 / 环境档：库的 look（暗场 / 摄影棚 / HDRI 等），从 meta/list 现读，宿主不复刻定义。
+  const lookSel = sel([{ value: "", label: t("外观") }], "", (v) => { if (v) void stage.applyLook(v); });
+  async function loadLooks(): Promise<void> {
+    try {
+      const res = await stage.hostCommands.dispatch("meta/list");
+      const looks = ((res.data as { looks?: { key: string; label: string }[] })?.looks) || [];
+      if (!looks.length) return;
+      lookSel.replaceChildren(
+        ...[{ value: "", label: t("外观") }, ...looks.map((l) => ({ value: l.key, label: l.label }))]
+          .map((o) => el("option", { attrs: { value: o.value }, text: o.label })),
+      );
+    } catch { /* 读不到就留一个空档 */ }
+  }
   const countEl = el("span", { class: "ns-director-status", text: t("场上 1 人") });
   const refreshCount = (): void => {
     try {
@@ -90,8 +108,79 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
       toast(String(exc instanceof Error ? exc.message : exc));
     }
   });
+  // ── 撤销 / 重做：controller 的 history 只记姿势（拖拽 / 预设 / 套主体入栈），
+  //    props 与机位不进栈 —— 撤销撤的是「姿势」，不是「场面」。 ──
+  const undoBtn = btn(t("撤销"), "", () => { stage.getController()?.undo?.(); });
+  const redoBtn = btn(t("重做"), "", () => { stage.getController()?.redo?.(); });
+
+  // ── 走位（D8）：挪当前选中的角色。layout() 按人数重排 x，所以是「排完再改」。 ──
+  const STEP = 0.25;
+  const ROT_STEP = Math.PI / 12;
+  function activeMemberId(): number | null {
+    const list = stage.memberTransforms();
+    return list.find((m) => m.active)?.id ?? list[0]?.id ?? null;
+  }
+  function nudgeMember(dx: number, dz: number, dRot = 0): void {
+    const id = activeMemberId();
+    if (id === null) { toast(t("场上没有角色")); return; }
+    const cur = stage.memberTransforms().find((m) => m.id === id);
+    if (!cur) return;
+    stage.setMemberTransform(id, { x: cur.x + dx, z: cur.z + dz, rotationY: cur.rotationY + dRot });
+  }
+  const moveRow = row(
+    btn(t("左移"), "", () => nudgeMember(-STEP, 0)),
+    btn(t("右移"), "", () => nudgeMember(STEP, 0)),
+    btn(t("前移"), "", () => nudgeMember(0, -STEP)),
+    btn(t("后移"), "", () => nudgeMember(0, STEP)),
+    btn(t("左转"), "", () => nudgeMember(0, 0, -ROT_STEP)),
+    btn(t("右转"), "", () => nudgeMember(0, 0, ROT_STEP)),
+  );
+
+  // ── 参考图平面（D10）：上传描图板。data 模式内嵌 dataURL（>4M 库会拒）。 ──
+  const refCount = el("span", { class: "ns-director-status", text: tf("参考图 {0} 张", 0) });
+  const refFile = el("input", { attrs: { type: "file", accept: "image/*" } }) as HTMLInputElement;
+  const refClearBtn = btn(t("清空参考图"), "", () => { stage.refPlanes.clear(); paintRefCount(); });
+  function paintRefCount(): void {
+    refCount.textContent = tf("参考图 {0} 张", stage.refPlanes.count());
+  }
+  refFile.onchange = () => void (async () => {
+    const f = refFile.files?.[0];
+    refFile.value = "";
+    if (!f) return;
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => reject(new Error(t("读文件失败")));
+      r.readAsDataURL(f);
+    });
+    const res = await stage.refPlanes.add({ src: { mode: "data", value: dataUrl } });
+    if (!res.ok) { toast(tf("参考图加不上：{0}", res.error ?? "")); return; }
+    paintRefCount();
+    toast(t("参考图已加上"));
+  })();
+
+  // HDRI 全景：选 .exr/.hdr 载成环境并切到全景档；「回纯色」切回 look 的纯色底。
+  const hdriFile = el("input", { attrs: { type: "file", accept: ".exr,.hdr" } }) as HTMLInputElement;
+  const hdriColorBtn = btn(t("回纯色"), "", () => { stage.hdri.useColor(); });
+  hdriFile.onchange = () => void (async () => {
+    const f = hdriFile.files?.[0];
+    hdriFile.value = "";
+    if (!f) return;
+    try {
+      const r = await stage.hdri.loadFromFile(f);
+      stage.hdri.useHdri();
+      toast(tf("已载入全景背景：{0}", r.label));
+    } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
+  })();
+
   const popCast = chrome.popPanel({ key: "cast", label: t("角色与外观"), iconKey: "user", side: "left" });
-  popCast.append(group(t("素体"), row(castSel), row(addBtn, removeBtn), row(countEl)));
+  popCast.append(
+    group(t("素体"), row(castSel), row(addBtn, removeBtn), row(countEl)),
+    group(t("外观"), row(lookSel), row(hdriFile, hdriColorBtn)),
+    group(t("走位"), moveRow),
+    group(t("参考图"), refFile, row(refClearBtn, refCount)),
+    group(t("编辑"), row(undoBtn, redoBtn)),
+  );
 
   // ── 机位：fov 滑杆 + 重置视角（stage.camera / orbit）──
   const fovInput = el("input", {
@@ -113,30 +202,138 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
     stage.orbit.update();
     fovInput.value = String(Math.round(initialView.fov));
   });
+  // ── 镜头语言：景别 / 角度沿当前视线推近拉远、抬压；命名机位存召回。 ──
+  const SHOT_FACTORS = [
+    { key: "wide", label: t("远景"), factor: 1.8 },
+    { key: "full", label: t("全身"), factor: 1.2 },
+    { key: "medium", label: t("中景"), factor: 1.0 },
+    { key: "close", label: t("近景"), factor: 0.65 },
+    { key: "closeup", label: t("特写"), factor: 0.4 },
+  ];
+  const shotBtns = SHOT_FACTORS.map((s) => btn(s.label, "", () => frameShot(stage, s.factor)));
+  const elevBtns = [
+    btn(t("平视"), "", () => frameShot(stage, 1, 0)),
+    btn(t("俯视"), "", () => frameShot(stage, 1, 0.5)),
+    btn(t("仰视"), "", () => frameShot(stage, 1, -0.5)),
+  ];
+  const camName = el("input", {
+    class: "ns-director-prop-name",
+    attrs: { type: "text", spellcheck: "false", placeholder: t("机位名（例：开场正面 · 存机位）") },
+  }) as HTMLInputElement;
+  let namedCams = readNamedCameras();
+  const camChips = el("div", { class: "ns-director-chips" });
+  function repaintCamChips(): void {
+    camChips.replaceChildren(...namedCams.map((c) => {
+      const b = el("button", {
+        class: "ns-director-chip", attrs: { type: "button", title: t("召回这个机位") }, text: c.name,
+      }) as HTMLButtonElement;
+      b.onclick = () => applyPose(stage, c.pose);
+      return b;
+    }));
+  }
+  const camSaveBtn = btn(t("存机位"), "plus", () => {
+    const name = camName.value.trim();
+    const pose = readPose(stage);
+    if (!name || !pose) { toast(name ? t("舞台未就绪") : t("先写机位名")); return; }
+    namedCams = [...namedCams.filter((c) => c.name !== name), { name, pose }];
+    writeNamedCameras(namedCams);
+    camName.value = "";
+    repaintCamChips();
+    toast(tf("已存机位：{0}", name));
+  });
+  repaintCamChips();
+
+  // ── 输出规格：截图的画幅比 / 分辨率倍率（离屏裁切，不动 live renderer）。 ──
+  const aspectSel = sel(ASPECT_OPTIONS.map((o) => ({ value: o.key, label: o.label })), "orig", () => {});
+  const scaleSel = sel(SCALE_OPTIONS.map((s) => ({ value: String(s), label: `${s}x` })), "1", () => {});
+
+  // 裁切参考框：画布上框出「截图会保留」的那一块，不然选完画幅比看不出裁掉哪边。
+  const cropGuide = el("div", { class: "ns-director-crop" });
+  cropGuide.hidden = true;
+  stageHost.appendChild(cropGuide);
+  function updateCropGuide(): void {
+    const aspect = ASPECT_OPTIONS.find((o) => o.key === aspectSel.value)?.value ?? null;
+    const w = stageHost.clientWidth;
+    const h = stageHost.clientHeight;
+    if (!aspect || !w || !h) { cropGuide.hidden = true; return; }
+    // cover 裁切：画布比目标宽 → 裁左右（保留全高）；比目标窄 → 裁上下（保留全宽）。保留区居中。
+    let cw = w;
+    let ch = h;
+    if (w / h > aspect) cw = h * aspect;
+    else ch = w / aspect;
+    cropGuide.hidden = false;
+    cropGuide.style.left = `${(w - cw) / 2}px`;
+    cropGuide.style.top = `${(h - ch) / 2}px`;
+    cropGuide.style.width = `${cw}px`;
+    cropGuide.style.height = `${ch}px`;
+  }
+  aspectSel.addEventListener("change", updateCropGuide);
+  new ResizeObserver(updateCropGuide).observe(stageHost);
+
   const popView = chrome.popPanel({ key: "view", label: t("视角"), iconKey: "camera", side: "right" });
-  popView.append(group(t("视角"), field(t("fov"), fovInput), row(resetBtn)));
+  popView.append(
+    group(t("视角"), field(t("fov"), fovInput), row(resetBtn)),
+    group(t("景别"), row(...shotBtns)),
+    group(t("角度"), row(...elevBtns)),
+    group(t("命名机位"), row(camName, camSaveBtn), camChips),
+    group(t("输出规格"), row(aspectSel, scaleSel)),
+  );
   // 弹层壳子也要挂上版面：popPanel 只造不挂，不挂的话 chip 点亮了面板也渲染不出来。
   host.append(popCast, popView);
 
   // ── 截图：stage.snapshot()（藏掉关节球 / gizmo / 参考图平面的干净帧）→ gallery/Director/ ──
-  const takeShot = async (): Promise<void> => {
-    const dataUrl = stage.snapshot();
-    if (!dataUrl) {
+  //    导出是两条出口共用的同一条路：「截图导出」只报文件名；「送生成」再多写一个 director 交接口。
+  const exportFrame = async (): Promise<{ filename: string; id: string } | null> => {
+    const raw = stage.snapshot();
+    if (!raw) {
       toast(t("舞台未就绪"));
-      return;
+      return null;
     }
+    // 输出规格：离屏裁切到目标画幅比 / 倍率，不动 live renderer。
+    const aspect = ASPECT_OPTIONS.find((o) => o.key === aspectSel.value)?.value ?? null;
+    const dataUrl = await recropShot(raw, aspect, Number(scaleSel.value) || 1);
+    return directorFetch<{ filename: string; id: string }>("/director/export-screenshot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: dataUrl, name: "director_shot" }),
+    });
+  };
+  const takeShot = async (): Promise<void> => {
     try {
-      const res = await directorFetch<{ filename: string; id: string }>("/director/export-screenshot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: dataUrl, name: "director_shot" }),
+      const res = await exportFrame();
+      if (res) toast(tf("已导出帧：{0}", res.filename));
+    } catch (exc) {
+      toast(String(exc instanceof Error ? exc.message : exc));
+    }
+  };
+  // 送生成（E12）：截图落 gallery + 写 director 交接口；开「生视频」页自动进首帧（图生视频）。
+  const sendToGen = async (): Promise<void> => {
+    try {
+      const res = await exportFrame();
+      if (!res) return;
+      EXT.handoff.set("director", { id: res.id, label: t("导演台镜头") });
+      toast(t("已送生成：开「生视频」页自动进全参考"));
+    } catch (exc) {
+      toast(String(exc instanceof Error ? exc.message : exc));
+    }
+  };
+  // 送到画布（F14 起步）：截图落 gallery + 写 director-canvas 交接口；画布页起手自动摆一张图片节点。
+  const sendToCanvas = async (): Promise<void> => {
+    try {
+      const res = await exportFrame();
+      if (!res) return;
+      EXT.handoff.set("director-canvas", {
+        path: res.id,
+        shot: currentShot ? { id: currentShot.id, label: currentShot.label } : null,
       });
-      toast(tf("已导出帧：{0}", res.filename));
+      toast(t("已送到画布：开画布页自动摆上一张"));
     } catch (exc) {
       toast(String(exc instanceof Error ? exc.message : exc));
     }
   };
   chrome.dockAction("right", { label: t("截图导出"), iconKey: "image", action: () => void takeShot() });
+  chrome.dockAction("right", { label: t("送生成"), iconKey: "send", action: () => void sendToGen() });
+  chrome.dockAction("right", { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() });
 
   // ── 道具：摆物件归导演台（姿势页管摆人）。动作走 stage.hostCommands 的 prop/* ──
   const props = createPropsPanel(stage, chrome.makeModal);
@@ -158,6 +355,51 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
   });
   host.appendChild(pose.modalEl);
 
+  // ── 镜头：把当前场面（机位+姿势+道具）存成一条镜头、列表里载入切场。 ──
+  //    currentShot 记「现在场上是哪条镜头」：送到画布时把它的 id/label 带进节点，做互链。
+  let currentShot: { id: string; label: string } | null = null;
+  const shots = createShotsPanel(stage, chrome.makeModal, (loaded) => {
+    currentShot = loaded;
+    refreshCount();
+    void props.refresh();
+  });
+  let shotsChip: HTMLButtonElement | null = null;
+  shotsChip = chrome.dockAction("left", {
+    label: t("镜头"),
+    iconKey: "film",
+    action: () => { shots.open(); if (shotsChip) chrome.paintDockModal(shotsChip, shots.modal); },
+  });
+  host.appendChild(shots.modalEl);
+
+  // 深链（#/director?shot=<id>）：从画布节点「在导演台打开」过来时按镜头存档复原场面，
+  // 并把 currentShot 记上 —— 之后「送到画布」就带着这条链回去。
+  const deepShot = ctx?.query?.shot ? String(ctx.query.shot) : "";
+  if (deepShot) {
+    void stage.ready.then(async () => {
+      try {
+        const rec = await directorFetch<{ label?: string; file: Record<string, unknown> }>("/director/shots/load", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: deepShot }),
+        });
+        await stage.applySceneFile(rec.file, {});
+        currentShot = { id: deepShot, label: String(rec.label ?? deepShot) };
+        refreshCount();
+        void props.refresh();
+      } catch { /* 读不到就留默认布景 */ }
+    });
+  }
+
+  // ── 动画：自然语言 → LLM 写节拍脚本 → timeline/script 展开播放（带 move 的拍角色真的挪位）。 ──
+  const anim = createAnimationPanel(stage, chrome.makeModal);
+  let animChip: HTMLButtonElement | null = null;
+  animChip = chrome.dockAction("left", {
+    label: t("动画"),
+    iconKey: "sparkles",
+    action: () => { anim.open(); if (animChip) chrome.paintDockModal(animChip, anim.modal); },
+  });
+  host.appendChild(anim.modalEl);
+
   // ── 默认布景：素体开场是绑定姿势（T 字），看着怪 —— 套库里的「自然站姿」。
   //    preset/apply 只打当前素体（rig() 就是活动控制器），所以默认是一个人站在这个场面里；
   //    要两个人各摆各的，得等库给「按成员摆姿势」的入口，现在套不了第二个。 ──
@@ -176,6 +418,7 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
   stage.ready
     .then(() => {
       stage.applyLook("dark");
+      void loadLooks();
       void stageDefaultScene();
       refreshCount();
       if (stage.camera && stage.orbit) {
@@ -234,6 +477,8 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
     chrome.detach();
     props.close();
     pose.close();
+    shots.close();
+    anim.close();
     stage.destroy();
   });
 }
