@@ -1,13 +1,17 @@
-# neolab-director-ext — 3D 导演台扩展（v1 骨架）
+# neolab-director-ext — 3D 导演台扩展（v1 骨架，iframe-free）
 
-Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）：导演台页面（3D 舞台 iframe +
+Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）：导演台页面（**canvas 直渲** 3D 舞台 +
 截图导出进素材库 `gallery/Director/`）+ 画布参考节点（只读，不铺运行腿 —— 与 pose-ext
 同口径：出图落素材库，画布上摆的是结果不是任务）。
 
-**v1 骨架说明**：3D 场景与截图采集待接入 `director-dist/index.html`（3d-pose-art 同谱系构建）;
-宿主侧先给状态 / 截图导出 / 静态伺服三条路由，页面侧先占位。后端调用走 `fetch` 直接打本扩展
-自己的 `/director/*` 路由 —— studio 的 engine 客户端不内置 director 方法（与 pose-ext 复用
-studio 已内置的 pose 方法不同）。
+**与 pose-ext 的区别**：pose-ext 把 3D 包做成独立 SPA 用 iframe 嵌入（postMessage 桥）；
+导演台**不走 iframe** —— 三个直接在页面自己的 `<canvas>` 上渲染（three.js 直渲，v1 先占 2D
+占位，截图走 `canvas.toDataURL()`），不需要 iframe + postMessage 桥。
+
+**v1 骨架说明**：3D 场景与截图采集待接入（three.js 场景待接入页面 canvas）；
+宿主侧先给状态 / 截图导出两条路由，页面侧先占位。后端调用走 `fetch` 直接打本扩展
+自己的 `/director/*` 路由 —— studio 的 engine 客户端不内置 director 方法（与 pose-ext
+复用 studio 已内置的 pose 方法不同）。
 
 ## 安装
 
@@ -30,7 +34,6 @@ studio 已内置的 pose 方法不同）。
 
 - `GET /director/status` —— `{ installed, caps, export_dir, hint }`（installed 必须是真布尔，页面形状闸认）
 - `POST /director/export-screenshot` —— `{ data: dataURL, name? }` → `{ success, filename, id }`（id = `gallery/Director/<文件>`）
-- 静态前缀 `/director-dist/*` —— 3D 场景包（待构建）
 - 错误形状：`{ success: false, code, error }`（`DirectorError` 的 status/code 原样保留）
 
 ## 构建与测试
@@ -40,7 +43,7 @@ npm install          # typescript + vite（esbuild 的 postinstall 若被 allow-
 npm run build        # tsc host（host/src → host/）+ vite（web/src/page.ts → web/page.js + web/page.css）
 npm run typecheck    # tsc --noEmit：host strict + web strict
 npm run test:prepare # tsc host + tsc web/src → .test-build/（测试用的编译副本，已 gitignore）
-npm test             # node --test（host.test.mjs 假 api 跑路由判据；bridge.test.mjs 跑桥纯判据）
+npm test             # node --test（host.test.mjs 假 api 跑路由判据）
 ```
 
 注意：Node ≥ 23 的 `--test` 不再吃目录参数，`npm test` 用的是 glob 形式 `tests/*.test.mjs`。
@@ -49,10 +52,10 @@ npm test             # node --test（host.test.mjs 假 api 跑路由判据；bri
 
 ```
 manifest.json          # id=director，api=1，host=host/index.js，page=web/page.js（css: web/page.css），canvas=canvas/nodes.js
-host/src/*.ts          # 宿主侧：index.ts（路由 + 兜底）、director.ts（核心）、director-consts.ts（常量 + 静态伺服）、contract.ts（vendored）
+host/src/*.ts          # 宿主侧：index.ts（路由 + 兜底）、director.ts（核心）、director-consts.ts（常量）、contract.ts（vendored）
 host/tools.js          # 空工具表（v1 不声明 tools）
-web/src/*.ts           # 页面模块：page/chrome/widgets/context + director-bridge + i18n-ext + ext
+web/src/*.ts           # 页面模块：page/chrome/widgets/context + i18n-ext + ext
 canvas/nodes.js        # 画布节点登记：导演台参考节点（只读卡面，纯 JS 免构建）
 ext-api.d.ts           # window.__NEO_EXT__ 注入面类型（vendored，签名照抄 studio）
-tests/*.test.mjs       # node:test 判据
+tests/host.test.mjs    # node:test 判据（假 api 跑路由）
 ```

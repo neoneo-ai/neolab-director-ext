@@ -1,9 +1,9 @@
 /**
- * context.ts — 导演台页的上下文与状态形状（v1 骨架）。
+ * context.ts — 导演台页的上下文与状态形状（v1 骨架，iframe-free）。
  */
 
 export const DIRECTOR_STATUS_POLL_MS = 4000;
-export const DIRECTOR_BRIDGE_WATCHDOG_MS = 15000;
+export const DIRECTOR_SCENE_RELOAD_MS = 15000;
 
 export interface DirectorCtx {
   state: DirectorState;
@@ -25,7 +25,7 @@ export interface GateEl {
 
 export interface DirectorDom {
   host: HTMLElement;
-  stage: HTMLIFrameElement;
+  canvas: HTMLCanvasElement;
   toolbar: HTMLElement;
   status: HTMLElement;
 }

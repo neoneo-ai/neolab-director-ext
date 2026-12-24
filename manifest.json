@@ -11,8 +11,5 @@
   },
   "canvas": {
     "module": "canvas/nodes.js"
-  },
-  "static": [
-    { "prefix": "/director-dist", "root": "dist" }
-  ]
+  }
 }

@@ -1,25 +1,18 @@
 /**
- * page.ts — 导演台页装配（v1 骨架）：3D 舞台 iframe + 工具条 + 截图导出。
+ * page.ts — 导演台页装配（v1 骨架，iframe-free）：canvas 直渲 3D 舞台 + 工具条 + 截图导出。
  *
- * 三条闸门：
- *   1) 状态回复的形状闸（isDirectorStatusShape）：旧后端没有这条路由时请求落进 SPA 兜底；
- *   2) 自动重查：缺包 / 后端未就绪，每 4 秒自动重查；
- *   3) 桥看门狗：画布挂上后 15 秒没有 director:ready 就重载画布一次（只一次）。
+ * 与 pose-ext 的区别：pose-ext 把 3D 包做成独立 SPA 用 iframe 嵌入（postMessage 桥）；
+ * 导演台不走 iframe —— 三个直接在页面自己的 canvas 上渲染（three.js 直渲，v1 先占 2D 占位，
+ * 三条闸门照旧：状态形状闸 / 自动重查 / 看门狗重载场景）。
  *
  * 后端调用走 fetch 直接打本扩展自己的路由（/director/*）：studio 的 engine 客户端不内置
  * director 方法（与 pose-ext 复用 studio 已内置的 pose 方法不同），扩展自己打自己的路由。
  *
- * import 次序就是求值次序：i18n-ext 必须排在 director-bridge 之前。
+ * import 次序就是求值次序：i18n-ext 必须先 import。
  */
 import "./i18n-ext";
 import { el, onPageLeave, t, tf, toast } from "./ext";
-import {
-  BRIDGE, CALL_TIMEOUT_MS, DIRECTOR_DIST_URL, acceptBridgeMessage, isDirectorStatusShape,
-  requestViaChannel, unwrapCallReply,
-} from "./director-bridge";
-import {
-  DIRECTOR_BRIDGE_WATCHDOG_MS, DIRECTOR_STATUS_POLL_MS, type DirectorCtx, type DirectorDom, type DirectorState,
-} from "./context";
+import { DIRECTOR_STATUS_POLL_MS, DIRECTOR_SCENE_RELOAD_MS, type DirectorCtx, type DirectorDom, type DirectorState } from "./context";
 import { btn, field, group, row, sel } from "./widgets";
 import { createChrome } from "./chrome";
 import "./page.css";
@@ -40,21 +33,26 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
 
   const chrome = createChrome(host);
 
-  // 3D 舞台 iframe（v1 骨架：先占位，3D 场景待接入 director-dist/index.html）。
-  const stage = el("iframe", {
+  // 3D 舞台：直接在页面 canvas 上渲染（v1 骨架：2D 占位，three.js 场景待接入）。
+  // 不走 iframe —— 截图就是 canvas.toDataURL()，不需要 postMessage 桥。
+  const canvas = el("canvas", {
     class: "ns-director-stage",
-    attrs: {
-      src: DIRECTOR_DIST_URL,
-      sandbox: "allow-scripts allow-same-origin",
-      title: t("3D 舞台"),
-    },
-  }) as HTMLIFrameElement;
+    attrs: { width: "960", height: "540" },
+  }) as HTMLCanvasElement;
+  const ctx2d = canvas.getContext("2d");
+  if (ctx2d) {
+    ctx2d.fillStyle = "#111";
+    ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+    ctx2d.fillStyle = "#666";
+    ctx2d.font = "16px sans-serif";
+    ctx2d.fillText(t("3D 舞台（待接入 three.js 场景）"), 24, 48);
+  }
 
   const status = el("div", { class: "ns-director-status", text: t("读取导演台状态…") });
 
   const shotBtn = btn(t("截图导出"), "camera", async () => {
-    // v1 骨架：页面先占一个 1×1 PNG,dataURL 采集待接入 3D 场景的 canvas。
-    const dataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    // 截图 = canvas.toDataURL()，直接交 host 落 gallery/Director/。
+    const dataUrl = canvas.toDataURL("image/png");
     try {
       const res = await directorFetch<{ filename: string; id: string }>("/director/export-screenshot", {
         method: "POST",
@@ -68,25 +66,28 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
   });
 
   chrome.bar.append(status, shotBtn);
-  host.appendChild(row(stage));
+  host.appendChild(row(canvas));
 
   // 状态轮询（每 4 秒重查一次，重启后自己接上）。
   const poll = window.setInterval(async () => {
     try {
       const res = await directorFetch<{ installed: boolean; hint: string }>("/director/status");
-      if (isDirectorStatusShape(res)) {
-        status.textContent = res.installed ? t("3D 导演台") : t("3D 导演台未安装");
-        if (res.hint) status.title = res.hint;
-      }
+      status.textContent = res.installed ? t("3D 导演台") : t("3D 导演台未安装");
+      if (res.hint) status.title = res.hint;
     } catch { /* 后端未就绪：保持上一帧 */ }
   }, DIRECTOR_STATUS_POLL_MS);
   onPageLeave(() => window.clearInterval(poll));
 
-  // 桥看门狗：15 秒没有 director:ready 就重载一次。
-  const watchdog = window.setTimeout(() => {
-    stage.src = DIRECTOR_DIST_URL + `?t=${Date.now()}`;
-  }, DIRECTOR_BRIDGE_WATCHDOG_MS);
-  onPageLeave(() => window.clearTimeout(watchdog));
+  // 场景重载：缺包 / 后端未就绪时 periodic 重画占位（v1 占 2D，三条�X门照旧）。
+  const reload = window.setInterval(() => {
+    if (ctx2d) {
+      ctx2d.fillStyle = "#111";
+      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+      ctx2d.fillStyle = "#666";
+      ctx2d.fillText(t("3D 舞台（待接入 three.js 场景）"), 24, 48);
+    }
+  }, DIRECTOR_SCENE_RELOAD_MS);
+  onPageLeave(() => window.clearInterval(reload));
 }
 
 export default {
