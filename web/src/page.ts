@@ -10,6 +10,7 @@
  */
 import "./i18n-ext";
 import { el, EXT, onPageLeave, t, tf, toast } from "./ext";
+import { streamLlmScript } from "./animation";
 import { DIRECTOR_STATUS_POLL_MS } from "./context";
 import { btn, group, row, sel, field } from "./widgets";
 import { createChrome } from "./chrome";
@@ -159,24 +160,81 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     toast(t("参考图已加上"));
   })();
 
+  // 人物显隐钮的文案同步：库进全景档会自己把素人关掉，钮上的字得跟着变，否则看着像失灵。
+  function syncSubjectsBtn(): void {
+    subjectsBtn.textContent = stage.subjectsVisible ? t("人物隐") : t("人物显");
+  }
+
   // HDRI 全景：选 .exr/.hdr 载成环境并切到全景档；「回纯色」切回 look 的纯色底。
   const hdriFile = el("input", { attrs: { type: "file", accept: ".exr,.hdr" } }) as HTMLInputElement;
-  const hdriColorBtn = btn(t("回纯色"), "", () => { stage.hdri.useColor(); });
+  // 留一份选中的 HDRI File：送 Blender 渲染时随请求上传，Blender 侧当环境光（IBL）。
+  let lastHdriFile: File | null = null;
+  const hdriColorBtn = btn(t("回纯色"), "", () => { stage.hdri.useColor(); syncSubjectsBtn(); });
   hdriFile.onchange = () => void (async () => {
     const f = hdriFile.files?.[0];
     hdriFile.value = "";
     if (!f) return;
+    lastHdriFile = f;
     try {
       const r = await stage.hdri.loadFromFile(f);
       stage.hdri.useHdri();
+      syncSubjectsBtn();
       toast(tf("已载入全景背景：{0}", r.label));
     } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
   })();
+  /* HDRI 选择：库下拉（<数据根>/director/hdri 的 symlink 目标，host 直读零上传）优先；
+     本地文件上传兜底；都没选回 null（渲染不加环境光）。 */
+  let selectedHdri = "";
+  const hdriSel = el("select", { class: "ns-director-select", attrs: { title: t("HDRI 库") } }) as HTMLSelectElement;
+  /* 下拉选中 = 一处选择两边同光：three.js 从 host 伺服 URL 载同一份 HDRI，Blender 走盘名。 */
+  async function applyHdriSel(): Promise<void> {
+    selectedHdri = hdriSel.value;
+    if (!selectedHdri) return;
+    try {
+      const res = await fetch(`/director/hdri/file?name=${encodeURIComponent(selectedHdri)}`);
+      if (!res.ok) throw new Error(`http_${res.status}`);
+      const blob = await res.blob();
+      const f = new File([blob], selectedHdri);
+      const r = await stage.hdri.loadFromFile(f);
+      stage.hdri.useHdri();
+      syncSubjectsBtn();
+      toast(tf("已载入全景背景：{0}", r.label));
+    } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
+  }
+  hdriSel.onchange = () => void applyHdriSel();
+  void (async () => {
+    try {
+      const r = await directorFetch<{ hdris: Array<{ name: string; size: number }> }>("/director/hdri");
+      const opts = [el("option", { attrs: { value: "" }, text: t("本地文件") })];
+      for (const h of r.hdris ?? []) {
+        opts.push(el("option", { attrs: { value: h.name }, text: `${h.name}（${(h.size / 1e6).toFixed(1)}MB）` }));
+      }
+      hdriSel.replaceChildren(...opts);
+    } catch { /* 库不在：留空选项 */ }
+  })();
+  const hdriPayload = async (): Promise<Record<string, string> | null> => {
+    if (selectedHdri) return { hdriName: selectedHdri };
+    if (!lastHdriFile) return null;
+    const buf = await lastHdriFile.arrayBuffer();
+    return { hdri: abToB64(buf), hdriName: lastHdriFile.name };
+  };
+
+  // 人物显隐：库进全景档默认把素人关掉（灰模+实拍同框不搭），导演台 ui:false 没工具栏钮，这里补一个。
+  const subjectsBtn = btn(t("人物隐"), "", () => {
+    stage.setSubjectsVisible(!stage.subjectsVisible);
+    syncSubjectsBtn();
+  });
+  // 材质档：黏土（previz 统一质感）/ 源材质（保留源 GLB 贴图，出片级 PBR）。
+  const matBtn = btn(stage.materialMode === "source" ? t("黏土") : t("源材质"), "", () => {
+    const src = stage.materialMode !== "source";
+    stage.setMaterialMode(src ? "source" : "clay");
+    matBtn.textContent = src ? t("黏土") : t("源材质");
+  });
 
   const popCast = chrome.popPanel({ key: "cast", label: t("角色与外观"), iconKey: "user", side: "left" });
   popCast.append(
-    group(t("素体"), row(castSel), row(addBtn, removeBtn), row(countEl)),
-    group(t("外观"), row(lookSel), row(hdriFile, hdriColorBtn)),
+    group(t("素体"), row(castSel), row(addBtn, removeBtn), row(countEl, subjectsBtn)),
+    group(t("外观"), row(lookSel, matBtn), row(hdriSel), row(hdriFile, hdriColorBtn)),
     group(t("走位"), moveRow),
     group(t("参考图"), refFile, row(refClearBtn, refCount)),
     group(t("编辑"), row(undoBtn, redoBtn)),
@@ -331,6 +389,90 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       toast(String(exc instanceof Error ? exc.message : exc));
     }
   };
+  // 送 Blender 渲染（最小闭环）：stage.exportSceneGLB() → base64 → host spawn headless blender → 帧落 gallery。
+  const abToB64 = (buf: ArrayBuffer): string => {
+    const bytes = new Uint8Array(buf);
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    return btoa(binary);
+  };
+  // Blender 弹层（收成一个钮）：描述框（留空=直渲，填了=LLM 写 bpy look）+ 渲染钮 + flipbook 结果同屏。
+  const BPY_LOOK_SYSTEM = [
+    "你是 Blender Python（bpy）脚本助手。当前 Blender 场景已导入好一个 glb（蒙皮角色 + 道具 + 地面 + 相机），",
+    "基础相机 / 一盏太阳光 / 渲染引擎已设好，你的脚本在其后执行。",
+    "只输出一段 Python 代码（不要 markdown 围栏、不要解释、不要 import glb、不要 read_homefile），",
+    "用 bpy 按用户描述设置：光照（灯 / 世界环境）、材质、相机微调、色彩管理、渲染引擎与分辨率。",
+    "可用命名空间：bpy、math、os。场景对象在 bpy.context.scene.objects / bpy.data 里。",
+    "保持脚本短、副作用轻；不要删除已有对象。",
+  ].join("\n");
+  let lastBlenderFrames: string[] = [];
+  const blenderModal = chrome.makeModal({ storageKey: "neo_studio_director_blendermodal", scope: "director" });
+  const lookInput = el("textarea", {
+    class: "ns-director-anim-input",
+    attrs: { rows: "3", spellcheck: "false", placeholder: t("描述想要的 look（留空直渲）。例：黄昏暖光、柔和阴影、胶片感") },
+  }) as HTMLTextAreaElement;
+  const blenderBtn = el("button", { class: "ns-director-btn", text: t("渲染") }) as HTMLButtonElement;
+  const blenderImg = el("img", { class: "ns-director-img", attrs: { draggable: "false", alt: t("Blender 结果") } }) as HTMLImageElement;
+  const blenderCap = el("div", { class: "ns-director-status", text: "" });
+  let flipTimer = 0;
+  let flipIdx = 0;
+  function stopFlip(): void {
+    if (flipTimer) { window.clearInterval(flipTimer); flipTimer = 0; }
+  }
+  function paintFlip(): void {
+    if (!lastBlenderFrames.length) { blenderCap.textContent = t("还没有 Blender 结果"); return; }
+    blenderImg.src = EXT.assetUrl(lastBlenderFrames[flipIdx], "thumb");
+    blenderCap.textContent = tf("第 {0} / {1} 帧", flipIdx + 1, lastBlenderFrames.length);
+  }
+  function startFlip(): void {
+    stopFlip();
+    flipIdx = 0;
+    paintFlip();
+    if (lastBlenderFrames.length > 1) {
+      flipTimer = window.setInterval(() => { flipIdx = (flipIdx + 1) % lastBlenderFrames.length; paintFlip(); }, 1000 / 12);
+    }
+  }
+  blenderModal.setContent(el("div", { class: "ns-director-anim-pane" }, [
+    lookInput,
+    el("div", { class: "ns-director-row" }, [blenderBtn]),
+    blenderImg,
+    blenderCap,
+  ]));
+  blenderModal.setOnClose(() => stopFlip());
+  host.appendChild(blenderModal.el);
+  async function renderToBlender(): Promise<void> {
+    const desc = lookInput.value.trim();
+    blenderBtn.disabled = true;
+    try {
+      let look = "";
+      if (desc) look = await streamLlmScript({ task: "chat", system: BPY_LOOK_SYSTEM, prompt: desc, temperature: 0.2 }, () => { /* 静默收流 */ });
+      const buf = await stage.exportSceneGLB();
+      // 运动：按当前 clip 时长渲序列（12fps 预览、封顶 48 帧）；没绑 clip 退单帧。
+      let dur = 0;
+      try {
+        const st = await stage.hostCommands.dispatch("playback/state");
+        dur = Number((st.data as { duration?: number } | undefined)?.duration) || 0;
+      } catch { dur = 0; }
+      const fps = 12;
+      const frames = dur > 0 ? Math.min(48, Math.max(2, Math.round(dur * fps))) : 1;
+      const hd = await hdriPayload();
+      const res = await directorFetch<{ frames: string[] }>("/director/blender/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ glb: abToB64(buf), frames, fps, engine: "EEVEE", name: "director_scene", look, ...(hd ?? {}) }),
+      });
+      lastBlenderFrames = res.frames;
+      toast(tf("Blender 出帧：{0} 张", res.frames.length));
+      startFlip();
+    } catch (exc) {
+      toast(tf("Blender 渲染失败：{0}", (exc as Error).message));
+    } finally {
+      blenderBtn.disabled = false;
+    }
+  }
+  blenderBtn.onclick = () => void renderToBlender();
+  chrome.dockAction("right", { label: t("Blender"), iconKey: "cube", action: () => { blenderModal.open(t("Blender")); startFlip(); } });
   chrome.dockAction("right", { label: t("截图导出"), iconKey: "image", action: () => void takeShot() });
   chrome.dockAction("right", { label: t("送生成"), iconKey: "send", action: () => void sendToGen() });
   chrome.dockAction("right", { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() });
@@ -479,6 +621,8 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     pose.close();
     shots.close();
     anim.close();
+    stopFlip();
+    blenderModal.close();
     stage.destroy();
   });
 }

@@ -113,6 +113,8 @@ declare module "3d-pose-art" {
       view?: unknown;
       withOpenPose?: boolean;
     }): Record<string, any>;
+    /** 整场 → binary glb（Blender 交换口径：相机 + 角色蒙皮）。 */
+    exportSceneGLB(): Promise<ArrayBuffer>;
     applySceneFile(file: Record<string, any>, opts?: Record<string, any>): Promise<Record<string, any>>;
     parseSceneText(text: string): Record<string, any>;
     sceneFileToText(file: Record<string, any>): string;
@@ -140,6 +142,12 @@ declare module "3d-pose-art" {
     setLook(key: string): string | null;
     setOutline(on: boolean): boolean;
     setSubjects(on: boolean): boolean;
+    /** 素人显隐状态（全景档默认关人物；按钮文案读它）。 */
+    readonly subjectsVisible: boolean;
+    setSubjectsVisible(on: boolean): boolean;
+    /** 材质档：clay 黏土（previz）/ source 源材质（出片级 PBR，保留 GLB 贴图）。 */
+    readonly materialMode: string;
+    setMaterialMode(mode: string): string;
 
     /* ---- 素体注册表（自定义基座） ---- */
     customCharacterKeys(): string[];

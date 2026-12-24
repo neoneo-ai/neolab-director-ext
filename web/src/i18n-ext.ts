@@ -180,6 +180,24 @@ export const DIRECTOR_EN: Record<string, string> = {
   /* ---- 送到画布（F14 起步：截图 → director-canvas 交接口 → 画布图片节点） ---- */
   "送到画布": "Send to canvas",
   "已送到画布：开画布页自动摆上一张": "Sent to canvas: open the canvas page to place it",
+
+  /* ---- Blender 弹层（一颗钮收全部：直渲 / LLM 写 bpy look 后渲 + flipbook 结果） ---- */
+  "Blender": "Blender",
+  "渲染": "Render",
+  "描述想要的 look（留空直渲）。例：黄昏暖光、柔和阴影、胶片感": "Describe the look (leave blank to render as-is). E.g. warm dusk light, soft shadows, filmic",
+  "Blender 出帧：{0} 张": "Blender rendered {0} frame(s)",
+  "Blender 渲染失败：{0}": "Blender render failed: {0}",
+  "Blender 结果": "Blender result",
+  "还没有 Blender 结果": "No Blender result yet",
+  "第 {0} / {1} 帧": "Frame {0} / {1}",
+
+  /* ---- 人物显隐（全景档默认关素人，导演台补开关） ---- */
+  "人物显": "Show figures",
+  "人物隐": "Hide figures",
+
+  /* ---- 材质档（黏土 previz / 源材质出片级 PBR） ---- */
+  "源材质": "Source materials",
+  "黏土": "Clay",
 };
 
 // 顶层副作用：并进宿主字典（缺项回落中文原文）。

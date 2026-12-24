@@ -1,7 +1,7 @@
 /**
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
-import { DirectorError, bindEnv, deleteShot, exportScreenshot, listShots, readShot, saveShot, statusPayload } from './director.js'
+import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listShots, readHdri, readShot, renderBlender, saveShot, statusPayload } from './director.js'
 import type { ShotMeta } from './director.js'
 import { API } from './director-consts.js'
 import { MODELS_PREFIX, serveModel } from './models.js'
@@ -88,6 +88,23 @@ export default {
       respond(reply, () => listShots())
     })
 
+    // HDRI 库列表（<数据根>/director/hdri 的 symlink 目标）：导演台下拉用；目录不在回空表。
+    api.http.get(`${API}/hdri`, (_req, reply) => {
+      respond(reply, () => listHdri())
+    })
+
+    // HDRI 文件伺服：three.js 侧从这条 URL 载与 Blender 同一份 HDRI（一处选择、两边同光）。
+    api.http.get(`${API}/hdri/file`, (req, reply) => {
+      const name = String((req.query?.name as string) ?? '')
+      try {
+        const buf = readHdri(name)
+        reply.type(/\.exr$/i.test(name) ? 'image/x-exr' : 'application/octet-stream').send(buf)
+      } catch (exc) {
+        if (exc instanceof DirectorError) { fail(reply, exc.message, exc.status, exc.code); return }
+        throw exc
+      }
+    })
+
     api.http.post(`${API}/shots/save`, (req, reply) => {
       const body = jsonBody(req)
       respond(reply, () => saveShot(String(body.label ?? ''), body.file, (body.meta ?? {}) as ShotMeta), 201)
@@ -101,6 +118,31 @@ export default {
     api.http.post(`${API}/shots/delete`, (req, reply) => {
       const body = jsonBody(req)
       respond(reply, () => deleteShot(String(body.id ?? '')))
+    })
+
+    // Blender 渲染腿：页面交 stage.exportSceneGLB() 的 base64 → host spawn headless blender →
+    // 帧落 gallery/Director/ 交回媒体坐标。渲染要几秒，handler 异步等子进程收尾。
+    api.http.post(`${API}/blender/render`, async (req, reply) => {
+      const body = jsonBody(req)
+      try {
+        const res = await renderBlender(String(body.glb ?? ''), {
+          frames: Number(body.frames) || 1,
+          fps: Number(body.fps) || 24,
+          engine: String(body.engine || 'WORKBENCH'),
+          name: String(body.name || 'scene'),
+          look: body.look === undefined || body.look === null ? '' : String(body.look),
+          hdri: body.hdri === undefined || body.hdri === null ? '' : String(body.hdri),
+          hdriName: String(body.hdriName ?? ''),
+          extDir: api.dir,
+        })
+        sendJson(reply, { success: true, ...res }, 201)
+      } catch (exc) {
+        if (exc instanceof DirectorError) {
+          fail(reply, exc.message, exc.status, exc.code)
+          return
+        }
+        throw exc
+      }
     })
   },
 }

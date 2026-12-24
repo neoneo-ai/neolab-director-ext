@@ -11,6 +11,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawn } from 'node:child_process'
 import { API, DIRECTOR_ERROR_CODES, bindEnv, dataDir, galleryDir } from './director-consts.js'
 
 export class DirectorError extends Error {
@@ -36,6 +37,36 @@ export function exportDir(): string {
   const dir = path.join(galleryDir(), 'Director')
   fs.mkdirSync(dir, { recursive: true })
   return dir
+}
+
+/** HDRI 库根：<数据根>/director/hdri（一个 symlink，指到真 HDRI 目录——代码只认这条本地路径，
+ *  不硬编码 UNC；链接断了渲染照跑，只是没环境光）。 */
+export function hdriDir(): string {
+  return path.join(dataDir(), 'director', 'hdri')
+}
+
+/** 列 HDRI 库里的 .exr / .hdr（名字 + 字节数）；目录不在回空表。 */
+export function listHdri(): { hdris: Array<{ name: string; size: number }> } {
+  const dir = hdriDir()
+  const hdris: Array<{ name: string; size: number }> = []
+  if (!fs.existsSync(dir)) return { hdris }
+  for (const name of fs.readdirSync(dir)) {
+    if (!/\.(exr|hdr)$/i.test(name)) continue
+    try {
+      hdris.push({ name, size: fs.statSync(path.join(dir, name)).size })
+    } catch { /* 坏条目跳过 */ }
+  }
+  hdris.sort((a, b) => a.name.localeCompare(b.name))
+  return { hdris }
+}
+
+/** 读库裡一个 HDRI 的字节（basename 守门防穿越）：three.js 侧从这条 URL 载同一份光。 */
+export function readHdri(name: string): Buffer {
+  const stem = path.basename(String(name ?? ''))
+  if (!stem) throw new DirectorError('director_bad_request', 'HDRI 名不合法')
+  const dest = path.join(hdriDir(), stem)
+  if (!fs.existsSync(dest)) throw new DirectorError('director_not_found', `HDRI 库里没有：${stem}`, 404)
+  return fs.readFileSync(dest)
 }
 
 /** 状态：页面三条闸门（形状闸 / 自动重查 / 桥看门狗）都认 installed 必须是真布尔。
@@ -169,6 +200,82 @@ export function deleteShot(id: string): { success: true } {
   if (!fs.existsSync(dest)) throw new DirectorError('director_not_found', `镜头不存在：${id}`, 404)
   fs.unlinkSync(dest)
   return { success: true }
+}
+
+/* ── Blender 渲染腿（最小闭环的 host 侧）：glb → headless blender → 帧落 gallery ───────
+   浏览器够不到 blender.exe，只能 host spawn。glb 由页面 stage.exportSceneGLB() 交出（base64），
+   渲染脚本在扩展 scripts/blender/（render_scene.py + run_render.mjs）。帧复制进 gallery/Director/
+   交回媒体坐标，画布 / 生视频 / 手都能取用。 */
+
+function runRunner(runner: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [runner, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+    let tail = ''
+    child.stdout.on('data', (d) => { tail = (tail + String(d)).slice(-4000) })
+    child.stderr.on('data', (d) => { tail = (tail + String(d)).slice(-4000) })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code === 0) resolve()
+      else reject(new DirectorError('director_blender_failed', `Blender 渲染失败（exit ${code}）：${tail.slice(-500)}`, 500))
+    })
+  })
+}
+
+export async function renderBlender(
+  glbBase64: string,
+  opts: { frames?: number; fps?: number; engine?: string; name?: string; look?: string; hdri?: string; hdriName?: string; extDir: string },
+): Promise<Record<string, unknown>> {
+  const raw = String(glbBase64 ?? '').trim()
+  const b64 = raw.startsWith('data:') ? raw.slice(raw.indexOf(',') + 1) : raw
+  if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 16) {
+    throw new DirectorError('director_export_invalid', 'glb 不是 base64（期望 stage.exportSceneGLB() 的 binary）')
+  }
+  const stem = safeShotName(opts.name || 'scene')
+  const dir = path.join(directorDir(), 'blender')
+  fs.mkdirSync(dir, { recursive: true })
+  const glbPath = path.join(dir, `${stem}.glb`)
+  fs.writeFileSync(glbPath, Buffer.from(b64, 'base64'))
+  const out = path.join(dir, `${stem}_frames`)
+  fs.mkdirSync(out, { recursive: true })
+  const runner = path.join(opts.extDir, 'scripts', 'blender', 'run_render.mjs')
+  if (!fs.existsSync(runner)) throw new DirectorError('director_blender_failed', `缺渲染脚本：${runner}`, 500)
+  const lookArgs: string[] = []
+  const look = String(opts.look ?? '').trim()
+  if (look) {
+    const lookPath = path.join(dir, `${stem}_look.py`)
+    fs.writeFileSync(lookPath, look)
+    lookArgs.push('--look', lookPath)
+  }
+  const hdriArgs: string[] = []
+  const hdriName = path.basename(String(opts.hdriName ?? ''))
+  const hdriB64 = String(opts.hdri ?? '').trim()
+  if (hdriName && !hdriB64) {
+    // 库名直读（<数据根>/director/hdri 下的 symlink 目标）：Blender 本地读盘，零上传。
+    const libPath = path.join(hdriDir(), hdriName)
+    if (!fs.existsSync(libPath)) throw new DirectorError('director_not_found', `HDRI 库里没有：${hdriName}`, 404)
+    hdriArgs.push('--hdri', libPath)
+  } else if (hdriB64) {
+    const hdriPath = path.join(dir, `${stem}_hdri${path.extname(hdriName) || '.hdr'}`)
+    fs.writeFileSync(hdriPath, Buffer.from(hdriB64, 'base64'))
+    hdriArgs.push('--hdri', hdriPath)
+  }
+  await runRunner(runner, [
+    '--glb', glbPath,
+    '--out', out,
+    '--frames', String(Math.max(1, Number(opts.frames) || 1)),
+    '--fps', String(Math.max(1, Number(opts.fps) || 24)),
+    '--engine', String(opts.engine || 'WORKBENCH'),
+    ...lookArgs,
+    ...hdriArgs,
+  ])
+  const pngs = fs.readdirSync(out).filter((f) => f.endsWith('.png')).sort()
+  if (!pngs.length) throw new DirectorError('director_blender_failed', 'Blender 跑完但没出帧', 500)
+  const frames = pngs.map((f) => {
+    const dest = uniquePath(exportDir(), `${stem}_${f.replace(/\.png$/, '')}`, '.png')
+    fs.copyFileSync(path.join(out, f), dest)
+    return `gallery/Director/${path.basename(dest)}`
+  })
+  return { glb: glbPath, out, frames }
 }
 
 export { API, DIRECTOR_ERROR_CODES, bindEnv }
