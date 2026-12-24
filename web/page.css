@@ -1,0 +1,122 @@
+/* page.css — 导演台页样式（v1 骨架）。 */
+.ns-page.ns-director {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  height: 100%;
+}
+
+.ns-director-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.ns-director-status {
+  color: var(--ns-muted, #888);
+  font-size: 12px;
+}
+
+.ns-director-stage {
+  width: 100%;
+  height: 480px;
+  border: 1px solid var(--ns-border, #444);
+  border-radius: 8px;
+  background: #111;
+}
+
+.ns-director-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--ns-border, #444);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ns-fg, #ddd);
+  cursor: pointer;
+}
+
+.ns-director-btn:hover {
+  background: var(--ns-hover, #222);
+}
+
+.ns-director-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ns-director-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ns-director-group {
+  border: 1px solid var(--ns-border, #444);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.ns-director-group-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.ns-director-select {
+  background: var(--ns-raised, #1a1a1a);
+  color: var(--ns-fg, #ddd);
+  border: 1px solid var(--ns-border, #444);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.ns-director-chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ns-director-head {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ns-director-img {
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+.ns-director-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 画布节点卡面（canvas/nodes.js 的 render 落的那一片） */
+.ns-canvas-director {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  height: 100%;
+}
+
+.ns-canvas-director-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--ns-border, #444);
+  border-radius: 6px;
+  color: var(--ns-faint, #666);
+  font-size: 12px;
+}
+
+.ns-canvas-director-note {
+  color: var(--ns-muted, #888);
+  font-size: 11px;
+}
