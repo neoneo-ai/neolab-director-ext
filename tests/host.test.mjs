@@ -72,7 +72,7 @@ let ctx
 beforeEach(() => { ctx = makeFakeApi() })
 afterEach(() => { fs.rmSync(ctx.tmp, { recursive: true, force: true }) })
 
-test('apply：挂状态与导出两条路由 + 静态兜底', () => {
+test('apply：挂状态与导出两条路由 + 模型伺服兜底一条', () => {
   ext.apply(ctx.api)
   assert.ok(ctx.routes.get.has('/director/status'))
   assert.ok(ctx.routes.post.has('/director/export-screenshot'))
@@ -110,14 +110,32 @@ test('POST /director/export-screenshot：dataURL 解码落 gallery/Director/，�
   assert.equal(body2.code, 'director_export_invalid')
 })
 
-test('静态兜底：/director-dist/ 前缀越界与缺件显式错误', () => {
+test('GET /director/status：不再带 dist 字段（库化后场景打进 page.js）', () => {
+  ext.apply(ctx.api)
+  const handler = ctx.routes.get.get('/director/status')
+  const reply = makeReply()
+  handler({}, reply)
+  const body = reply._sent[0].payload
+  assert.equal(body.installed, true)
+  assert.equal(body.dist_source, undefined)
+  assert.equal(body.dist_dir, undefined)
+  assert.equal(body.caps.stage, true)
+})
+
+test('模型伺服兜底：/director-models/ 解析库 public/，非前缀放行、缺件显式 404、真文件伺服', () => {
   ext.apply(ctx.api)
   const fallback = ctx.fallbacks[0]
-  // 不在前缀内：返回 false（让别的兜底接）
-  const reply0 = makeReply()
-  assert.equal(fallback({ url: '/other/x' }, reply0), false)
-  // 前缀内但文件不存在：404 显式
-  const reply1 = makeReply()
-  assert.equal(fallback({ url: '/director-dist/nope.js' }, reply1), true)
-  assert.equal(reply1._sent[0].payload.success, false)
+  // 非前缀：返回 false（让别的兜底接）
+  assert.equal(fallback({ url: '/other/x' }, makeReply()), false)
+  // 前缀内但文件不存在：显式 404
+  const miss = makeReply()
+  assert.equal(fallback({ url: '/director-models/models/nope.glb' }, miss), true)
+  assert.equal(miss._sent[0].payload.success, false)
+  assert.equal(miss._sent[0].payload.code, 'director_models_missing')
+  // 真文件：解析到 node_modules/3d-pose-art/public，伺服 bodyMale.dirs.json（Buffer + json MIME）
+  const hit = makeReply()
+  assert.equal(fallback({ url: '/director-models/models/bodyMale.dirs.json' }, hit), true)
+  const sent = hit._sent[0]
+  assert.ok(Buffer.isBuffer(sent.payload) && sent.payload.length > 0, 'body 是非空 Buffer')
+  assert.equal(sent.type, 'application/json')
 })

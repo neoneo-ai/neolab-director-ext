@@ -6,7 +6,7 @@
     "module": "web/page.js",
     "title": "3D 导演台",
     "icon": "clapperboard",
-    "section": "canvas",
+    "section": "create",
     "css": ["web/page.css"]
   },
   "canvas": {

@@ -1,21 +1,19 @@
 /**
- * page.ts — 导演台页装配（v1 骨架，iframe-free）：canvas 直渲 3D 舞台 + 工具条 + 截图导出。
+ * page.ts — 导演台页装配（阶段 2：3d-pose-art 库直渲）。
  *
- * 与 pose-ext 的区别：pose-ext 把 3D 包做成独立 SPA 用 iframe 嵌入（postMessage 桥）；
- * 导演台不走 iframe —— 三个直接在页面自己的 canvas 上渲染（three.js 直渲，v1 先占 2D 占位，
- * 三条闸门照旧：状态形状闸 / 自动重查 / 看门狗重载场景）。
+ * iframe-free：import { createStage } from "3d-pose-art" 在页面自己的容器上直渲 3D
+ * （three.js）。截图走 canvas.toDataURL()（scene.js preserveDrawingBuffer: true，缓冲恒有末帧），
+ * 不需要 postMessage 桥。后端调用走 fetch 直接打本扩展自己的路由（/director/*）。
  *
- * 后端调用走 fetch 直接打本扩展自己的路由（/director/*）：studio 的 engine 客户端不内置
- * director 方法（与 pose-ext 复用 studio 已内置的 pose 方法不同），扩展自己打自己的路由。
- *
- * import 次序就是求值次序：i18n-ext 必须先 import。
+ * 三条闸门（状态形状闸 / 自动重查 / 离页清理）照旧；v1 的 2D 占位与周期重画已移除——
+ * 舞台现在是真 3D 渲染。import 次序就是求值次序：i18n-ext 必须先 import。
  */
 import "./i18n-ext";
 import { el, onPageLeave, t, tf, toast } from "./ext";
-import { DIRECTOR_STATUS_POLL_MS, DIRECTOR_SCENE_RELOAD_MS, type DirectorCtx, type DirectorDom, type DirectorState } from "./context";
-import { btn, field, group, row, sel } from "./widgets";
+import { DIRECTOR_STATUS_POLL_MS } from "./context";
+import { btn, row } from "./widgets";
 import { createChrome } from "./chrome";
-import "./page.css";
+import { createStage } from "3d-pose-art";
 
 /** 打本扩展自己的路由：studio engine 不内置 director 方法，扩展自己 fetch。 */
 async function directorFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -33,26 +31,27 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
 
   const chrome = createChrome(host);
 
-  // 3D 舞台：直接在页面 canvas 上渲染（v1 骨架：2D 占位，three.js 场景待接入）。
-  // 不走 iframe —— 截图就是 canvas.toDataURL()，不需要 postMessage 桥。
-  const canvas = el("canvas", {
-    class: "ns-director-stage",
-    attrs: { width: "960", height: "540" },
-  }) as HTMLCanvasElement;
-  const ctx2d = canvas.getContext("2d");
-  if (ctx2d) {
-    ctx2d.fillStyle = "#111";
-    ctx2d.fillRect(0, 0, canvas.width, canvas.height);
-    ctx2d.fillStyle = "#666";
-    ctx2d.font = "16px sans-serif";
-    ctx2d.fillText(t("3D 舞台（待接入 three.js 场景）"), 24, 48);
-  }
+  // 3D 舞台：createStage 无头直渲（无 iframe）。scene.js 把 renderer 画布 append 进容器。
+  // 容器化尺寸（库 v0.1.1 ResizeObserver）：renderer 按 .ns-director-stage 容器 clientWidth/Height 适配；
+  // assetBase 指向宿主伺服的模型前缀（/director-models/ → 库 public/），素体走真 GLB 而非程序化骨架。
+  const stageHost = el("div", { class: "ns-director-stage" });
+  const stage = createStage(stageHost, {
+    ui: false,
+    debug: false,
+    autoStart: true,
+    assetBase: "/director-models/",
+  });
 
   const status = el("div", { class: "ns-director-status", text: t("读取导演台状态…") });
 
   const shotBtn = btn(t("截图导出"), "camera", async () => {
-    // 截图 = canvas.toDataURL()，直接交 host 落 gallery/Director/。
-    const dataUrl = canvas.toDataURL("image/png");
+    // 截图 = renderer 画布 toDataURL（preserveDrawingBuffer: true，缓冲始终有上一帧）。
+    const canvas = stageHost.querySelector("canvas");
+    if (!canvas) {
+      toast(t("舞台未就绪"));
+      return;
+    }
+    const dataUrl = (canvas as HTMLCanvasElement).toDataURL("image/png");
     try {
       const res = await directorFetch<{ filename: string; id: string }>("/director/export-screenshot", {
         method: "POST",
@@ -66,28 +65,27 @@ async function renderDirector(host: HTMLElement, _ctx?: { query: Record<string, 
   });
 
   chrome.bar.append(status, shotBtn);
-  host.appendChild(row(canvas));
+  host.appendChild(row(stageHost));
 
-  // 状态轮询（每 4 秒重查一次，重启后自己接上）。
+  // 状态：首查一次 + 每 4 秒重查（重启后自己接上）。形状闸认 installed 是真布尔。
+  const paintStatus = (res: { installed: boolean; hint?: string }) => {
+    status.textContent = res.installed ? t("3D 导演台") : t("3D 导演台未安装");
+    if (res.hint) status.title = res.hint;
+  };
   const poll = window.setInterval(async () => {
     try {
-      const res = await directorFetch<{ installed: boolean; hint: string }>("/director/status");
-      status.textContent = res.installed ? t("3D 导演台") : t("3D 导演台未安装");
-      if (res.hint) status.title = res.hint;
+      paintStatus(await directorFetch<{ installed: boolean; hint: string }>("/director/status"));
     } catch { /* 后端未就绪：保持上一帧 */ }
   }, DIRECTOR_STATUS_POLL_MS);
-  onPageLeave(() => window.clearInterval(poll));
+  directorFetch<{ installed: boolean; hint: string }>("/director/status")
+    .then(paintStatus)
+    .catch(() => { /* 后端未就绪 */ });
 
-  // 场景重载：缺包 / 后端未就绪时 periodic 重画占位（v1 占 2D，三条�X门照旧）。
-  const reload = window.setInterval(() => {
-    if (ctx2d) {
-      ctx2d.fillStyle = "#111";
-      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
-      ctx2d.fillStyle = "#666";
-      ctx2d.fillText(t("3D 舞台（待接入 three.js 场景）"), 24, 48);
-    }
-  }, DIRECTOR_SCENE_RELOAD_MS);
-  onPageLeave(() => window.clearInterval(reload));
+  // 离页：停轮询 + 销毁舞台（停渲染循环 + 释放 renderer，否则 rAF 泄漏）。
+  onPageLeave(() => {
+    window.clearInterval(poll);
+    stage.destroy();
+  });
 }
 
 export default {

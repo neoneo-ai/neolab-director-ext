@@ -11,7 +11,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { API, DIRECTOR_ERROR_CODES, bindEnv, dataDir, distSource, galleryDir, packageDistDir, serveFrom } from './director-consts.js'
+import { API, DIRECTOR_ERROR_CODES, bindEnv, dataDir, galleryDir } from './director-consts.js'
 
 export class DirectorError extends Error {
   readonly code: string
@@ -38,16 +38,14 @@ export function exportDir(): string {
   return dir
 }
 
-/** 状态：页面三条闸门（形状闸 / 自动重查 / 桥看门狗）都认 installed 必须是真布尔。 */
+/** 状态：页面三条闸门（形状闸 / 自动重查 / 桥看门狗）都认 installed 必须是真布尔。
+ * 阶段 2：3D 场景经 3d-pose-art 库打进 page.js（客户端直渲），宿主侧 installed 反映「后端扩展就绪」（apply 后恒真）。 */
 export function statusPayload(): Record<string, unknown> {
-  const installed = fs.existsSync(packageDistDir())
   return {
-    installed,
-    dist_source: distSource(),
-    dist_dir: packageDistDir(),
-    caps: { stage: installed, screenshot: true, export: true },
+    installed: true,
+    caps: { stage: true, screenshot: true, export: true },
     export_dir: exportDir(),
-    hint: installed ? '' : '3D 场景包未构建：先跑 npm run build，再同步场景包。',
+    hint: '',
   }
 }
 
@@ -77,4 +75,4 @@ function uniquePath(dir: string, stem: string, ext: string): string {
   return candidate
 }
 
-export { API, DIRECTOR_ERROR_CODES, bindEnv, serveFrom }
+export { API, DIRECTOR_ERROR_CODES, bindEnv }

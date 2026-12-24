@@ -2,7 +2,6 @@
  * chrome.ts — 导演台页的工具条与弹窗外壳（v1 骨架）。
  */
 import { el, createLibraryModal, t } from "./ext";
-import type { LibraryModal } from "./ext-api";
 
 export interface Chrome {
   bar: HTMLElement;

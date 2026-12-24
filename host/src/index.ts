@@ -1,8 +1,9 @@
 /**
- * index.ts — 导演台扩展入口（v1 骨架）：状态 + 截图导出 + 静态伺服兜底。
+ * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
-import { DirectorError, bindEnv, directorDir, exportDir, exportScreenshot, statusPayload } from './director.js'
-import { API, serveFrom } from './director-consts.js'
+import { DirectorError, bindEnv, exportScreenshot, statusPayload } from './director.js'
+import { API } from './director-consts.js'
+import { MODELS_PREFIX, serveModel } from './models.js'
 import type { ExtApi, ExtReply, ExtRequest } from './contract.js'
 
 function sendJson(reply: ExtReply, payload: unknown, status = 200): void {
@@ -30,17 +31,22 @@ export default {
     bindEnv(api)
     api.log.info(`director extension applied (id=${api.id}, dir=${api.dir})`)
 
-    // 静态前缀挂兜底链：/director-dist/* → 扩展 dist/ 目录。
+    // 模型伺服兜底：/director-models/* → 3d-pose-art 库 public/（舞台 assetBase 取素体/道具）。
     api.fallback((req, reply) => {
       const url = req.url || ''
-      if (!url.startsWith('/director-dist/')) return false
-      const rel = url.slice('/director-dist/'.length).split('?')[0]
+      if (!url.startsWith(MODELS_PREFIX)) return false
+      const rel = decodeURIComponent(url.slice(MODELS_PREFIX.length).split('?')[0])
       try {
-        const { body, type } = serveFrom('/director-dist', api.dir, rel)
+        const { body, type } = serveModel(rel)
         reply.type(type).send(body)
         return true
       } catch (exc) {
-        fail(reply, String(exc instanceof Error ? exc.message : exc), 404, 'director_static_missing')
+        const msg = String(exc instanceof Error ? exc.message : exc)
+        if (msg === 'models_unavailable') {
+          fail(reply, '素体模型库未安装（缺 node_modules），舞台回落程序化骨架', 503, 'director_models_unavailable')
+        } else {
+          fail(reply, msg, 404, 'director_models_missing')
+        }
         return true
       }
     })
