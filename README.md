@@ -55,11 +55,12 @@ Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件�
 
 `director_stage` 是 live 场面的通用遥控器：action = 页的动作词表 —— 库命令通道
 （`hostCommands` 的 HOST_ACTIONS：cast / 姿势预设 / 道具 / 外观 / 脚本动画 / 播放）+
-页级动作（page.ts 的 PAGE_ACTIONS：`member/list` / `member/move` 走位、`camera/frame|pose|fov|read`
-机位、`hdri/set`、`materials/set`、`subjects/visible`）。词表由页自述
+页级动作（page.ts 的 PAGE_ACTIONS：`pose/list` 姿势库检索（q / group / gender）+ `pose/apply`
+套库条目、`member/list` / `member/move` 走位、`camera/frame|pose|fov|read` 机位、
+`hdri/set`、`materials/set`、`subjects/visible`、`actions` 全清单自述）。词表由页自述
 （`action="actions"` 全清单、`action="meta/list"` 素体 / 姿势 / 道具 / 外观键），
 宿主不复刻 —— 与「词表住库、经出口透出」同一条纪律。
-流程剧本 = studio 随包技能 `director_craft`（摆场面链：member/add → preset/apply →
+流程剧本 = studio 随包技能 `director_craft`（摆场面链：member/add → pose/list + pose/apply →
 member/move → prop/add → camera/frame → director_screenshot）。
 
 ## 构建与测试

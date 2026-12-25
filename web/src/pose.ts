@@ -21,21 +21,67 @@ const POSE_PAGE_KEY = "neo_studio_director_pose_page";
 /** 卡片缩略图优先级，与姿势页 previewOf 同一条。 */
 const PREVIEW_VARIANTS = ["clay", "skeleton", "silhouette", "depth"];
 
-interface LibEntry {
+/** 库索引的一条（面板卡片与 agent 的 pose/list / pose/apply 共用这份形状）。 */
+export interface LibEntry {
   id: string;
   label?: string;
   path?: string;
   people?: number;
   props?: number;
   groups?: string[];
+  categories?: string[];
+  tags?: string[];
+  gender?: string;
   origin?: string;
   preview?: Record<string, string>;
+}
+
+/** 库的分组词表行（categories.json / index.json 同形：id + 中文名 + 组键）。 */
+export interface PoseCategory {
+  id: string;
+  zh?: string;
+  en?: string;
+  group?: string;
+}
+
+export interface PoseIndex {
+  entries: LibEntry[];
+  categories: PoseCategory[];
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`http_${res.status}`);
   return (await res.json()) as T;
+}
+
+/** 库索引一次读全：没同步 / 坏索引落空表（面板出指引，agent 的 pose/list 回空）。 */
+export async function loadPoseIndex(): Promise<PoseIndex> {
+  try {
+    const idx = await fetchJson<{ entries?: LibEntry[]; categories?: PoseCategory[] }>(`${LIB_PREFIX}/index.json`);
+    return {
+      entries: Array.isArray(idx.entries) ? idx.entries : [],
+      categories: Array.isArray(idx.categories) ? idx.categories : [],
+    };
+  } catch {
+    return { entries: [], categories: [] };
+  }
+}
+
+/**
+ * 库条目的第一副 rig 套到**当前素体**（不动场上其他人）——
+ * 面板卡片点击与 agent 的 pose/apply 同一条腿。失败抛人读原因，不吞。
+ */
+export async function applyLibEntry(stage: StageController, e: LibEntry): Promise<{ label: string }> {
+  if (!e.path) throw new Error(t("这一条没有场景文件"));
+  const file = await fetchJson<Record<string, any>>(`${LIB_PREFIX}/${e.path}`);
+  const rig = (Array.isArray(file.subjects) ? file.subjects : []).find((s) => s?.kind === "rig");
+  if (!rig) throw new Error(t("这一条里没有骨架主体"));
+  const r = stage.applySubject(rig as Record<string, any>, {
+    view: null, applyView: false, applyRoot: false, ground: true,
+  }) as { ok?: boolean; errors?: string[]; applied?: number } | null;
+  if (!r?.ok) throw new Error(r?.errors?.[0] || t("姿势没套上（控制器未就绪）"));
+  return { label: e.label || e.id };
 }
 
 export interface PosePanel {
@@ -103,17 +149,10 @@ export function createPosePanel(
     gates.forEach((n) => { n.disabled = false; });
   }
 
-  /** 把库条目的第一副 rig 套到当前素体（不动场上其他人） */
+  /** 把库条目的第一副 rig 套到当前素体（不动场上其他人）；共用腿在 applyLibEntry */
   async function applyEntry(e: LibEntry): Promise<void> {
-    if (!e.path) throw new Error(t("这一条没有场景文件"));
-    const file = await fetchJson<Record<string, any>>(`${LIB_PREFIX}/${e.path}`);
-    const rig = (Array.isArray(file.subjects) ? file.subjects : []).find((s) => s?.kind === "rig");
-    if (!rig) throw new Error(t("这一条里没有骨架主体"));
-    const r = stage.applySubject(rig as Record<string, any>, {
-      view: null, applyView: false, applyRoot: false, ground: true,
-    }) as { ok?: boolean; errors?: string[]; applied?: number } | null;
-    if (!r?.ok) throw new Error(r?.errors?.[0] || t("姿势没套上（控制器未就绪）"));
-    toast(tf("已套用到当前素体：{0}", e.label || e.id));
+    const r = await applyLibEntry(stage, e);
+    toast(tf("已套用到当前素体：{0}", r.label));
   }
 
   function card(e: LibEntry): HTMLButtonElement {
@@ -224,12 +263,8 @@ export function createPosePanel(
 
   /** 库索引一次读全：没同步 / 坏索引落空，弹窗出指引 */
   async function loadIndex(): Promise<void> {
-    try {
-      const idx = await fetchJson<{ entries?: LibEntry[] }>(`${LIB_PREFIX}/index.json`);
-      entries = Array.isArray(idx.entries) ? idx.entries : [];
-    } catch {
-      entries = [];
-    }
+    const idx = await loadPoseIndex();
+    entries = idx.entries;
     paintGrid();
   }
 

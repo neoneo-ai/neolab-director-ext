@@ -16,7 +16,7 @@ import { DIRECTOR_STATUS_POLL_MS } from "./context";
 import { btn, group, row, sel, field } from "./widgets";
 import { createChrome } from "./chrome";
 import { createPropsPanel } from "./props";
-import { createPosePanel } from "./pose";
+import { applyLibEntry, createPosePanel, loadPoseIndex } from "./pose";
 import { createShotsPanel } from "./shots";
 import { createAnimationPanel } from "./animation";
 import {
@@ -558,6 +558,41 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
         rotationY: num(args.rotationY, cur.rotationY + num(args.dRot, 0)),
       });
       return { transform: out };
+    },
+    'pose/list': async (args) => {
+      // 姿势库检索（100 条库条目；q 词面命中 label / id / 中文分类 / 英文 tags / 组键）。
+      const idx = await loadPoseIndex();
+      const q = String(args.q ?? "").trim().toLowerCase();
+      const group = String(args.group ?? "").trim();
+      const gender = String(args.gender ?? "").trim();
+      let matched = idx.entries;
+      if (group) matched = matched.filter((e) => (e.groups || []).includes(group));
+      if (gender) matched = matched.filter((e) => (e.gender || "") === gender);
+      if (q) {
+        matched = matched.filter((e) =>
+          [e.label, e.id, ...(e.categories || []), ...(e.tags || []), ...(e.groups || [])]
+            .join(" ").toLowerCase().includes(q));
+      }
+      return {
+        total: idx.entries.length,
+        matched: matched.length,
+        categories: idx.categories,
+        entries: matched.map((e) => ({
+          id: e.id, label: e.label || e.id,
+          groups: e.groups || [], categories: e.categories || [], tags: e.tags || [],
+          gender: e.gender || "", people: e.people ?? 0, props: e.props ?? 0,
+        })),
+      };
+    },
+    'pose/apply': async (args) => {
+      const id = String(args.id ?? "").trim();
+      if (!id) throw new Error("pose/apply 要 id（pose/list 里挑）");
+      const idx = await loadPoseIndex();
+      const hit = idx.entries.find((e) => e.id === id);
+      if (!hit) throw new Error(`姿势库里没有：${id}`);
+      await stage.ready;
+      const r = await applyLibEntry(stage, hit);
+      return { id, label: r.label };
     },
     'camera/read': async () => ({ pose: readPose(stage) }),
     'camera/frame': async (args) => {

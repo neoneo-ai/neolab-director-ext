@@ -342,8 +342,12 @@ test('director_stage：写闸关着 —— 改场面的动作显式拒，只读�
   const svc = svcWithWrites(false)
   await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'member/add', args: { key: 'bodyFemale' } }),
     (exc) => exc.code === 'agent_writes_disabled')
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'pose/apply', args: { id: 'x' } }),
+    (exc) => exc.code === 'agent_writes_disabled')
   // 只读动作过了闸：页未开才轮到 director_page_unavailable
   await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'meta/list' }),
+    (exc) => exc.code === 'director_page_unavailable')
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'pose/list', args: { q: '站' } }),
     (exc) => exc.code === 'director_page_unavailable')
 })
 

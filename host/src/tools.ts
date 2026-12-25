@@ -27,7 +27,7 @@ interface ToolSvc {
 /** director_stage 的只读动作（不改场面，不受写闸）：词表与回读都在这里。 */
 const STAGE_READ_ACTIONS = new Set([
   'actions', 'meta/list', 'state', 'motion/list',
-  'preset/list', 'prop/list', 'playback/state',
+  'preset/list', 'prop/list', 'playback/state', 'pose/list',
   'member/list', 'camera/read',
 ])
 
@@ -130,11 +130,12 @@ export default [
     description:
       '导演台 live 场面遥控（导演台页须打开）：action = 页的动作词表 —— 先 action="actions" 拿全清单、' +
       'action="meta/list" 拿素体 / 姿势预设 / 道具 / 外观词表（别猜键）。摆场面一条链：' +
-      'member/add（cast）→ preset/apply（姿势，打当前素体）→ member/move（走位 x/z/rotationY 或 dx/dz/dRot）' +
+      'member/add（cast）→ 姿势二选：库条目 pose/list（q / group / gender 检索）+ pose/apply（id，只打当前素体）' +
+      '或程序化预设 preset/list + preset/apply（key）→ member/move（走位 x/z/rotationY 或 dx/dz/dRot）' +
       '→ prop/add（道具）→ camera/frame（景别 factor / 俯仰 elev）→ director_screenshot 出图；' +
       '环境 look/set、hdri/set（库名）；动画 timeline/script + playback/set。' +
       '只读动作（actions / meta/list / state / motion/list / preset/list / prop/list / playback/state / ' +
-      'member/list / camera/read）不受写闸。',
+      'pose/list / member/list / camera/read）不受写闸。',
     inputSchema: {
       type: 'object',
       properties: {
