@@ -1,0 +1,119 @@
+<script type="module">
+import { createPlayer } from '../src/animation/index.js';
+
+const viewer = document.getElementById('viewer');
+const statusEl = document.getElementById('status');
+const animFile = document.getElementById('animFile');
+const characterSelect = document.getElementById('characterSelect');
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const stopBtn = document.getElementById('stopBtn');
+const speedRange = document.getElementById('speedRange');
+const speedVal = document.getElementById('speedVal');
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const frameVal = document.getElementById('frameVal');
+const totalFrames = document.getElementById('totalFrames');
+const currentTime = document.getElementById('currentTime');
+const totalTime = document.getElementById('totalTime');
+
+let player = null;
+
+function setStatus(text, type = '') {
+    statusEl.textContent = text;
+    statusEl.className = 'status ' + type;
+}
+
+function setControlsEnabled(enabled) {
+    playBtn.disabled = !enabled;
+    pauseBtn.disabled = !enabled;
+    stopBtn.disabled = !enabled;
+    speedRange.disabled = !enabled;
+    progressBar.style.pointerEvents = enabled ? 'auto' : 'none';
+}
+
+async function initPlayer(characterKey) {
+    if (player) {
+        player.dispose();
+    }
+    
+    setStatus(`正在加载角色 ${characterKey}...`, 'loading');
+    
+    try {
+        player = await createPlayer(viewer, { characterKey });
+        setStatus(`角色 ${characterKey} 就绪，请加载动画文件`, 'ready');
+    } catch (e) {
+        console.error(e);
+        setStatus(`角色加载失败: ${e.message}`, 'error');
+    }
+}
+
+async function loadAnimation(file) {
+    if (!player) return;
+    
+    setStatus('正在加载动画...', 'loading');
+    
+    try {
+        const url = URL.createObjectURL(file);
+        await player.loadAnimation(url);
+        URL.revokeObjectURL(url);
+        
+        totalFrames.textContent = player.animationData.frames.length;
+        totalTime.textContent = player.getDuration().toFixed(2) + 's';
+        frameVal.textContent = '0';
+        currentTime.textContent = '0.00s';
+        progressFill.style.width = '0%';
+        
+        setControlsEnabled(true);
+        setStatus(`动画就绪: ${player.animationData.meta.frameCount} 帧, ${player.getDuration().toFixed(1)}s`, 'ready');
+        
+        // 设置回调更新 UI
+        player.onFrameChange = (frameIndex, frameData) => {
+            frameVal.textContent = frameIndex;
+            currentTime.textContent = player.getCurrentTime().toFixed(2) + 's';
+            const progress = player.getProgress() * 100;
+            progressFill.style.width = progress + '%';
+        };
+        
+        player.onComplete = () => {
+            console.log('动画播放完成，循环');
+        };
+        
+    } catch (e) {
+        console.error(e);
+        setStatus(`动画加载失败: ${e.message}`, 'error');
+    }
+}
+
+// 事件绑定
+characterSelect.addEventListener('change', () => initPlayer(characterSelect.value));
+
+animFile.addEventListener('change', (e) => {
+    if (e.target.files[0]) {
+        loadAnimation(e.target.files[0]);
+    }
+});
+
+playBtn.addEventListener('click', () => player?.play());
+pauseBtn.addEventListener('click', () => player?.pause());
+stopBtn.addEventListener('click', () => player?.stop());
+
+speedRange.addEventListener('input', (e) => {
+    const speed = parseFloat(e.target.value);
+    speedVal.textContent = speed.toFixed(1);
+    player?.setSpeed(speed);
+});
+
+progressBar.addEventListener('click', (e) => {
+    if (!player || !player.animationData) return;
+    const rect = progressBar.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    const frame = Math.round(ratio * (player.animationData.frames.length - 1));
+    player.seek(frame);
+});
+
+// 初始化
+initPlayer('ybot');
+</script>
+</body>
+</html>

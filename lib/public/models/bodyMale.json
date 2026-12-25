@@ -1,0 +1,21 @@
+{
+  "kind": "mpfb",
+  "params": {
+    "gender": 0.5,
+    "age": 0.5,
+    "muscle": 0.5,
+    "weight": 0.5,
+    "proportions": 0.5,
+    "cupsize": 0.5
+  },
+  "height": 1.72,
+  "pose": "official T-pose baked on default rig, mixamo fitted (official) + spine straightened (blend 0.85)",
+  "rest": "official",
+  "straighten": 0.85,
+  "dirs": null,
+  "poseDirs": "D:\\Work\\projects\\3d-pose-art\\public\\models\\bodyMale.dirs.json",
+  "axisTol": 35,
+  "blender": "D:/Program Files/Blender Foundation/Blender 5.2/blender.exe",
+  "bytes": 927024,
+  "generatedAt": "2026-11-05T15:40:19.109Z"
+}

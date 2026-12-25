@@ -5,6 +5,7 @@ import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listSho
 import type { ShotMeta } from './director.js'
 import { API } from './director-consts.js'
 import { MODELS_PREFIX, serveModel } from './models.js'
+import { POSELIB_PREFIX, servePoseLib } from './poselib.js'
 import type { ExtApi, ExtReply, ExtRequest } from './contract.js'
 
 function sendJson(reply: ExtReply, payload: unknown, status = 200): void {
@@ -47,6 +48,27 @@ export default {
           fail(reply, '素体模型库未安装（缺 node_modules），舞台回落程序化骨架', 503, 'director_models_unavailable')
         } else {
           fail(reply, msg, 404, 'director_models_missing')
+        }
+        return true
+      }
+    })
+
+    // 姿势库伺服兜底：/pose-lib/* → <数据根>/pose/lib（合并后的只读姿势库）。
+    // pose-ext 退役后由本扩展接上；数据根没同步时 503 给指引，姿势面板弹窗同口径。
+    api.fallback((req, reply) => {
+      const url = req.url || ''
+      if (!url.startsWith(POSELIB_PREFIX)) return false
+      const rel = decodeURIComponent(url.slice(POSELIB_PREFIX.length).split('?')[0])
+      try {
+        const { body, type } = servePoseLib(rel)
+        reply.type(type).send(body)
+        return true
+      } catch (exc) {
+        const msg = String(exc instanceof Error ? exc.message : exc)
+        if (msg === 'poselib_unavailable') {
+          fail(reply, '姿势库未同步（跑同步脚本灌进数据根），姿势面板暂不可用', 503, 'director_poselib_unavailable')
+        } else {
+          fail(reply, msg, 404, 'director_poselib_missing')
         }
         return true
       }

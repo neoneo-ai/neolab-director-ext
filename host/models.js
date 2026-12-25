@@ -11,21 +11,14 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
+import { fileURLToPath } from 'node:url';
 /** 伺服前缀：createStage(opts.assetBase) 用它（末尾恒带 `/`）。 */
 export const MODELS_PREFIX = '/director-models/';
-/** 解析库的 public/ 目录；解析不到或缺件返回 null。 */
+/** 库已内联进本仓库 lib/（public/ 随之内联）。编译产物在 host/models.js，
+ *  ../lib/public 即内联资源根；解析不到或缺件返回 null，路由优雅 503。 */
 export function modelsRoot() {
-    try {
-        const entry = require.resolve('3d-pose-art'); // exports "." → src/stage.js
-        const pkgRoot = path.resolve(path.dirname(entry), '..');
-        const pub = path.join(pkgRoot, 'public');
-        return fs.existsSync(pub) ? pub : null;
-    }
-    catch {
-        return null;
-    }
+    const pub = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../lib/public');
+    return fs.existsSync(pub) ? pub : null;
 }
 const TYPES = {
     '.glb': 'model/gltf-binary',

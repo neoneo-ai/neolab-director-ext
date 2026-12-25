@@ -1,0 +1,20 @@
+{
+  "kind": "mpfb",
+  "params": {
+    "gender": 0,
+    "age": 0.35,
+    "muscle": 0.4,
+    "weight": 0.55,
+    "proportions": 0.55,
+    "cupsize": 0.8
+  },
+  "height": 1.66,
+  "pose": "official T-pose baked on default rig, mixamo fitted (official)",
+  "rest": "official",
+  "dirs": null,
+  "poseDirs": "Z:\\Projects\\3d-pose-art\\public\\models\\bodyFemale.dirs.json",
+  "axisTol": 35,
+  "blender": "D:/Program Files/Blender Foundation/Blender 5.2/blender.exe",
+  "bytes": 927016,
+  "generatedAt": "2026-11-04T06:09:29.000Z"
+}

@@ -1,0 +1,476 @@
+{
+  "format": "3dpose.categories/1",
+  "source": {
+    "site": null,
+    "pages": [],
+    "fetchedAt": "2026-10-30T05:02:32.002Z",
+    "note": "local registration: F:\\Work\\素材库\\姿势\\姿势图 subdirectory names + preset categories, no external site fetched"
+  },
+  "count": 58,
+  "categories": [
+    {
+      "id": "standing-poses",
+      "zh": "站立",
+      "en": "Standing poses",
+      "group": "stand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "sexy-standing-poses",
+      "zh": "性感站立姿势",
+      "en": "Sexy standing poses",
+      "group": "stand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "casual",
+      "zh": "休闲",
+      "en": "Casual",
+      "group": "stand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "neutral",
+      "zh": "中性",
+      "en": "Neutral",
+      "group": "stand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "sitting-poses",
+      "zh": "坐姿",
+      "en": "Sitting poses",
+      "group": "sit",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "floor",
+      "zh": "地板",
+      "en": "Floor",
+      "group": "sit",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "seiza-kneeling",
+      "zh": "跪坐",
+      "en": "Seiza kneeling",
+      "group": "sit",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "chair",
+      "zh": "椅子",
+      "en": "Chair",
+      "group": "sit",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anime-kneeling-poses",
+      "zh": "动漫跪姿",
+      "en": "Anime kneeling poses",
+      "group": "kneel",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "kneeling-poses",
+      "zh": "跪姿",
+      "en": "Kneeling poses",
+      "group": "kneel",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "kneeling-and-squatting",
+      "zh": "跪与蹲",
+      "en": "Kneeling and squatting",
+      "group": "kneel",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "hugging-knees",
+      "zh": "抱膝",
+      "en": "Hugging knees",
+      "group": "kneel",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "sleeping",
+      "zh": "睡眠",
+      "en": "Sleeping",
+      "group": "lie",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "lying",
+      "zh": "卧",
+      "en": "Lying",
+      "group": "lie",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anime-kicking-poses",
+      "zh": "动漫踢腿姿势",
+      "en": "Anime kicking poses",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "running",
+      "zh": "奔跑",
+      "en": "Running",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "strolling",
+      "zh": "步行",
+      "en": "Strolling",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "walking",
+      "zh": "行走",
+      "en": "Walking",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "kung-fu-poses",
+      "zh": "功夫姿势",
+      "en": "Kung fu poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "punching-poses",
+      "zh": "出拳姿势",
+      "en": "Punching poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anime-boxing-poses",
+      "zh": "动漫拳击姿势",
+      "en": "Anime boxing poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "bow-poses",
+      "zh": "弓的姿势",
+      "en": "Bow poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "sword-attack-poses",
+      "zh": "剑攻击姿势",
+      "en": "Sword attack poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "archery-poses",
+      "zh": "射箭姿势",
+      "en": "Archery poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "tai-chi-poses",
+      "zh": "太极拳姿势",
+      "en": "Tai chi poses",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "combat",
+      "zh": "格斗",
+      "en": "Combat",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "lunge",
+      "zh": "弓步",
+      "en": "Lunge",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "arm-drawing-reference-male-arms-extended",
+      "zh": "手臂绘图参考 - 男性双臂伸展姿势",
+      "en": "Arm drawing reference - male arms extended",
+      "group": "calm",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anime-yoga-poses",
+      "zh": "动漫瑜伽姿势",
+      "en": "Anime yoga poses",
+      "group": "calm",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "bowing",
+      "zh": "鞠躬",
+      "en": "Bowing",
+      "group": "calm",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "couple-pose-reference-hugging",
+      "zh": "情侣姿势参考 - 男女拥抱",
+      "en": "Couple pose reference - hugging",
+      "group": "express",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "blowing-kiss-poses",
+      "zh": "吹吻姿势",
+      "en": "Blowing kiss poses",
+      "group": "express",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anime-kissing-poses",
+      "zh": "动漫接吻姿势",
+      "en": "Anime kissing poses",
+      "group": "express",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "kissing-poses",
+      "zh": "接吻姿势",
+      "en": "Kissing poses",
+      "group": "express",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "ballet-dancer-pose-reference",
+      "zh": "芭蕾舞演员姿势参考",
+      "en": "Ballet dancer pose reference",
+      "group": "dance",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anime-dance-poses",
+      "zh": "动漫舞蹈姿势",
+      "en": "Anime dance poses",
+      "group": "dance",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "waltz-dance-poses",
+      "zh": "华尔兹舞姿势",
+      "en": "Waltz dance poses",
+      "group": "dance",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "anatomical-art-reference",
+      "zh": "解剖艺术参考资料",
+      "en": "Anatomical art reference",
+      "group": "hand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "elegant-hand-poses",
+      "zh": "优雅的手部姿势",
+      "en": "Elegant hand poses",
+      "group": "calm",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "hand",
+      "zh": "手",
+      "en": "Hand",
+      "group": "hand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "arms",
+      "zh": "手臂",
+      "en": "Arms",
+      "group": "hand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "gesture",
+      "zh": "手势",
+      "en": "Gesture",
+      "group": "hand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "realistic-female-poses",
+      "zh": "逼真的女性姿势",
+      "en": "Realistic female poses",
+      "group": "other",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "attack-pose-reference",
+      "zh": "攻击姿势参考",
+      "en": "Attack pose reference",
+      "group": "fight",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "cute-anime-poses",
+      "zh": "可爱的动漫姿势",
+      "en": "Cute anime poses",
+      "group": "other",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "female-action-poses",
+      "zh": "女性动作姿势",
+      "en": "Female action poses",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "body-shape-drawing-reference",
+      "zh": "体形绘图参考",
+      "en": "Body shape drawing reference",
+      "group": "hand",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "carrying-poses",
+      "zh": "携带姿势",
+      "en": "Carrying poses",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "elegant-poses",
+      "zh": "优雅的姿势",
+      "en": "Elegant poses",
+      "group": "calm",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "acrobatic-poses",
+      "zh": "杂技姿势",
+      "en": "Acrobatic poses",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "calibration",
+      "zh": "标定",
+      "en": "Calibration",
+      "group": "other",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "greeting",
+      "zh": "打招呼",
+      "en": "Greeting",
+      "group": "express",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "ground",
+      "zh": "地面",
+      "en": "Ground",
+      "group": "lie",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "dynamic",
+      "zh": "动态",
+      "en": "Dynamic",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "fitness",
+      "zh": "健身",
+      "en": "Fitness",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "crawling",
+      "zh": "爬行",
+      "en": "Crawling",
+      "group": "lie",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "emotional",
+      "zh": "情绪",
+      "en": "Emotional",
+      "group": "express",
+      "url": null,
+      "zhUrl": null
+    },
+    {
+      "id": "athletic",
+      "zh": "运动",
+      "en": "Athletic",
+      "group": "move",
+      "url": null,
+      "zhUrl": null
+    }
+  ]
+}

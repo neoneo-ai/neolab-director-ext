@@ -1,0 +1,15 @@
+{
+  "kind": "mpfb",
+  "params": {
+    "gender": 0,
+    "age": 0.35,
+    "muscle": 0.4,
+    "weight": 0.55,
+    "proportions": 0.55,
+    "cupsize": 0.05
+  },
+  "height": 1.66,
+  "generatedAt": "2026-11-02T15:16:39.787Z",
+  "blender": "D:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
+  "bytes": 926960
+}

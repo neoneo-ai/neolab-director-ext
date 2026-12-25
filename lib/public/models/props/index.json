@@ -1,0 +1,316 @@
+{
+  "_readme": [
+    "GLB 道具注册表：把模型文件放进 public/models/props/，然后在这里登记一行。",
+    "propKey = glb:<file>，写进场景文件（3dpose.scene/1）的 subjects[].propKey。",
+    "file 必须是本目录下的文件名（不能带路径 / ..），scale 是注册表级缩放（与用户摆放时的 scale 相乘）。",
+    "内置道具（builtin:chair 等）由 src/core/propKit.js 定义，不需要在这里登记 —— 空注册表也能用。",
+    "grab / handleR / standing / guardFrac 等握点元数据由 npm run prop:bk 量测后写入（武器类立起来 + 归一化占比）；propKit 的 gripSpecOf 照 scale 还原成米。hidden: true = 面板不显示这一项，条目照旧保留（老场景文件里的 propKey 要读得懂、装得起来）。",
+    "真实道具（CC0 扫描模型）用 npm run prop:cco 批量灌入：映射表在 scripts/lib/propCcoKit.mjs，产物名不带 prop- 前缀（带前缀的会被 .gitignore 的 prop-*.glb 挡在仓库外）。",
+    "模型来源与授权请一并登记进 public/models/ATTRIBUTION.md（同素体的处理方式）。"
+  ],
+  "props": [
+    {
+      "file": "prop_test_box.glb",
+      "label": "测试箱体",
+      "scale": 1,
+      "preview": "preview/prop_test_box.png"
+    },
+    {
+      "file": "arrow.glb",
+      "label": "箭",
+      "scale": 1,
+      "preview": "preview/arrow.png"
+    },
+    {
+      "file": "sting-sword.glb",
+      "label": "细剑（Sting）",
+      "scale": 1,
+      "preview": "preview/sting-sword.png"
+    },
+    {
+      "file": "prop-1911fbx.glb",
+      "label": "prop-1911fbx",
+      "scale": 1,
+      "preview": "preview/prop-1911fbx.png"
+    },
+    {
+      "file": "prop-ak47fbx.glb",
+      "label": "prop-ak47fbx",
+      "scale": 1,
+      "preview": "preview/prop-ak47fbx.png"
+    },
+    {
+      "file": "prop-mp5fbx.glb",
+      "label": "prop-mp5fbx",
+      "scale": 1,
+      "preview": "preview/prop-mp5fbx.png"
+    },
+    {
+      "file": "stick.glb",
+      "label": "棍",
+      "scale": 1,
+      "preview": "preview/stick.png"
+    },
+    {
+      "file": "sword.glb",
+      "label": "剑（自制）",
+      "scale": 1,
+      "hidden": true
+    },
+    {
+      "file": "katana.glb",
+      "label": "武士刀（古）",
+      "scale": 1.003,
+      "preview": "preview/katana.png"
+    },
+    {
+      "file": "saber.glb",
+      "label": "军刀（木柄）",
+      "scale": 0.935,
+      "preview": "preview/saber.png"
+    },
+    {
+      "file": "estoc.glb",
+      "label": "双手细剑（古）",
+      "scale": 1.492,
+      "preview": "preview/estoc.png"
+    },
+    {
+      "file": "dagger_medieval.glb",
+      "label": "中世纪短剑",
+      "scale": 0.349,
+      "preview": "preview/dagger_medieval.png"
+    },
+    {
+      "file": "machete.glb",
+      "label": "砍刀",
+      "scale": 0.755,
+      "preview": "preview/machete.png"
+    },
+    {
+      "file": "knife_fish.glb",
+      "label": "鱼刀",
+      "scale": 0.216,
+      "preview": "preview/knife_fish.png"
+    },
+    {
+      "file": "mace.glb",
+      "label": "钉头锤（中世纪）",
+      "scale": 0.63,
+      "preview": "preview/mace.png"
+    },
+    {
+      "file": "war_hammer.glb",
+      "label": "战锤",
+      "scale": 0.711,
+      "preview": "preview/war_hammer.png"
+    },
+    {
+      "file": "sledgehammer.glb",
+      "label": "大锤",
+      "scale": 1.006,
+      "preview": "preview/sledgehammer.png"
+    },
+    {
+      "file": "axe_wood.glb",
+      "label": "木柄斧",
+      "scale": 0.63,
+      "preview": "preview/axe_wood.png"
+    },
+    {
+      "file": "hatchet.glb",
+      "label": "短柄斧",
+      "scale": 0.289,
+      "preview": "preview/hatchet.png"
+    },
+    {
+      "file": "shield_kite.glb",
+      "label": "鸢形盾",
+      "scale": 1.394,
+      "preview": "preview/shield_kite.png"
+    },
+    {
+      "file": "pistol_service.glb",
+      "label": "制式手枪",
+      "scale": 0.282,
+      "preview": "preview/pistol_service.png"
+    },
+    {
+      "file": "rifle_bolt.glb",
+      "label": "栓动步枪",
+      "scale": 0.204,
+      "preview": "preview/rifle_bolt.png"
+    },
+    {
+      "file": "bat_baseball.glb",
+      "label": "棒球棒",
+      "scale": 0.913,
+      "preview": "preview/bat_baseball.png"
+    },
+    {
+      "file": "chair_garden.glb",
+      "label": "椅子（铁艺）",
+      "scale": 1.059,
+      "preview": "preview/chair_garden.png"
+    },
+    {
+      "file": "stool_chinese.glb",
+      "label": "中式凳",
+      "scale": 0.631,
+      "preview": "preview/stool_chinese.png"
+    },
+    {
+      "file": "table_side.glb",
+      "label": "边桌",
+      "scale": 0.551,
+      "preview": "preview/table_side.png"
+    },
+    {
+      "file": "barrel_oil.glb",
+      "label": "铁油桶",
+      "scale": 0.88,
+      "preview": "preview/barrel_oil.png"
+    },
+    {
+      "file": "crate_military.glb",
+      "label": "军用木箱",
+      "scale": 0.465,
+      "preview": "preview/crate_military.png"
+    },
+    {
+      "file": "jian.glb",
+      "label": "汉剑（BlenderKit）",
+      "scale": 1.29,
+      "realLongM": 1.2903,
+      "source": "blenderkit",
+      "assetBaseId": "ee732e33-041d-4e22-a2ea-b48a95ca2c7b",
+      "assetVersionId": "8caf0aa5-cf62-415e-bff6-a2a83bc37952",
+      "assetUrl": "https://www.blendkit.com/api/v1/assets/8caf0aa5-cf62-415e-bff6-a2a83bc37952/",
+      "author": "foehn N",
+      "license": "cc_zero",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-11-03",
+      "grab": 0.1313,
+      "handleR": 0.0255,
+      "standing": true,
+      "longAxisLocal": [
+        0,
+        1,
+        0
+      ],
+      "guardFrac": 0.2625,
+      "handleLenFrac": 0.2625,
+      "handleRm": 0.0332,
+      "preview": "preview/jian.png"
+    },
+    {
+      "file": "staff.glb",
+      "label": "齐眉棍（BlenderKit）",
+      "scale": 1.997,
+      "realLongM": 1.9967,
+      "source": "blenderkit",
+      "assetBaseId": "1ca431f7-9ef6-4210-adf8-6b689635abf3",
+      "assetVersionId": "814a30f3-74e7-489f-beb5-3d7831a8971c",
+      "assetUrl": "https://www.blendkit.com/api/v1/assets/814a30f3-74e7-489f-beb5-3d7831a8971c/",
+      "author": "foehn N",
+      "license": "cc_zero",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-11-03",
+      "grab": 0.3938,
+      "handleR": 0.0114,
+      "standing": true,
+      "longAxisLocal": [
+        0,
+        1,
+        0
+      ],
+      "guardFrac": 0.7875,
+      "handleLenFrac": 0.7875,
+      "handleRm": 0.0228,
+      "preview": "preview/staff.png"
+    },
+    {
+      "file": "sword_thin.glb",
+      "label": "细身剑（BlenderKit）",
+      "scale": 0.76,
+      "realLongM": 0.7604,
+      "source": "blenderkit",
+      "assetBaseId": "0560133f-1e76-49d9-be20-1f98016baed4",
+      "assetVersionId": "c75631ce-806b-4d9a-ad9d-3b59c94ae5c7",
+      "assetUrl": "https://www.blendkit.com/api/v1/assets/c75631ce-806b-4d9a-ad9d-3b59c94ae5c7/",
+      "author": "Vadim Gubey",
+      "license": "royalty_free",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-11-03",
+      "grab": 0.1063,
+      "handleR": 0.0212,
+      "standing": true,
+      "longAxisLocal": [
+        0,
+        1,
+        0
+      ],
+      "guardFrac": 0.2125,
+      "handleLenFrac": 0.2125,
+      "handleRm": 0.0161,
+      "preview": "preview/sword_thin.png"
+    },
+    {
+      "file": "sword_thin_long.glb",
+      "label": "细身长剑（BlenderKit）",
+      "scale": 1.199,
+      "realLongM": 1.1991,
+      "source": "blenderkit",
+      "assetBaseId": "76ff1294-efc7-40bd-8b6e-1c3e6f9142c3",
+      "assetVersionId": "2c41ee5b-78a8-41eb-a414-02b5cb4a0a6b",
+      "assetUrl": "https://www.blendkit.com/api/v1/assets/2c41ee5b-78a8-41eb-a414-02b5cb4a0a6b/",
+      "author": "Garshasp khedri",
+      "license": "royalty_free",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-11-03",
+      "grab": 0.1438,
+      "handleR": 0.0127,
+      "standing": true,
+      "longAxisLocal": [
+        0,
+        1,
+        0
+      ],
+      "guardFrac": 0.2875,
+      "handleLenFrac": 0.2875,
+      "handleRm": 0.0153,
+      "preview": "preview/sword_thin_long.png"
+    },
+    {
+      "file": "staff_thin.glb",
+      "label": "细杆长棍（BlenderKit）",
+      "scale": 1.895,
+      "realLongM": 1.8952,
+      "source": "blenderkit",
+      "assetBaseId": "181a8fd2-5e58-4b89-80a2-d95f4576801e",
+      "assetVersionId": "b28903ad-129f-45fc-91ca-510f6b9937b6",
+      "assetUrl": "https://www.blendkit.com/api/v1/assets/b28903ad-129f-45fc-91ca-510f6b9937b6/",
+      "author": "Gabriel Dobrachinski",
+      "license": "royalty_free",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-11-03",
+      "grab": 0.4563,
+      "handleR": 0.0045,
+      "standing": true,
+      "longAxisLocal": [
+        0,
+        1,
+        0
+      ],
+      "guardFrac": 0.9125,
+      "handleLenFrac": 0.9125,
+      "handleRm": 0.0086,
+      "preview": "preview/staff_thin.png"
+    },
+    {
+      "file": "prop-zz-unittest-box.glb",
+      "label": "单测箱体",
+      "scale": 0.75
+    }
+  ]
+}

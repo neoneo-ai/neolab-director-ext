@@ -72,11 +72,11 @@ let ctx
 beforeEach(() => { ctx = makeFakeApi() })
 afterEach(() => { fs.rmSync(ctx.tmp, { recursive: true, force: true }) })
 
-test('apply：挂状态与导出两条路由 + 模型伺服兜底一条', () => {
+test('apply：挂状态与导出两条路由 + 模型伺服与姿势库伺服兜底各一条', () => {
   ext.apply(ctx.api)
   assert.ok(ctx.routes.get.has('/director/status'))
   assert.ok(ctx.routes.post.has('/director/export-screenshot'))
-  assert.equal(ctx.fallbacks.length, 1)
+  assert.equal(ctx.fallbacks.length, 2)
   assert.ok(ctx.logs.some(([level]) => level === 'info'))
 })
 
@@ -132,10 +132,34 @@ test('模型伺服兜底：/director-models/ 解析库 public/，非前缀放行
   assert.equal(fallback({ url: '/director-models/models/nope.glb' }, miss), true)
   assert.equal(miss._sent[0].payload.success, false)
   assert.equal(miss._sent[0].payload.code, 'director_models_missing')
-  // 真文件：解析到 node_modules/3d-pose-art/public，伺服 bodyMale.dirs.json（Buffer + json MIME）
+  // 真文件：解析到内联 lib/public，伺服 bodyMale.dirs.json（Buffer + json MIME）
   const hit = makeReply()
   assert.equal(fallback({ url: '/director-models/models/bodyMale.dirs.json' }, hit), true)
   const sent = hit._sent[0]
   assert.ok(Buffer.isBuffer(sent.payload) && sent.payload.length > 0, 'body 是非空 Buffer')
   assert.equal(sent.type, 'application/json')
+})
+
+test('姿势库伺服兜底：/pose-lib/ 解析数据根 pose/lib，缺级显式 503、真文件伺服', () => {
+  ext.apply(ctx.api)
+  const fallback = ctx.fallbacks[1]
+  // 非前缀：返回 false（让别的兜底接）
+  assert.equal(fallback({ url: '/other/x' }, makeReply()), false)
+  // 数据根没有 pose/lib：显式 503（给同步指引）
+  const noRoot = makeReply()
+  assert.equal(fallback({ url: '/pose-lib/index.json' }, noRoot), true)
+  assert.equal(noRoot._sent[0].payload.success, false)
+  assert.equal(noRoot._sent[0].payload.code, 'director_poselib_unavailable')
+  // 灌一级库 + 真文件：伺服 index.json（Buffer + json MIME）
+  fs.mkdirSync(path.join(ctx.tmp, 'data', 'pose', 'lib'), { recursive: true })
+  fs.writeFileSync(path.join(ctx.tmp, 'data', 'pose', 'lib', 'index.json'), '{"entries":[]}')
+  const hit = makeReply()
+  assert.equal(fallback({ url: '/pose-lib/index.json' }, hit), true)
+  const sent = hit._sent[0]
+  assert.ok(Buffer.isBuffer(sent.payload) && sent.payload.length > 0, 'body 是非空 Buffer')
+  assert.equal(sent.type, 'application/json')
+  // 越界：显式拒
+  const esc = makeReply()
+  assert.equal(fallback({ url: '/pose-lib/../../secret.json' }, esc), true)
+  assert.equal(esc._sent[0].payload.success, false)
 })
