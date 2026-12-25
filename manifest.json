@@ -2,7 +2,7 @@
   "id": "director",
   "api": 1,
   "host": "host/index.js",
-  "devProxy": ["/director"],
+  "devProxy": ["/director", "/pose-lib"],
   "page": {
     "module": "web/page.js",
     "title": "3D 导演台",
