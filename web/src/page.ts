@@ -560,7 +560,9 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       return { transform: out };
     },
     'pose/list': async (args) => {
-      // 姿势库检索（100 条库条目；q 词面命中 label / id / 中文分类 / 英文 tags / 组键）。
+      // 姿势库检索（库条目可数百；q 词面命中 label / id / 中文分类 / 英文 tags / 组键）。
+      // 结果有顶：默认 16 条（TOOL_RESULT_MAX 4000 字的回喂预算内），limit 提到顶 100；
+      // 命中超顶出 truncated 明账 —— 收窄 q 或提 limit 是显式决定，不静默截断。
       const idx = await loadPoseIndex();
       const q = String(args.q ?? "").trim().toLowerCase();
       const group = String(args.group ?? "").trim();
@@ -573,16 +575,25 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
           [e.label, e.id, ...(e.categories || []), ...(e.tags || []), ...(e.groups || [])]
             .join(" ").toLowerCase().includes(q));
       }
-      return {
+      const limitRaw = Number(args.limit ?? 0);
+      const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(100, Math.floor(limitRaw)) : 16;
+      const shown = matched.slice(0, limit);
+      const out: Record<string, unknown> = {
         total: idx.entries.length,
         matched: matched.length,
-        categories: idx.categories,
-        entries: matched.map((e) => ({
+        limit,
+        truncated: matched.length > shown.length,
+        entries: shown.map((e) => ({
           id: e.id, label: e.label || e.id,
           groups: e.groups || [], categories: e.categories || [], tags: e.tags || [],
           gender: e.gender || "", people: e.people ?? 0, props: e.props ?? 0,
         })),
       };
+      // 分组词表要钱（58 条 zh / group）：默认不带，withCategories 显式要才给。
+      if (args.withCategories === true) {
+        out.categories = idx.categories.map((c) => ({ id: c.id, zh: c.zh || "", group: c.group || "" }));
+      }
+      return out;
     },
     'pose/apply': async (args) => {
       const id = String(args.id ?? "").trim();
