@@ -45,13 +45,22 @@ Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件�
 
 ## Agent 工具（manifest.tools → host/tools.js）
 
-四枚（D3）：`director_scene_list`（只读）/ `director_scene_save` / `director_scene_load` /
-`director_screenshot`（后三枚 `agent_writes` 写闸）。3D 舞台在浏览器页里、工具在宿主进程里 ——
+五枚（D3）：`director_scene_list`（只读）/ `director_scene_save` / `director_scene_load` /
+`director_screenshot` / `director_stage`（后四枚 `agent_writes` 写闸；director_stage 的
+只读动作豁免）。3D 舞台在浏览器页里、工具在宿主进程里 ——
 中间是命令桥：工具 `requestPage` 入队，页（`web/src/agent-bridge.ts`）每 700ms 轮询领取执行、
 结果 POST 回来。页未打开 = 显式拒 `director_page_unavailable`；超时 / 执行失败各有显式码
 （`director_page_timeout` / `director_page_action_failed`），不静默等。错误码与路由逐字同源；
 宿主加载器把扩展抛的错归一成 AgentToolError（code 逐字上账，审计同面）。
-流程剧本 = studio 随包技能 `director_craft`（列镜头 → 摆场面 → 截图 → 喂故事板行）。
+
+`director_stage` 是 live 场面的通用遥控器：action = 页的动作词表 —— 库命令通道
+（`hostCommands` 的 HOST_ACTIONS：cast / 姿势预设 / 道具 / 外观 / 脚本动画 / 播放）+
+页级动作（page.ts 的 PAGE_ACTIONS：`member/list` / `member/move` 走位、`camera/frame|pose|fov|read`
+机位、`hdri/set`、`materials/set`、`subjects/visible`）。词表由页自述
+（`action="actions"` 全清单、`action="meta/list"` 素体 / 姿势 / 道具 / 外观键），
+宿主不复刻 —— 与「词表住库、经出口透出」同一条纪律。
+流程剧本 = studio 随包技能 `director_craft`（摆场面链：member/add → preset/apply →
+member/move → prop/add → camera/frame → director_screenshot）。
 
 ## 构建与测试
 

@@ -533,10 +533,105 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     });
   }
 
+  // ── 页级动作（hostCommands 词表之外的：机位 / 走位 / HDRI / 材质 / 人物显隐）──
+  //    与页上按钮同源：camera/frame 就是景别 · 角度钮那支 frameShot，member/move 就是走位钮，
+  //    hdri/set 就是 HDRI 下拉。其余动作走库命令通道（hostCommands.dispatch）——
+  //    词表住库，页面不复刻；agent 先 action="actions" 自述全清单。
+  const PAGE_ACTIONS: Record<string, (args: Record<string, unknown>) => Promise<Record<string, unknown>>> = {
+    actions: async () => ({
+      actions: [...stage.hostCommands.actions(), ...Object.keys(PAGE_ACTIONS)],
+    }),
+    'member/list': async () => ({ members: stage.memberTransforms() }),
+    'member/move': async (args) => {
+      const list = stage.memberTransforms();
+      const raw = args.id;
+      const id = raw === undefined || raw === null || raw === ''
+        ? (list.find((m) => m.active)?.id ?? list[0]?.id ?? null)
+        : Number(raw);
+      const cur = list.find((m) => m.id === id);
+      if (cur === undefined) throw new Error(`场上没有这个角色（id=${String(raw ?? '')}）`);
+      const num = (v: unknown, fallback: number): number =>
+        (v === undefined || v === null || v === '' ? fallback : Number(v));
+      const out = stage.setMemberTransform(id, {
+        x: num(args.x, cur.x + num(args.dx, 0)),
+        z: num(args.z, cur.z + num(args.dz, 0)),
+        rotationY: num(args.rotationY, cur.rotationY + num(args.dRot, 0)),
+      });
+      return { transform: out };
+    },
+    'camera/read': async () => ({ pose: readPose(stage) }),
+    'camera/frame': async (args) => {
+      frameShot(stage, Number(args.factor ?? 1) || 1, Number(args.elev ?? 0) || 0);
+      return { pose: readPose(stage) };
+    },
+    'camera/pose': async (args) => {
+      const pose = (args.pose && typeof args.pose === 'object' ? args.pose : args) as Record<string, unknown>;
+      const position = pose.position as number[] | undefined;
+      const target = pose.target as number[] | undefined;
+      const fov = Number(pose.fov ?? 50);
+      if (!Array.isArray(position) || !Array.isArray(target)) throw new Error("camera/pose 要 position / target / fov");
+      applyPose(stage, { position, target, fov });
+      if (stage.camera) fovInput.value = String(Math.round(fov));
+      return { pose: readPose(stage) };
+    },
+    'camera/fov': async (args) => {
+      // 与 fov 滑杆同窗（20-75）：越界收进窗内，不静默照单全收。
+      const fov = Math.min(75, Math.max(20, Number(args.fov ?? 50) || 50));
+      if (stage.camera) {
+        stage.camera.fov = fov;
+        stage.camera.updateProjectionMatrix();
+        fovInput.value = String(Math.round(fov));
+      }
+      return { fov };
+    },
+    'hdri/set': async (args) => {
+      if (args.clear === true) {
+        stage.hdri.useColor();
+        selectedHdri = "";
+        hdriSel.value = "";
+        syncSubjectsBtn();
+        return { mode: "color" };
+      }
+      const name = String(args.name ?? "").trim();
+      if (!name) throw new Error("hdri/set 要 name（HDRI 库里的名字）或 clear");
+      const res = await fetch(`/director/hdri/file?name=${encodeURIComponent(name)}`);
+      if (!res.ok) throw new Error(`http_${res.status}`);
+      const blob = await res.blob();
+      const r = await stage.hdri.loadFromFile(new File([blob], name));
+      stage.hdri.useHdri();
+      selectedHdri = name;
+      hdriSel.value = name;
+      syncSubjectsBtn();
+      return { mode: "hdri", label: r.label };
+    },
+    'materials/set': async (args) => {
+      const mode = String(args.mode ?? "") === "source" ? "source" : "clay";
+      stage.setMaterialMode(mode);
+      return { mode: stage.materialMode };
+    },
+    'subjects/visible': async (args) => {
+      const on = args.on !== false;
+      stage.setSubjectsVisible(on);
+      syncSubjectsBtn();
+      return { subjectsVisible: stage.subjectsVisible };
+    },
+  };
+
   // ── Agent 命令桥（D3）：宿主工具入队命令 → 页执行并回结果（agent-bridge.ts 轮询领取）。 ──
   //    scene/export = 序列化 live 舞台；scene/apply = 整场替换（currentShot 也记上，「送到画布」带链回去）；
-  //    snapshot = 按当前已选输出规格裁切的干净帧（宿主侧落 gallery/Director/）。
+  //    snapshot = 按当前已选输出规格裁切的干净帧（宿主侧落 gallery/Director/）；
+  //    stage/action = director_stage 的通用动作：页级动作先认，其余走库命令通道。
   const bridge = startAgentBridge({
+    "stage/action": async (args) => {
+      const action = String(args.action ?? "");
+      if (!action) throw new Error("缺少 action");
+      const actionArgs = (args.args && typeof args.args === "object" ? args.args : {}) as Record<string, unknown>;
+      const pageAction = PAGE_ACTIONS[action];
+      if (pageAction) return pageAction(actionArgs);
+      const res = await stage.hostCommands.dispatch(action, actionArgs);
+      if (!res.ok) throw new Error(res.error || `动作失败：${action}`);
+      return (res.data ?? {}) as Record<string, unknown>;
+    },
     "scene/export": async () => {
       await stage.ready;
       return { file: stage.exportSceneFile({}) };

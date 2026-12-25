@@ -1,10 +1,15 @@
 /**
  * tools.ts — agent 工具表（manifest.tools 指到它的编译产物 host/tools.js）。
  *
- * 四枚：director_scene_list（只读）/ director_scene_save / director_scene_load /
- * director_screenshot（后三枚写闸）。live 舞台在浏览器页里：存（不带 file）/ 读 / 截图
- * 都走命令桥（agent.ts 的 requestPage）—— 页未打开 = 显式拒 director_page_unavailable，
- * 不静默等。
+ * 五枚：director_scene_list（只读）/ director_scene_save / director_scene_load /
+ * director_screenshot / director_stage（后四枚写闸，director_stage 的只读动作豁免）。
+ * live 舞台在浏览器页里：摆 / 存 / 读 / 截图都走命令桥（agent.ts 的 requestPage）——
+ * 页未打开 = 显式拒 director_page_unavailable，不静默等。
+ *
+ * director_stage 是 live 场面的通用遥控器：action = 页的动作词表 —— 库命令通道
+ * （hostCommands 的 HOST_ACTIONS）+ 页级动作（机位 / 走位 / HDRI / 材质 / 人物显隐，
+ * page.ts 的 PAGE_ACTIONS）。词表由页自述（action="actions" / "meta/list"），
+ * 宿主不复刻 —— 与「词表住库、经出口透出」同一条纪律。
  *
  * 错误纪律：抛 DirectorError（code 与路由逐字同源）；宿主加载器把非 AgentToolError
  * 归一成 AgentToolError（code 取所抛错的 code 位），码与审计行照常上账。
@@ -13,6 +18,14 @@
  */
 import { requestPage } from './agent.js';
 import { DirectorError, exportScreenshot, listShots, readShot, saveShot } from './director.js';
+/** director_stage 的只读动作（不改场面，不受写闸）：词表与回读都在这里。 */
+const STAGE_READ_ACTIONS = new Set([
+    'actions', 'meta/list', 'state', 'motion/list',
+    'preset/list', 'prop/list', 'playback/state',
+    'member/list', 'camera/read',
+]);
+/** director_stage 的等待上限：动作里最重的是素体裁齐 / 脚本动画逐帧，给到 60s。 */
+const STAGE_TIMEOUT_MS = 60_000;
 /** 写闸：agent_writes 不为 true 时写工具一律显式拒（只读工具不受此闸）。 */
 function requireWrites(svc) {
     if (svc.config.current().agent_writes !== true) {
@@ -96,6 +109,36 @@ export default [
         },
         auditDetail: (result) => ({
             id: result.id ?? '', filename: result.filename ?? '',
+        }),
+    },
+    {
+        name: 'director_stage',
+        description: '导演台 live 场面遥控（导演台页须打开）：action = 页的动作词表 —— 先 action="actions" 拿全清单、' +
+            'action="meta/list" 拿素体 / 姿势预设 / 道具 / 外观词表（别猜键）。摆场面一条链：' +
+            'member/add（cast）→ preset/apply（姿势，打当前素体）→ member/move（走位 x/z/rotationY 或 dx/dz/dRot）' +
+            '→ prop/add（道具）→ camera/frame（景别 factor / 俯仰 elev）→ director_screenshot 出图；' +
+            '环境 look/set、hdri/set（库名）；动画 timeline/script + playback/set。' +
+            '只读动作（actions / meta/list / state / motion/list / preset/list / prop/list / playback/state / ' +
+            'member/list / camera/read）不受写闸。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                action: { type: 'string', description: '动作名（action="actions" 拿全清单）' },
+                args: { type: 'object', description: '动作入参（形状逐动作；词表见 meta/list / motion/list）' },
+            },
+            required: ['action'],
+        },
+        run: async (svc, args) => {
+            const action = str(args.action);
+            if (!action)
+                throw new DirectorError('director_bad_request', 'action 不能为空');
+            if (!STAGE_READ_ACTIONS.has(action))
+                requireWrites(svc);
+            const res = await requestPage('stage/action', { action, args: args.args ?? {} }, STAGE_TIMEOUT_MS);
+            return res;
+        },
+        auditDetail: (_result, args) => ({
+            action: str(args.action),
         }),
     },
 ];

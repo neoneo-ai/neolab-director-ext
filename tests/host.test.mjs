@@ -326,3 +326,69 @@ test('命令桥超时：页不回话 → 显式拒 director_page_timeout', async
   await assert.rejects(() => agentMod.requestPage('snapshot', {}, 30),
     (exc) => exc.code === 'director_page_timeout')
 })
+
+/* ── D3 补：director_stage 通用动作工具 ────────────────────────────────────── */
+
+test('工具表五枚在账：scene_list / scene_save / scene_load / screenshot / stage', () => {
+  const names = tools.map((t) => t.name)
+  assert.deepEqual(names, [
+    'director_scene_list', 'director_scene_save', 'director_scene_load',
+    'director_screenshot', 'director_stage',
+  ])
+})
+
+test('director_stage：写闸关着 —— 改场面的动作显式拒，只读动作不受闸（走到页检查）', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(false)
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'member/add', args: { key: 'bodyFemale' } }),
+    (exc) => exc.code === 'agent_writes_disabled')
+  // 只读动作过了闸：页未开才轮到 director_page_unavailable
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'meta/list' }),
+    (exc) => exc.code === 'director_page_unavailable')
+})
+
+test('director_stage：空 action 显式拒 director_bad_request', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  agentMod.pollCommands()
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: '  ' }),
+    (exc) => exc.code === 'director_bad_request')
+})
+
+test('director_stage 往返：动作 + 入参原样进页，页回的数据原样交回', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const pollHandler = ctx.routes.get.get('/director/agent/poll')
+  const resultHandler = ctx.routes.post.get('/director/agent/result')
+  pollHandler({}, makeReply())
+  const runPromise = toolByName('director_stage').run(svc, { action: 'member/add', args: { key: 'bodyFemale' } })
+  const second = makeReply()
+  pollHandler({}, second)
+  const cmds = second._sent[0].payload.commands
+  assert.equal(cmds.length, 1)
+  assert.equal(cmds[0].kind, 'stage/action')
+  assert.equal(cmds[0].args.action, 'member/add')
+  assert.deepEqual(cmds[0].args.args, { key: 'bodyFemale' })
+  resultHandler({
+    body: Buffer.from(JSON.stringify({ id: cmds[0].id, ok: true, data: { members: [{ id: 1, key: 'bodyFemale' }] } })),
+  }, makeReply())
+  const out = await runPromise
+  assert.deepEqual(out.members, [{ id: 1, key: 'bodyFemale' }])
+})
+
+test('director_stage：页上动作失败 → director_page_action_failed（库给的原因原样上抛）', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const pollHandler = ctx.routes.get.get('/director/agent/poll')
+  const resultHandler = ctx.routes.post.get('/director/agent/result')
+  pollHandler({}, makeReply())
+  const runPromise = toolByName('director_stage').run(svc, { action: 'prop/add', args: { key: 'nope' } })
+  const second = makeReply()
+  pollHandler({}, second)
+  const cmds = second._sent[0].payload.commands
+  resultHandler({
+    body: Buffer.from(JSON.stringify({ id: cmds[0].id, ok: false, error: '缺少道具 key' })),
+  }, makeReply())
+  await assert.rejects(() => runPromise, (exc) =>
+    exc.code === 'director_page_action_failed' && exc.message.includes('缺少道具 key'))
+})
