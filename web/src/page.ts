@@ -11,6 +11,7 @@
 import "./i18n-ext";
 import { el, EXT, onPageLeave, t, tf, toast } from "./ext";
 import { streamLlmScript } from "./animation";
+import { startAgentBridge } from "./agent-bridge";
 import { DIRECTOR_STATUS_POLL_MS } from "./context";
 import { btn, group, row, sel, field } from "./widgets";
 import { createChrome } from "./chrome";
@@ -532,6 +533,41 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     });
   }
 
+  // ── Agent 命令桥（D3）：宿主工具入队命令 → 页执行并回结果（agent-bridge.ts 轮询领取）。 ──
+  //    scene/export = 序列化 live 舞台；scene/apply = 整场替换（currentShot 也记上，「送到画布」带链回去）；
+  //    snapshot = 按当前已选输出规格裁切的干净帧（宿主侧落 gallery/Director/）。
+  const bridge = startAgentBridge({
+    "scene/export": async () => {
+      await stage.ready;
+      return { file: stage.exportSceneFile({}) };
+    },
+    "scene/apply": async (args) => {
+      await stage.ready;
+      const file = args.file as Record<string, unknown> | undefined;
+      if (!file || !Array.isArray(file.subjects)) throw new Error("不是场景文件（要带 subjects 数组）");
+      const r = await stage.applySceneFile(file, {});
+      const shotId = args.id ? String(args.id) : "";
+      if (shotId) {
+        currentShot = { id: shotId, label: args.label ? String(args.label) : shotId };
+        refreshCount();
+        void props.refresh();
+      }
+      return {
+        rigsApplied: Number((r as { rigsApplied?: unknown } | null)?.rigsApplied) || 0,
+        propsApplied: Number((r as { propsApplied?: unknown } | null)?.propsApplied) || 0,
+        people: stage.members().length,
+      };
+    },
+    snapshot: async () => {
+      await stage.ready;
+      const raw = stage.snapshot();
+      if (!raw) throw new Error("舞台未就绪");
+      const aspect = ASPECT_OPTIONS.find((o) => o.key === aspectSel.value)?.value ?? null;
+      const dataUrl = await recropShot(raw, aspect, Number(scaleSel.value) || 1);
+      return { dataUrl };
+    },
+  });
+
   // ── 动画：自然语言 → LLM 写节拍脚本 → timeline/script 展开播放（带 move 的拍角色真的挪位）。 ──
   const anim = createAnimationPanel(stage, chrome.makeModal);
   let animChip: HTMLButtonElement | null = null;
@@ -615,6 +651,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   // 离页：停轮询 + 摘全局监听 + 收弹窗 + 销毁舞台（停渲染循环 + 释放 renderer，否则 rAF 泄漏）。
   onPageLeave(() => {
     window.clearInterval(poll);
+    bridge.stop();
     document.removeEventListener("keydown", onKey);
     chrome.detach();
     props.close();

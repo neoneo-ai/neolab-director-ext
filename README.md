@@ -37,9 +37,21 @@ Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件�
 - `POST /director/export-screenshot` —— `{ data: dataURL, name? }` → `{ success, filename, id }`
 - `GET /director/shots` · `POST /director/shots/save|load|delete` —— 镜头存档
 - `GET /director/hdri` · `GET /director/hdri/file` · `POST /director/blender/render`
+- `GET /director/agent/poll` · `POST /director/agent/result` —— agent 命令桥（页轮询领命令，
+  轮询即心跳；结果回账。工具侧见下节）
 - 兜底 `/director-models/*` —— 内联 `lib/public/`（素体 / 道具资源，stage `assetBase` 用）
 - 兜底 `/pose-lib/*` —— `<数据根>/pose/lib`（合并姿势库，只读；导演台姿势面板与画布姿势节点读它）
 - 错误形状：`{ success: false, code, error }`
+
+## Agent 工具（manifest.tools → host/tools.js）
+
+四枚（D3）：`director_scene_list`（只读）/ `director_scene_save` / `director_scene_load` /
+`director_screenshot`（后三枚 `agent_writes` 写闸）。3D 舞台在浏览器页里、工具在宿主进程里 ——
+中间是命令桥：工具 `requestPage` 入队，页（`web/src/agent-bridge.ts`）每 700ms 轮询领取执行、
+结果 POST 回来。页未打开 = 显式拒 `director_page_unavailable`；超时 / 执行失败各有显式码
+（`director_page_timeout` / `director_page_action_failed`），不静默等。错误码与路由逐字同源；
+宿主加载器把扩展抛的错归一成 AgentToolError（code 逐字上账，审计同面）。
+流程剧本 = studio 随包技能 `director_craft`（列镜头 → 摆场面 → 截图 → 喂故事板行）。
 
 ## 构建与测试
 
@@ -75,13 +87,14 @@ npm run build        # 或手动一次（page + stage 两条产物）
 ## 目录
 
 ```
-manifest.json               # id=director，api=1，host=host/index.js，page=web/page.js，canvas=canvas/nodes.js
+manifest.json               # id=director，api=1，host=host/index.js，tools=host/tools.js，page=web/page.js，canvas=canvas/nodes.js
 host/src/*.ts              # index.ts（路由+兜底）、director.ts（核心）、director-consts.ts、
+                           # agent.ts（agent 命令桥）、tools.ts（四枚 agent 工具）、
                            # poselib.ts（姿势库伺服）、models.ts（素体伺服）、contract.ts（vendored）
 lib/                       # 内联 3d-pose-art 库：stage.js + core/pose/timeline/animation/motion/export/ui
                            #   + lib/public/（素体 / 道具资源）
 pose-lib/                  # 出厂姿势库（同步源，scripts/sync_pose_lib.ps1 灌进数据根）
-web/src/*.ts               # 导演台页面模块：page/chrome/widgets/context/pose/props/camera/shots/anim + i18n-ext + ext
+web/src/*.ts               # 导演台页面模块：page/chrome/widgets/context/pose/props/camera/shots/anim/agent-bridge + i18n-ext + ext
 web/stage.js               # 舞台独立打包（lib/stage.js → 此处；画布姿势节点运行时动态 import）
 canvas/nodes.js            # 画布节点登记：导演台参考 + 3D 姿势（纯 JS 免构建）
 vite.config.ts             # 导演台页构建（page.ts → page.js）

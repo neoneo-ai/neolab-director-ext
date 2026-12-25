@@ -12,8 +12,21 @@ import { fileURLToPath } from 'node:url'
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const mod = await import('../host/index.js')
 const ext = mod.default
+const agentMod = await import('../host/agent.js')
+const tools = (await import('../host/tools.js')).default
 
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+/** 写闸开关的 svc 缝（工具只吃 config.current() 这一面）。 */
+function svcWithWrites(on) {
+  return { config: { current: () => ({ agent_writes: on }) } }
+}
+
+function toolByName(name) {
+  const hit = tools.find((t) => t.name === name)
+  assert.ok(hit, `工具 ${name} 在表里`)
+  return hit
+}
 
 function makeFakeApi() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'director-ext-'))
@@ -69,7 +82,7 @@ function makeReply() {
 }
 
 let ctx
-beforeEach(() => { ctx = makeFakeApi() })
+beforeEach(() => { ctx = makeFakeApi(); agentMod.resetAgentState() })
 afterEach(() => { fs.rmSync(ctx.tmp, { recursive: true, force: true }) })
 
 test('apply：挂状态与导出两条路由 + 模型伺服与姿势库伺服兜底各一条', () => {
@@ -162,4 +175,154 @@ test('姿势库伺服兜底：/pose-lib/ 解析数据根 pose/lib，缺级显式
   const esc = makeReply()
   assert.equal(fallback({ url: '/pose-lib/../../secret.json' }, esc), true)
   assert.equal(esc._sent[0].payload.success, false)
+})
+
+/* ── D3：agent 命令桥 + 工具表 ─────────────────────────────────────────────── */
+
+test('apply：agent 命令桥两条路由在账（poll GET + result POST）', () => {
+  ext.apply(ctx.api)
+  assert.ok(ctx.routes.get.has('/director/agent/poll'))
+  assert.ok(ctx.routes.post.has('/director/agent/result'))
+})
+
+test('director_scene_list：只读不受写闸 —— 空目录回 {shots: []}', async () => {
+  ext.apply(ctx.api)
+  const out = await toolByName('director_scene_list').run({ config: { current: () => ({}) } }, {})
+  assert.deepEqual(out.shots, [])
+})
+
+test('写闸：agent_writes 未开 —— 三枚写工具显式拒 agent_writes_disabled', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(false)
+  await assert.rejects(() => toolByName('director_scene_save').run(svc, { label: 'x' }),
+    (exc) => exc.code === 'agent_writes_disabled')
+  await assert.rejects(() => toolByName('director_scene_load').run(svc, { id: 'x' }),
+    (exc) => exc.code === 'agent_writes_disabled')
+  await assert.rejects(() => toolByName('director_screenshot').run(svc, {}),
+    (exc) => exc.code === 'agent_writes_disabled')
+})
+
+test('director_scene_save：给了 file 直存（不要页）—— 随后清单里出现', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const out = await toolByName('director_scene_save').run(svc, { label: '开场', note: 'n', file: { subjects: [] } })
+  assert.equal(out.label, '开场')
+  assert.ok(out.id)
+  await assert.rejects(() => toolByName('director_scene_save').run(svc, { label: '  ' }),
+    (exc) => exc.code === 'director_bad_request')
+  const list = await toolByName('director_scene_list').run(svc, {})
+  assert.equal(list.shots.length, 1)
+  assert.equal(list.shots[0].id, out.id)
+})
+
+test('页未打开：无 file 存 / 读 / 截图显式拒 director_page_unavailable', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const saved = await toolByName('director_scene_save').run(svc, { label: 'shot', file: { subjects: [] } })
+  await assert.rejects(() => toolByName('director_scene_save').run(svc, { label: 'x' }),
+    (exc) => exc.code === 'director_page_unavailable')
+  await assert.rejects(() => toolByName('director_scene_load').run(svc, { id: saved.id }),
+    (exc) => exc.code === 'director_page_unavailable')
+  await assert.rejects(() => toolByName('director_screenshot').run(svc, {}),
+    (exc) => exc.code === 'director_page_unavailable')
+})
+
+test('命令桥往返：工具入队 → 页轮询领到 → 结果回账 → 截图落 gallery/Director/', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const pollHandler = ctx.routes.get.get('/director/agent/poll')
+  const resultHandler = ctx.routes.post.get('/director/agent/result')
+  const first = makeReply()
+  pollHandler({}, first) // 心跳：页活了
+  const runPromise = toolByName('director_screenshot').run(svc, { name: 'smoke' })
+  const second = makeReply()
+  pollHandler({}, second)
+  const cmds = second._sent[0].payload.commands
+  assert.equal(cmds.length, 1)
+  assert.equal(cmds[0].kind, 'snapshot')
+  const resultReply = makeReply()
+  resultHandler({
+    body: Buffer.from(JSON.stringify({ id: cmds[0].id, ok: true, data: { dataUrl: `data:image/png;base64,${PNG_B64}` } })),
+  }, resultReply)
+  assert.equal(resultReply._sent[0].payload.matched, true)
+  const out = await runPromise
+  assert.match(out.id, /^gallery\/Director\//)
+  assert.ok(fs.existsSync(path.join(ctx.tmp, 'data', 'gallery', 'Director', out.filename)))
+})
+
+test('命令桥往返：scene/export 序列化 live 舞台 → 存镜头（人数 / 道具计数进清单）', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const pollHandler = ctx.routes.get.get('/director/agent/poll')
+  const resultHandler = ctx.routes.post.get('/director/agent/result')
+  pollHandler({}, makeReply())
+  const runPromise = toolByName('director_scene_save').run(svc, { label: 'live' })
+  const second = makeReply()
+  pollHandler({}, second)
+  const cmds = second._sent[0].payload.commands
+  assert.equal(cmds[0].kind, 'scene/export')
+  resultHandler({
+    body: Buffer.from(JSON.stringify({
+      id: cmds[0].id, ok: true, data: { file: { subjects: [{ kind: 'rig' }, { kind: 'prop' }] } },
+    })),
+  }, makeReply())
+  await runPromise
+  const list = await toolByName('director_scene_list').run(svc, {})
+  assert.equal(list.shots.length, 1)
+  assert.equal(list.shots[0].people, 1)
+  assert.equal(list.shots[0].props, 1)
+})
+
+test('命令桥往返：scene/apply 读档套场 → 回镜头与套用计数', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const saved = await toolByName('director_scene_save').run(svc, { label: '镜头', file: { subjects: [] } })
+  const pollHandler = ctx.routes.get.get('/director/agent/poll')
+  const resultHandler = ctx.routes.post.get('/director/agent/result')
+  pollHandler({}, makeReply())
+  const runPromise = toolByName('director_scene_load').run(svc, { id: saved.id })
+  const second = makeReply()
+  pollHandler({}, second)
+  const cmds = second._sent[0].payload.commands
+  assert.equal(cmds[0].kind, 'scene/apply')
+  assert.equal(cmds[0].args.id, saved.id)
+  resultHandler({
+    body: Buffer.from(JSON.stringify({ id: cmds[0].id, ok: true, data: { rigsApplied: 1, propsApplied: 0, people: 1 } })),
+  }, makeReply())
+  const out = await runPromise
+  assert.equal(out.id, saved.id)
+  assert.equal(out.label, '镜头')
+  assert.equal(out.people, 1)
+})
+
+test('命令桥：页执行失败 → director_page_action_failed（页给的原因原样上抛）', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  const pollHandler = ctx.routes.get.get('/director/agent/poll')
+  const resultHandler = ctx.routes.post.get('/director/agent/result')
+  pollHandler({}, makeReply())
+  const runPromise = toolByName('director_screenshot').run(svc, {})
+  const second = makeReply()
+  pollHandler({}, second)
+  const cmds = second._sent[0].payload.commands
+  resultHandler({
+    body: Buffer.from(JSON.stringify({ id: cmds[0].id, ok: false, error: '舞台未就绪' })),
+  }, makeReply())
+  await assert.rejects(() => runPromise, (exc) =>
+    exc.code === 'director_page_action_failed' && exc.message.includes('舞台未就绪'))
+})
+
+test('命令桥：结果带未知 id → matched false（超时已收回，不算错）', () => {
+  ext.apply(ctx.api)
+  const reply = makeReply()
+  ctx.routes.post.get('/director/agent/result')(
+    { body: Buffer.from(JSON.stringify({ id: 'nope', ok: true })) }, reply)
+  assert.equal(reply._sent[0].payload.matched, false)
+})
+
+test('命令桥超时：页不回话 → 显式拒 director_page_timeout', async () => {
+  ext.apply(ctx.api)
+  agentMod.pollCommands() // 心跳
+  await assert.rejects(() => agentMod.requestPage('snapshot', {}, 30),
+    (exc) => exc.code === 'director_page_timeout')
 })

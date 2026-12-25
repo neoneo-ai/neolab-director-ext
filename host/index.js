@@ -2,6 +2,7 @@
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
 import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listShots, readHdri, readShot, renderBlender, saveShot, statusPayload } from './director.js';
+import { completeCommand, pollCommands } from './agent.js';
 import { API } from './director-consts.js';
 import { MODELS_PREFIX, serveModel } from './models.js';
 import { POSELIB_PREFIX, servePoseLib } from './poselib.js';
@@ -136,6 +137,18 @@ export default {
         api.http.post(`${API}/shots/delete`, (req, reply) => {
             const body = jsonBody(req);
             respond(reply, () => deleteShot(String(body.id ?? '')));
+        });
+        // Agent 命令桥（D3）：页轮询领命令（poll 即心跳，宿主凭它判页存活），结果 POST 回来；
+        // 工具侧是 agent.ts 的 requestPage —— 页未打开 / 超时都显式拒，不静默等。
+        api.http.get(`${API}/agent/poll`, (_req, reply) => {
+            sendJson(reply, pollCommands());
+        });
+        api.http.post(`${API}/agent/result`, (req, reply) => {
+            const body = jsonBody(req);
+            const id = String(body.id ?? '');
+            const ok = body.ok !== false;
+            const matched = completeCommand(id, ok, body.data, ok ? undefined : String(body.error ?? ''));
+            sendJson(reply, { success: true, matched });
         });
         // Blender 渲染腿：页面交 stage.exportSceneGLB() 的 base64 → host spawn headless blender →
         // 帧落 gallery/Director/ 交回媒体坐标。渲染要几秒，handler 异步等子进程收尾。
