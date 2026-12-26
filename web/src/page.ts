@@ -10,7 +10,6 @@
  */
 import "./i18n-ext";
 import { el, EXT, onPageLeave, t, tf, toast } from "./ext";
-import { streamLlmScript } from "./animation";
 import { startAgentBridge } from "./agent-bridge";
 import { DIRECTOR_STATUS_POLL_MS } from "./context";
 import { btn, group, row, sel, field } from "./widgets";
@@ -218,12 +217,6 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       hdriSel.replaceChildren(...opts);
     } catch { /* 库不在：留空选项 */ }
   })();
-  const hdriPayload = async (): Promise<Record<string, string> | null> => {
-    if (selectedHdri) return { hdriName: selectedHdri };
-    if (!lastHdriFile) return null;
-    const buf = await lastHdriFile.arrayBuffer();
-    return { hdri: abToB64(buf), hdriName: lastHdriFile.name };
-  };
 
   /* 与布景互斥（2026-12-26 用户口径）：HDRI 与布景仅保留一个，以最后加载为准。
      布景上台时把 HDRI 收回纯色并忘掉文件——送 Blender 渲染不再带环境光过去打架。 */
@@ -406,90 +399,8 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       toast(String(exc instanceof Error ? exc.message : exc));
     }
   };
-  // 送 Blender 渲染（最小闭环）：stage.exportSceneGLB() → base64 → host spawn headless blender → 帧落 gallery。
-  const abToB64 = (buf: ArrayBuffer): string => {
-    const bytes = new Uint8Array(buf);
-    let binary = "";
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-    return btoa(binary);
-  };
-  // Blender 弹层（收成一个钮）：描述框（留空=直渲，填了=LLM 写 bpy look）+ 渲染钮 + flipbook 结果同屏。
-  const BPY_LOOK_SYSTEM = [
-    "你是 Blender Python（bpy）脚本助手。当前 Blender 场景已导入好一个 glb（蒙皮角色 + 道具 + 地面 + 相机），",
-    "基础相机 / 一盏太阳光 / 渲染引擎已设好，你的脚本在其后执行。",
-    "只输出一段 Python 代码（不要 markdown 围栏、不要解释、不要 import glb、不要 read_homefile），",
-    "用 bpy 按用户描述设置：光照（灯 / 世界环境）、材质、相机微调、色彩管理、渲染引擎与分辨率。",
-    "可用命名空间：bpy、math、os。场景对象在 bpy.context.scene.objects / bpy.data 里。",
-    "保持脚本短、副作用轻；不要删除已有对象。",
-  ].join("\n");
-  let lastBlenderFrames: string[] = [];
-  const blenderModal = chrome.makeModal({ storageKey: "neo_studio_director_blendermodal", scope: "director" });
-  const lookInput = el("textarea", {
-    class: "ns-director-anim-input",
-    attrs: { rows: "3", spellcheck: "false", placeholder: t("描述想要的 look（留空直渲）。例：黄昏暖光、柔和阴影、胶片感") },
-  }) as HTMLTextAreaElement;
-  const blenderBtn = el("button", { class: "ns-director-btn", text: t("渲染") }) as HTMLButtonElement;
-  const blenderImg = el("img", { class: "ns-director-img", attrs: { draggable: "false", alt: t("Blender 结果") } }) as HTMLImageElement;
-  const blenderCap = el("div", { class: "ns-director-status", text: "" });
-  let flipTimer = 0;
-  let flipIdx = 0;
-  function stopFlip(): void {
-    if (flipTimer) { window.clearInterval(flipTimer); flipTimer = 0; }
-  }
-  function paintFlip(): void {
-    if (!lastBlenderFrames.length) { blenderCap.textContent = t("还没有 Blender 结果"); return; }
-    blenderImg.src = EXT.assetUrl(lastBlenderFrames[flipIdx], "thumb");
-    blenderCap.textContent = tf("第 {0} / {1} 帧", flipIdx + 1, lastBlenderFrames.length);
-  }
-  function startFlip(): void {
-    stopFlip();
-    flipIdx = 0;
-    paintFlip();
-    if (lastBlenderFrames.length > 1) {
-      flipTimer = window.setInterval(() => { flipIdx = (flipIdx + 1) % lastBlenderFrames.length; paintFlip(); }, 1000 / 12);
-    }
-  }
-  blenderModal.setContent(el("div", { class: "ns-director-anim-pane" }, [
-    lookInput,
-    el("div", { class: "ns-director-row" }, [blenderBtn]),
-    blenderImg,
-    blenderCap,
-  ]));
-  blenderModal.setOnClose(() => stopFlip());
-  host.appendChild(blenderModal.el);
-  async function renderToBlender(): Promise<void> {
-    const desc = lookInput.value.trim();
-    blenderBtn.disabled = true;
-    try {
-      let look = "";
-      if (desc) look = await streamLlmScript({ task: "chat", system: BPY_LOOK_SYSTEM, prompt: desc, temperature: 0.2 }, () => { /* 静默收流 */ });
-      const buf = await stage.exportSceneGLB();
-      // 运动：按当前 clip 时长渲序列（12fps 预览、封顶 48 帧）；没绑 clip 退单帧。
-      let dur = 0;
-      try {
-        const st = await stage.hostCommands.dispatch("playback/state");
-        dur = Number((st.data as { duration?: number } | undefined)?.duration) || 0;
-      } catch { dur = 0; }
-      const fps = 12;
-      const frames = dur > 0 ? Math.min(48, Math.max(2, Math.round(dur * fps))) : 1;
-      const hd = await hdriPayload();
-      const res = await directorFetch<{ frames: string[] }>("/director/blender/render", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ glb: abToB64(buf), frames, fps, engine: "EEVEE", name: "director_scene", look, ...(hd ?? {}) }),
-      });
-      lastBlenderFrames = res.frames;
-      toast(tf("Blender 出帧：{0} 张", res.frames.length));
-      startFlip();
-    } catch (exc) {
-      toast(tf("Blender 渲染失败：{0}", (exc as Error).message));
-    } finally {
-      blenderBtn.disabled = false;
-    }
-  }
-  blenderBtn.onclick = () => void renderToBlender();
-  chrome.dockAction("right", { label: t("Blender"), iconKey: "cube", action: () => { blenderModal.open(t("Blender")); startFlip(); } });
+  // 2026-12-26 用户口径：旧 Blender 弹层（描述 look → LLM 写 bpy → 直渲）撤掉 ——
+  // 建景走 scripts/blender/scenes（布景面板 / agent scene_build），不再留第二条渲染腿。
   chrome.dockAction("right", { label: t("截图导出"), iconKey: "image", action: () => void takeShot() });
   chrome.dockAction("right", { label: t("送生成"), iconKey: "send", action: () => void sendToGen() });
   chrome.dockAction("right", { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() });
@@ -757,12 +668,9 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   //    要两个人各摆各的，得等库给「按成员摆姿势」的入口，现在套不了第二个。 ──
   async function stageDefaultScene(): Promise<void> {
     try { await stage.hostCommands.dispatch("preset/apply", { key: "stand" }); } catch { /* 预设没套上就留绑定姿势 */ }
-    for (const key of ["builtin:chair", "builtin:table"]) {
-      try { await stage.hostCommands.dispatch("prop/add", { key }); } catch { /* 道具表没有就算了 */ }
-    }
+    // 2026-12-26 用户口径：默认道具（椅 / 桌）先不加 —— 开场只留素体，道具从面板里自己加。
     // 默认布景不带关节球：导演台摆的是镜头与场面，手动摆关节留给姿势面板的开关。
     try { await stage.hostCommands.dispatch("posemode/set", { on: false }); } catch { /* 未就绪就算了 */ }
-    // 布景换了人数（补到两个人）：就绪时那次 refreshCount 跑在布景之前，得补一次。
     refreshCount();
   }
 
@@ -833,8 +741,6 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     shots.close();
     sets.close();
     anim.close();
-    stopFlip();
-    blenderModal.close();
     stage.destroy();
   });
 }

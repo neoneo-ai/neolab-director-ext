@@ -148,6 +148,8 @@ export function createSetsPanel(
     applyLibraryFloor(false);
     restoreLibraryLights();
     ungroundAll();
+    stopOcclusionLoop();
+    occluders.length = 0;
     capEl.textContent = t("未装载布景");
   }
 
@@ -218,6 +220,112 @@ export function createSetsPanel(
       obj.updateWorldMatrix(true, false);
     }
     baseY.clear();
+  }
+
+  /* ── 视线不被墙挡（2026-12-26 用户问：游戏里常见的 camera occlusion fade）：
+     每帧从相机往人物胸口（没人物往注视点）射一根线，射线上的布景大mesh 半透明让视线，
+     相机转开即还原。小物件（招牌薄板 / 电缆）不挡视线，不参与。 ── */
+  const occluders: any[] = [];
+  const fadeBase = new Map<any, { transparent: boolean; opacity: number; depthWrite: boolean }>();
+  let faded: any[] = [];
+  let occlRaf = 0;
+  const _occlDir = new Vector3();
+  /** 独立 raycaster：far 每帧按视线距离设，不污染拖拽腿共用的 caster。 */
+  const occlCaster = new Raycaster();
+
+  function collectOccluders(root: any): void {
+    occluders.length = 0;
+    root.traverse((o: any) => {
+      if (!o.geometry || !o.geometry.boundingBox) return;
+      const bb = o.geometry.boundingBox;
+      const dx = bb.max.x - bb.min.x, dy = bb.max.y - bb.min.y, dz = bb.max.z - bb.min.z;
+      const dims = [dx, dy, dz].sort((a, b) => a - b);
+      if (dims[1] < 1.5 || dims[2] < 1.5) return;   // 墙 = 最大两维都过阈（厚 0.12 的墙也算）；招牌薄板 / 沙发 / 木箱排除
+      if (/floor|asphalt|ground|puddle|deck/i.test(o.name)) return;
+      o.material = Array.isArray(o.material) ? o.material.map((m: any) => m?.clone?.() ?? m) : o.material?.clone?.() ?? o.material;
+      occluders.push(o);
+    });
+  }
+
+  function setFade(o: any, on: boolean): void {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m) continue;
+      if (on) {
+        if (!fadeBase.has(m)) fadeBase.set(m, { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite });
+        m.transparent = true;
+        m.opacity = 0.12;   // 2026-12-26 用户口径：挡视线的墙再透一点
+        m.depthWrite = false;
+      } else {
+        const b = fadeBase.get(m);
+        if (b) {
+          m.transparent = b.transparent;
+          m.opacity = b.opacity;
+          m.depthWrite = b.depthWrite;
+          fadeBase.delete(m);
+        }
+      }
+    }
+  }
+
+  /** 视线落点：有素体打胸口（rest bbox 高度 65%），没有打 orbit 注视点。 */
+  function focusPoint(): Vector3 | null {
+    const char = stage.scene ? stage.scene.getObjectByName("characterRoot") : null;
+    if (char) {
+      char.updateWorldMatrix(true, false);
+      let minY = Infinity, maxY = -Infinity;
+      char.traverse((o: any) => {
+        if (!o.geometry || !o.geometry.boundingBox || o.isSkinnedMesh) return;
+        const bb = o.geometry.boundingBox;
+        const e = o.matrixWorld.elements;
+        for (let i = 0; i < 8; i++) {
+          const cx = i & 1 ? bb.max.x : bb.min.x;
+          const cy = i & 2 ? bb.max.y : bb.min.y;
+          const cz = i & 4 ? bb.max.z : bb.min.z;
+          const wy = e[1] * cx + e[5] * cy + e[9] * cz + e[13];
+          if (wy < minY) minY = wy;
+          if (wy > maxY) maxY = wy;
+        }
+      });
+      if (Number.isFinite(minY) && Number.isFinite(maxY)) {
+        const e = char.matrixWorld.elements;
+        return new Vector3(e[12], minY + (maxY - minY) * 0.65, e[14]);
+      }
+    }
+    const t = stage.orbit ? stage.orbit.target : null;
+    return t ? new Vector3(t.x, t.y, t.z) : null;
+  }
+
+  function occlusionTick(): void {
+    if (!setRoot || !stage.camera || !occluders.length) return;
+    const fp = focusPoint();
+    if (!fp) return;
+    _occlDir.copy(fp).sub(stage.camera.position);
+    const dist = _occlDir.length();
+    if (dist < 1e-4) return;
+    _occlDir.normalize();
+    occlCaster.set(stage.camera.position, _occlDir);
+    occlCaster.far = dist;
+    const want = new Set(occlCaster.intersectObjects(occluders, false).map((h) => h.object));
+    for (const o of occluders) {
+      const isFaded = faded.includes(o);
+      if (want.has(o) && !isFaded) setFade(o, true);
+      else if (!want.has(o) && isFaded) setFade(o, false);
+    }
+    faded = [...want];
+  }
+
+  function startOcclusionLoop(): void {
+    if (occlRaf) return;
+    const tick = () => { occlRaf = requestAnimationFrame(tick); occlusionTick(); };
+    occlRaf = requestAnimationFrame(tick);
+  }
+
+  function stopOcclusionLoop(): void {
+    if (occlRaf) cancelAnimationFrame(occlRaf);
+    occlRaf = 0;
+    for (const o of faded) setFade(o, false);
+    faded = [];
   }
 
   /* ── 手拖布景物件 ───────────────────────────────────────────────────────────
@@ -394,6 +502,18 @@ export function createSetsPanel(
     serialize: () => serializeLayout(),
     apply: (layout: unknown) => applyLayout(layout),
     state: (x: number, y: number) => ({ set: !!setRoot, targets: dragTargets.length, ndc: ndcAt(x, y), canvas: !!stage.renderer?.domElement }),
+    occl: () => ({ active: occlRaf !== 0, occluders: occluders.map((o) => o.name), faded: faded.map((o) => o.name) }),
+    probe: () => {
+      const fp = focusPoint();
+      if (!fp || !stage.camera) return { fp: null };
+      const dir = new Vector3().copy(fp).sub(stage.camera.position);
+      const dist = dir.length();
+      dir.normalize();
+      occlCaster.set(stage.camera.position, dir);
+      occlCaster.far = dist;
+      const hits = occlCaster.intersectObjects(occluders, false);
+      return { cam: [stage.camera.position.x, stage.camera.position.y, stage.camera.position.z], fp: [fp.x, fp.y, fp.z], dist: +dist.toFixed(2), hits: hits.map((h) => h.object.name) };
+    },
     hover: (x: number, y: number): string => {
       if (!setRoot || !dragTargets.length || !ndcAt(x, y)) return "NOSET";
       caster.setFromCamera(ndc, stage.camera);
@@ -459,6 +579,8 @@ export function createSetsPanel(
     });
     applyLibraryFloor(true);
     groundAll();
+    collectOccluders(root);
+    startOcclusionLoop();
     current = name;
     capEl.textContent = tf("布景：{0} · 拖=转视角 · Ctrl+拖=移物件 · 点选+Q/E=旋转", name);
     // 视角提示：布景相机（建景脚本必摆一台）的位置朝向接管导演台机位。
@@ -472,6 +594,8 @@ export function createSetsPanel(
       stage.orbit.update();
     }
     toast(tf("布景已装载：{0}", name));
+    // 2026-12-26 用户口径：装载完弹层直接关——面板/上传/套镜头/默认装载都算，不再让用户补一次关闭。
+    if (modal.isOpen()) modal.close();
     hooks?.onSetLoaded?.(name);
   }
 
@@ -490,7 +614,7 @@ export function createSetsPanel(
   function paintList(): void {
     list.replaceChildren(...(entries.length
       ? entries.map(row)
-      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp") })]));
+      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living") })]));
   }
 
   async function refresh(): Promise<void> {

@@ -32,12 +32,12 @@ export function extDir(): string {
   return A.dir
 }
 
-/** 扩展侧读宿主配置（llm_window 档位等）：bindEnv 之后可用；api 没带 config 回空壳不炸。 */
+/** 扩展侧读宿主配置：bindEnv 之后可用；api 没带 config 回空壳不炸。 */
 export function extConfig(): Record<string, unknown> {
   return A && A.config ? (A.config as Record<string, unknown>) : {}
 }
 
-/** 扩展侧日志口（llm_window 协调记账用）：bindEnv 之后可用；api 没带 log 回 null 不炸。 */
+/** 扩展侧日志口：bindEnv 之后可用；api 没带 log 回 null 不炸。 */
 export function extLog(): { info(m: string): void; warn(m: string): void; error(m: string): void } | null {
   return A && A.log ? A.log : null
 }

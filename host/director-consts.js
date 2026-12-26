@@ -30,11 +30,11 @@ export function extDir() {
         throw new Error('bindEnv not called');
     return A.dir;
 }
-/** 扩展侧读宿主配置（llm_window 档位等）：bindEnv 之后可用；api 没带 config 回空壳不炸。 */
+/** 扩展侧读宿主配置：bindEnv 之后可用；api 没带 config 回空壳不炸。 */
 export function extConfig() {
     return A && A.config ? A.config : {};
 }
-/** 扩展侧日志口（llm_window 协调记账用）：bindEnv 之后可用；api 没带 log 回 null 不炸。 */
+/** 扩展侧日志口：bindEnv 之后可用；api 没带 log 回 null 不炸。 */
 export function extLog() {
     return A && A.log ? A.log : null;
 }

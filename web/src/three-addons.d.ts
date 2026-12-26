@@ -11,12 +11,15 @@ declare module "three" {
     set(x: number, y: number): this;
   }
   export class Vector3 {
+    constructor(x?: number, y?: number, z?: number);
     x: number;
     y: number;
     z: number;
     copy(v: any): this;
     clone(): this;
     sub(v: any): this;
+    length(): number;
+    normalize(): this;
   }
   export class Plane {
     normal: { set(x: number, y: number, z: number): any };
@@ -24,6 +27,9 @@ declare module "three" {
   }
   export class Raycaster {
     ray: any;
+    near: number;
+    far: number;
+    set(origin: any, direction: any): this;
     setFromCamera(coords: any, camera: any): this;
     intersectObjects(objects: any[], recursive?: boolean): any[];
   }

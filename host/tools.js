@@ -154,8 +154,8 @@ export default [
             'sheen?, transmission?, alpha?, verts?}；lights[]={kind: sun{dir[3],energy,angle,color} | ' +
             'point{pos,energy,color,radius} | spot{pos,target,energy,color,size,blend} | area{pos,target,energy,size,color}}；' +
             'camera={pos,target,lens}；world={color,strength}；fog={density,size[3],pos,color}（Vol* 盒不进 glb）。' +
-            '约定：Z-up、米、表演地面 z=0。GPU 渲染与生图 / 生视频同走 llm_window 一本账（渲前开窗让 LLM 驻留让位、渲后恢复；' +
-            '设置 llm_window=off 不协调）。词表外的程序化细节（褶皱/随机填充）仍按 scene_util 写 build_*.py 进 run_scene.mjs。',
+            '约定：Z-up、米、表演地面 z=0。Blender headless 渲染 GPU 占用小（实测峰值利用率 ~11%），' +
+            '不再开 llm_window 与生图 / 生视频协调。词表外的程序化细节（褶皱/随机填充）仍按 scene_util 写 build_*.py 进 run_scene.mjs。',
         inputSchema: {
             type: 'object',
             properties: {

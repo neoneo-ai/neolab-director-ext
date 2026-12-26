@@ -275,73 +275,11 @@ export function saveScene(name: string, glbBase64: string): { name: string } {
   return { name: path.basename(candidate) }
 }
 
-/* ── Blender 渲染腿（最小闭环的 host 侧）：glb → headless blender → 帧落 gallery ───────
-   浏览器够不到 blender.exe，只能 host spawn。glb 由页面 stage.exportSceneGLB() 交出（base64），
-   渲染脚本在扩展 scripts/blender/（render_scene.py + run_render.mjs）。帧复制进 gallery/Director/
-   交回媒体坐标，画布 / 生视频 / 手都能取用。 */
-
-function runRunner(runner: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [runner, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
-    let tail = ''
-    child.stdout.on('data', (d) => { tail = (tail + String(d)).slice(-4000) })
-    child.stderr.on('data', (d) => { tail = (tail + String(d)).slice(-4000) })
-    child.on('error', reject)
-    child.on('close', (code) => {
-      if (code === 0) resolve()
-      else reject(new DirectorError('director_blender_failed', `Blender 渲染失败（exit ${code}）：${tail.slice(-500)}`, 500))
-    })
-  })
-}
-
-/* ── llm_window 协调（与生图 / 生视频同一本账）────────────────────────────────────
- * 本地 LLM 驻显存，Cycles GPU 渲染跟它抢资源：渲染前开窗口（卸 LLM 驻留）、终态后恢复 ——
- * 口径同 engine_proxy / providers。管理器是机器级单例（同一 ESM 实例），扩展侧按候选路径
- * 动态 import studio dist 拿 sharedManager；拿不到就记一行、照渲染（不挡建景 / 渲染腿）。 */
-type LlmWindowMod = {
-  sharedManager?: { open(o: { mode: string }): Promise<unknown>; release(): Promise<unknown> }
-} | null
-let llmMod: LlmWindowMod = null
-let llmTried = false
-
-async function loadLlmWindow(): Promise<LlmWindowMod> {
-  if (llmTried) return llmMod
-  llmTried = true
-  const cands = [
-    '../../neolab/studio/host/dist/core/llm_window.js',
-    '../../../neolab/studio/host/dist/core/llm_window.js',
-  ]
-  for (const c of cands) {
-    try {
-      llmMod = (await import(c)) as LlmWindowMod
-      return llmMod
-    } catch { /* 下一候选 */ }
-  }
-  extLog()?.warn?.('llm_window：拿不到共享管理器（studio dist 不在候选路径），GPU 渲染照跑不协调')
-  return null
-}
-
-async function withLlmWindow<T>(fn: () => Promise<T>): Promise<T> {
-  const mode = String(extConfig().llm_window ?? 'auto')
-  if (mode === 'off') return fn()
-  const llm = await loadLlmWindow()
-  if (!llm?.sharedManager) return fn()
-  let opened = false
-  try {
-    opened = Boolean(await llm.sharedManager.open({ mode }))
-  } catch {
-    opened = false
-  }
-  if (opened) extLog()?.info?.(`llm_window 已开（${mode}）：GPU 渲染期间 LLM 驻留让位`)
-  try {
-    return await fn()
-  } finally {
-    if (opened) {
-      void llm.sharedManager.release().catch(() => undefined)
-      extLog()?.info?.('llm_window 已恢复')
-    }
-  }
-}
+/* ── llm_window 协调已拆（2026-12-26 实测）───────────────────────────────────────
+ * Blender headless 建景对 GPU 的占用很小（OPTIX 整程利用率峰值 ~11%、显存增量 ~1GB 量级），
+ * 为它卸 / 装本地 LLM 驻留不划算 —— 建景腿直接跑。
+ * 要再协调：在建景腿前后开 / 还 studio 的 sharedManager（llm_window）。
+ * 旧「描述 look → LLM 写 bpy → 直渲」渲染腿同日撤（run_render.mjs / render_scene.py 删）。 */
 
 /** 一句话建景（agent 工具 director_scene_build 的宿主腿）：声明式 spec → build_spec.py
  *  headless Blender 建景 + 预览帧 + 导 glb 进布景库（<扩展目录>/scripts/blender/scenes/out/），
@@ -366,7 +304,7 @@ export function buildScene(
   if (opts.resy) argv.push('--resy', String(opts.resy))
   if (opts.frames && opts.frames > 1) argv.push('--frames', String(opts.frames))
   const timeout = opts.timeoutMs ?? 300_000
-  return withLlmWindow(() => new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, argv, { cwd: extDir(), stdio: ['ignore', 'pipe', 'pipe'] })
     let tail = ''
     const timer = setTimeout(() => { child.kill(); }, timeout)
@@ -387,64 +325,7 @@ export function buildScene(
       }
       resolve({ name: `${stem}.glb`, glb, png, glbBytes: fs.statSync(glb).size })
     })
-  }))
-}
-
-export async function renderBlender(
-  glbBase64: string,
-  opts: { frames?: number; fps?: number; engine?: string; name?: string; look?: string; hdri?: string; hdriName?: string; extDir: string },
-): Promise<Record<string, unknown>> {
-  const raw = String(glbBase64 ?? '').trim()
-  const b64 = raw.startsWith('data:') ? raw.slice(raw.indexOf(',') + 1) : raw
-  if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 16) {
-    throw new DirectorError('director_export_invalid', 'glb 不是 base64（期望 stage.exportSceneGLB() 的 binary）')
-  }
-  const stem = safeShotName(opts.name || 'scene')
-  const dir = path.join(directorDir(), 'blender')
-  fs.mkdirSync(dir, { recursive: true })
-  const glbPath = path.join(dir, `${stem}.glb`)
-  fs.writeFileSync(glbPath, Buffer.from(b64, 'base64'))
-  const out = path.join(dir, `${stem}_frames`)
-  fs.mkdirSync(out, { recursive: true })
-  const runner = path.join(opts.extDir, 'scripts', 'blender', 'run_render.mjs')
-  if (!fs.existsSync(runner)) throw new DirectorError('director_blender_failed', `缺渲染脚本：${runner}`, 500)
-  const lookArgs: string[] = []
-  const look = String(opts.look ?? '').trim()
-  if (look) {
-    const lookPath = path.join(dir, `${stem}_look.py`)
-    fs.writeFileSync(lookPath, look)
-    lookArgs.push('--look', lookPath)
-  }
-  const hdriArgs: string[] = []
-  const hdriName = path.basename(String(opts.hdriName ?? ''))
-  const hdriB64 = String(opts.hdri ?? '').trim()
-  if (hdriName && !hdriB64) {
-    // 库名直读（<数据根>/director/hdri 下的 symlink 目标）：Blender 本地读盘，零上传。
-    const libPath = path.join(hdriDir(), hdriName)
-    if (!fs.existsSync(libPath)) throw new DirectorError('director_not_found', `HDRI 库里没有：${hdriName}`, 404)
-    hdriArgs.push('--hdri', libPath)
-  } else if (hdriB64) {
-    const hdriPath = path.join(dir, `${stem}_hdri${path.extname(hdriName) || '.hdr'}`)
-    fs.writeFileSync(hdriPath, Buffer.from(hdriB64, 'base64'))
-    hdriArgs.push('--hdri', hdriPath)
-  }
-  await withLlmWindow(() => runRunner(runner, [
-    '--glb', glbPath,
-    '--out', out,
-    '--frames', String(Math.max(1, Number(opts.frames) || 1)),
-    '--fps', String(Math.max(1, Number(opts.fps) || 24)),
-    '--engine', String(opts.engine || 'WORKBENCH'),
-    ...lookArgs,
-    ...hdriArgs,
-  ]))
-  const pngs = fs.readdirSync(out).filter((f) => f.endsWith('.png')).sort()
-  if (!pngs.length) throw new DirectorError('director_blender_failed', 'Blender 跑完但没出帧', 500)
-  const frames = pngs.map((f) => {
-    const dest = uniquePath(exportDir(), `${stem}_${f.replace(/\.png$/, '')}`, '.png')
-    fs.copyFileSync(path.join(out, f), dest)
-    return `gallery/Director/${path.basename(dest)}`
   })
-  return { glb: glbPath, out, frames }
 }
 
 export { API, DIRECTOR_ERROR_CODES, bindEnv }

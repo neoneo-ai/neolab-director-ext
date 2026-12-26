@@ -2,7 +2,7 @@
 /**
  * run_scene.mjs — node 侧 runner：把程序化建景脚本交给 Blender headless（建景 + 出预览帧 + 导 glb）。
  *
- * 用法：node run_scene.mjs --scene interior|stage|neon|camp [--out dir] [--engine E] [--samples N]
+ * 用法：node run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living [--out dir] [--engine E] [--samples N]
  *                          [--resx W] [--resy H] [--blender exe] [--frames N] [--fps F] [--device auto|cpu|gpu]
  * 产物落 --out（默认 scenes/out/）：<scene>.png + <scene>.glb；
  * 给 --frames N（>1）则另出 <scene>.mp4 逐帧动画 + 两张海报帧 <scene>_a/_b.png。
@@ -21,6 +21,9 @@ const SCENES = {
   stage: "build_stage.py",
   neon: "build_neon.py",
   camp: "build_camp.py",
+  bedroom: "build_bedroom.py",
+  classroom: "build_classroom.py",
+  living: "build_living.py",
 };
 const BLENDER_CANDIDATES = [
   process.env.BLENDER_EXE,
@@ -67,5 +70,9 @@ if (specArg) spawnArgs.push("--spec", path.resolve(specArg));
 const child = spawn(blender, spawnArgs, { stdio: "inherit" });
 child.on("close", (code) => {
   if (code !== 0) { console.error("run_scene: blender exit", code); process.exit(code || 1); }
-  console.log("RUN_SCENE_OK", specArg ? path.basename(specArg, ".json") : scene, out);
+  // blender 对 -P 脚本里的 Python 异常也可能退 0：产物不在就显式失败，不静默。
+  const name = specArg ? path.basename(specArg, ".json") : scene;
+  const missing = [path.join(out, name + ".glb")].filter((f) => !existsSync(f));
+  if (missing.length) { console.error("run_scene: 产物缺失", missing.join(", ")); process.exit(1); }
+  console.log("RUN_SCENE_OK", name, out);
 });

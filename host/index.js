@@ -1,7 +1,7 @@
 /**
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
-import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, renderBlender, saveScene, saveShot, statusPayload } from './director.js';
+import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, saveScene, saveShot, statusPayload } from './director.js';
 import { completeCommand, pollCommands } from './agent.js';
 import { API } from './director-consts.js';
 import { MODELS_PREFIX, serveModel } from './models.js';
@@ -171,31 +171,6 @@ export default {
             const ok = body.ok !== false;
             const matched = completeCommand(id, ok, body.data, ok ? undefined : String(body.error ?? ''));
             sendJson(reply, { success: true, matched });
-        });
-        // Blender 渲染腿：页面交 stage.exportSceneGLB() 的 base64 → host spawn headless blender →
-        // 帧落 gallery/Director/ 交回媒体坐标。渲染要几秒，handler 异步等子进程收尾。
-        api.http.post(`${API}/blender/render`, async (req, reply) => {
-            const body = jsonBody(req);
-            try {
-                const res = await renderBlender(String(body.glb ?? ''), {
-                    frames: Number(body.frames) || 1,
-                    fps: Number(body.fps) || 24,
-                    engine: String(body.engine || 'WORKBENCH'),
-                    name: String(body.name || 'scene'),
-                    look: body.look === undefined || body.look === null ? '' : String(body.look),
-                    hdri: body.hdri === undefined || body.hdri === null ? '' : String(body.hdri),
-                    hdriName: String(body.hdriName ?? ''),
-                    extDir: api.dir,
-                });
-                sendJson(reply, { success: true, ...res }, 201);
-            }
-            catch (exc) {
-                if (exc instanceof DirectorError) {
-                    fail(reply, exc.message, exc.status, exc.code);
-                    return;
-                }
-                throw exc;
-            }
         });
     },
 };

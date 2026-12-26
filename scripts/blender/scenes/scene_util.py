@@ -283,6 +283,7 @@ def volume_density_socket(material):
 def render_animation(out_dir, name, frames, fps, animate, resx=854, resy=480, samples=24, device="auto"):
     """逐帧动画：animate(frame) 挂 render_pre，每帧渲染前回调一次改属性（确定性函数，无随机）。
     一次过 FFMPEG 出 <name>.mp4；另落 25% / 75% 两张海报帧 PNG 供肉眼验收动势。"""
+    soften_edges()
     scene = _apply_engine("CYCLES", samples, device)
     scene.frame_start = 1
     scene.frame_end = max(2, frames)
@@ -359,8 +360,26 @@ def _apply_engine(engine="CYCLES", samples=48, device="auto"):
     return scene
 
 
+def soften_edges(width=0.02, segments=2):
+    """轻微圆角（2026-12-26 用户口径：棱角太多）：给场景全部网格件挂 Bevel 修改器，
+    宽度按最薄边 40% 夹紧、角度限制只认尖棱——家具盒体上台不再像刀片。
+    平面（零厚度）与 Vol* 视口件跳过。render / render_animation 入口统一调用。"""
+    bpy.context.view_layer.update()
+    for obj in bpy.context.scene.objects:
+        if obj.type != "MESH" or obj.name.startswith("Vol"):
+            continue
+        d = obj.dimensions
+        thin = min(d.x, d.y, d.z)
+        if thin < 0.001:
+            continue
+        b = obj.modifiers.new("SoftenBevel", "BEVEL")
+        b.width = min(width, thin * 0.4)
+        b.segments = segments
+
+
 def render(out_dir, name="preview", engine="CYCLES", samples=48, resx=1280, resy=720, device="auto"):
     """出一张预览帧到 <out_dir>/<name>.png。headless 无 GPU：默认 CYCLES（CPU 采样封顶由调用方给）。"""
+    soften_edges()
     scene = _apply_engine(engine, samples, device)
     scene.render.resolution_x = resx
     scene.render.resolution_y = resy
