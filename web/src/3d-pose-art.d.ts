@@ -32,6 +32,8 @@ declare module "3d-pose-art" {
 
   export interface StageOrbit {
     target: StageVector3;
+    /** OrbitControls 原开关：拖物件时交给拖拽逻辑、松手恢复（库内道具拖拽同走这个开关）。 */
+    enabled: boolean;
     update(): void;
     dispose?(): void;
   }

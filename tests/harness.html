@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>director harness</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; }
+  #host { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script type="module">
+/* tests/harness.html — 导演台页的无头验证壳：stub __NEO_EXT__ 与几条 /director 路由，
+   渲真 page.js，再点「布景 → 装载」看布景上台后的光 / 材质。跑法：
+     python -m http.server 8899        （仓库根）
+     http://127.0.0.1:8899/tests/harness.html?scene=interior|stage
+   验证点：布景装载后整场不过曝（NoToneMapping 下 irradiance>1 即裁白）、材质有色、
+   库地面/网格被藏、视角提示接管机位。 */
+const qs = new URLSearchParams(location.search);
+const sceneName = (qs.get("scene") || "interior") + ".glb";
+
+// 合成指针没有浏览器意义上的 active pointer：OrbitControls 的 setPointerCapture 会抛
+// NotFoundError 把视角腿打死 —— polyfill 成 no-op，验证链与真鼠标行为对齐。
+Element.prototype.setPointerCapture = function () { /* no-op */ };
+Element.prototype.releasePointerCapture = function () { /* no-op */ };
+Element.prototype.hasPointerCapture = function () { return false; };
+
+function el(tag, props = {}, children) {
+  const e = document.createElement(tag);
+  if (props.class) e.className = props.class;
+  if (props.text != null) e.textContent = String(props.text);
+  for (const [k, v] of Object.entries(props.attrs || {})) e.setAttribute(k, v === true ? "" : String(v));
+  for (const [k, v] of Object.entries(props.on || {})) e.addEventListener(k, v);
+  for (const c of (Array.isArray(children) ? children : children ? [children] : [])) if (c) e.appendChild(c);
+  return e;
+}
+const toasts = [];
+window.__NEO_TOASTS__ = toasts;
+window.__NEO_EXT__ = {
+  el,
+  toast: (m) => { toasts.push(String(m)); console.log("[toast]", m); },
+  t: (s) => s,
+  tf: (fmt, ...a) => String(fmt).replace(/\{(\d+)\}/g, (m, i) => String(a[Number(i)] ?? "")),
+  icon: () => el("span"),
+  setIconLabel: (chip, _k, label) => { chip.appendChild(el("span", { text: label })); },
+  createLibraryModal: () => {
+    const box = el("div", { class: "ns-libmodal" });
+    box.hidden = true;
+    return {
+      el: box,
+      setContent: (html) => { box.replaceChildren(html); },
+      open: (title) => { box.hidden = false; box.setAttribute("data-title", String(title)); },
+      close: () => { box.hidden = true; },
+      isOpen: () => !box.hidden,
+      setOnClose: () => {},
+      setTitlebarExtra: () => {},
+    };
+  },
+  onPageLeave: () => {},
+  handoff: { set: () => {} },
+  assetUrl: (p) => String(p),
+  engine: {},
+};
+
+const realFetch = window.fetch.bind(window);
+const json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } }));
+window.__shots = [];
+window.fetch = (url, init) => {
+  const u = String(url);
+  if (u.includes("/director/scenes/file")) return realFetch("/scripts/blender/scenes/out/" + sceneName + "?t=" + Date.now());
+  // 素体/道具模型走库 public：harness 静态服务器伺服不到 studio 数据根，指到本仓库 lib/public。
+  if (u.includes("/models/")) return realFetch("/lib/public/models/" + u.split("/models/")[1]);
+  if (u.includes("/director/scenes")) return json({ scenes: [{ name: sceneName, size: 1, source: "builtin" }] });
+  if (u.includes("/director/status")) return json({ installed: true, hint: "" });
+  // 1×1 灰 .hdr（#?BINARY + FORMAT + 维度行 + 4B/像素）：验证 HDRI 腿与布景互斥用。
+  if (u.includes("/director/hdri/file")) {
+    const head = "#?BINARY\nFORMAT=32-bit_rle_rgbe\n-Y 1 +X 1\n";
+    const bytes = new Uint8Array([...head].map((c) => c.charCodeAt(0)).concat([128, 128, 128, 128]));
+    return Promise.resolve(new Response(bytes, { headers: { "content-type": "image/vnd.radiance" } }));
+  }
+  if (u.includes("/director/hdri")) return json({ hdris: [{ name: "test.hdr", size: 64 }] });
+  if (u.includes("/director/agent/poll")) return json({ commands: [] });
+  if (u.includes("/shots/save") && init && init.body) {
+    const b = JSON.parse(init.body);
+    window.__shots.push({ id: "shot" + window.__shots.length, label: b.label, file: b.file });
+    return json({ success: true });
+  }
+  if (u.includes("/shots/load") && init && init.body) {
+    const b = JSON.parse(init.body);
+    const rec = window.__shots.find((s) => s.id === b.id);
+    return json(rec ? { success: true, id: rec.id, label: rec.label, file: rec.file } : { success: false });
+  }
+  if (u.includes("/shots")) {
+    return json({ shots: window.__shots.map((s) => ({ id: s.id, label: s.label, updatedAt: "2026-12-26", people: 1, props: 0 })) });
+  }
+  return realFetch(url, init);
+};
+
+const mod = await import("../web/page.js");
+await mod.default.render(document.getElementById("host"), { query: {} });
+window.__HARNESS_READY__ = true;
+</script>
+</body>
+</html>

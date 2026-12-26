@@ -1,8 +1,9 @@
 /**
  * tools.ts — agent 工具表（manifest.tools 指到它的编译产物 host/tools.js）。
  *
- * 五枚：director_scene_list（只读）/ director_scene_save / director_scene_load /
- * director_screenshot / director_stage（后四枚写闸，director_stage 的只读动作豁免）。
+ * 六枚：director_scene_list（只读）/ director_scene_save / director_scene_load /
+ * director_screenshot / director_stage（写闸，director_stage 的只读动作豁免）/
+ * director_scene_build（写闸；宿主腿 spawn Blender，导演台页不必打开）。
  * live 舞台在浏览器页里：摆 / 存 / 读 / 截图都走命令桥（agent.ts 的 requestPage）——
  * 页未打开 = 显式拒 director_page_unavailable，不静默等。
  *
@@ -17,7 +18,7 @@
  * 扩展侧自己一份，扩展不 import studio 内部。
  */
 import { requestPage } from './agent.js';
-import { DirectorError, exportScreenshot, listShots, readShot, saveShot } from './director.js';
+import { DirectorError, buildScene, exportScreenshot, listShots, readShot, saveShot } from './director.js';
 /** director_stage 的只读动作（不改场面，不受写闸）：词表与回读都在这里。 */
 const STAGE_READ_ACTIONS = new Set([
     'actions', 'meta/list', 'state', 'motion/list',
@@ -140,6 +141,48 @@ export default [
         },
         auditDetail: (_result, args) => ({
             action: str(args.action),
+        }),
+    },
+    {
+        name: 'director_scene_build',
+        description: '一句话建景（写闸；导演台页不必打开）：给声明式 spec，宿主跑 Blender headless 建景 + 预览帧 + 导 glb 进布景库 —— ' +
+            '布景面板直接拾取、可拖可旋转、摆位可进镜头。spec 同落 <name>.spec.json 留档可复改。' +
+            'spec 词表（别猜，就这些）：objects[]={kind: box|cylinder|cone|sphere|plane|curtain, name?, ' +
+            'pos[3]（别名 location/position/loc）, rot[3]?, size[3]（别名 scale；cylinder 用 radius/depth, ' +
+            'cone 用 r1/r2/depth, sphere 用 radius, curtain 用 width/height/pleats/amp）, bevel?, ' +
+            'color[3]（别名 material.baseColor）, roughness?, metallic?, emission[3]+emission_strength?, ' +
+            'sheen?, transmission?, alpha?, verts?}；lights[]={kind: sun{dir[3],energy,angle,color} | ' +
+            'point{pos,energy,color,radius} | spot{pos,target,energy,color,size,blend} | area{pos,target,energy,size,color}}；' +
+            'camera={pos,target,lens}；world={color,strength}；fog={density,size[3],pos,color}（Vol* 盒不进 glb）。' +
+            '约定：Z-up、米、表演地面 z=0。GPU 渲染与生图 / 生视频同走 llm_window 一本账（渲前开窗让 LLM 驻留让位、渲后恢复；' +
+            '设置 llm_window=off 不协调）。词表外的程序化细节（褶皱/随机填充）仍按 scene_util 写 build_*.py 进 run_scene.mjs。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                name: { type: 'string', description: '布景名（glb / png / spec 同名）' },
+                spec: { type: 'object', description: '声明式场景 spec：{ objects[], lights[], camera, world, fog }' },
+                samples: { type: 'number', description: 'Cycles 采样（缺省 48；headless 无 GPU，别贪）' },
+                resx: { type: 'number', description: '预览帧宽（缺省 1280）' },
+                resy: { type: 'number', description: '预览帧高（缺省 720）' },
+            },
+            required: ['name', 'spec'],
+        },
+        run: async (svc, args) => {
+            requireWrites(svc);
+            const name = str(args.name);
+            if (!name)
+                throw new DirectorError('director_bad_request', 'name 不能为空');
+            if (!args.spec || typeof args.spec !== 'object') {
+                throw new DirectorError('director_bad_request', 'spec 必须是对象（词表见 build_spec.py）');
+            }
+            const num = (v) => (typeof v === 'number' && v > 0 ? v : undefined);
+            const out = await buildScene(name, args.spec, {
+                samples: num(args.samples), resx: num(args.resx), resy: num(args.resy),
+            });
+            return { ...out };
+        },
+        auditDetail: (result) => ({
+            name: result.name ?? '', built: true,
         }),
     },
 ];

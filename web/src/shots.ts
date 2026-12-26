@@ -55,7 +55,9 @@ export interface ShotsPanel {
 export function createShotsPanel(
   stage: StageController,
   makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
-  onLoaded: (loaded: { id: string; label: string }) => void,
+  onLoaded: (loaded: { id: string; label: string; file: Record<string, unknown> }) => void,
+  /** 布景摆位缝（sets.ts）：存镜头时把当前布景的逐件位置 / 旋转并进 file.sets，载入时原样套回。 */
+  getLayout?: () => Record<string, unknown> | null,
 ): ShotsPanel {
   const modal = makeModal({ storageKey: "neo_studio_director_shotsmodal", scope: "director" });
 
@@ -96,7 +98,7 @@ export function createShotsPanel(
         body: JSON.stringify({ id: s.id }),
       });
       await stage.applySceneFile(rec.file as Record<string, unknown>, {});
-      onLoaded({ id: s.id, label: s.label });
+      onLoaded({ id: s.id, label: s.label, file: rec.file as Record<string, unknown> });
       toast(tf("已载入镜头：{0}", s.label));
     });
     delBtn.onclick = () => void run(async () => {
@@ -128,7 +130,11 @@ export function createShotsPanel(
     const label = nameInput.value.trim();
     if (!label) { toast(t("先写镜头名")); nameInput.focus(); return; }
     // 整场序列化是舞台的一条直调；meta 先只带备注，时长 / 转场留给阶段 2。
-    await post("/shots/save", { label, file: stage.exportSceneFile({}), meta: { note: noteInput.value.trim() } });
+    // 布景摆位不在 exportSceneFile 的口径里（布景是页面挂的静态层）—— 从缝里并进 file.sets。
+    const file = stage.exportSceneFile({}) as Record<string, unknown>;
+    const layout = getLayout?.() ?? null;
+    if (layout) file.sets = layout;
+    await post("/shots/save", { label, file, meta: { note: noteInput.value.trim() } });
     nameInput.value = "";
     noteInput.value = "";
     await refresh();

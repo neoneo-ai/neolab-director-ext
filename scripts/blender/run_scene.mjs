@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * run_scene.mjs — node 侧 runner：把程序化建景脚本交给 Blender headless（建景 + 出预览帧 + 导 glb）。
+ *
+ * 用法：node run_scene.mjs --scene interior|stage|neon|camp [--out dir] [--engine E] [--samples N]
+ *                          [--resx W] [--resy H] [--blender exe] [--frames N] [--fps F] [--device auto|cpu|gpu]
+ * 产物落 --out（默认 scenes/out/）：<scene>.png + <scene>.glb；
+ * 给 --frames N（>1）则另出 <scene>.mp4 逐帧动画 + 两张海报帧 <scene>_a/_b.png。
+ * --device：auto（默认）OPTIX→CUDA→HIP→METAL→ONEAPI 逐个试，全没有回 CPU；gpu 强制 GPU；cpu 强制 CPU。
+ * 导演台「布景」面板伺服的就是这份 glb（host listScenes 扫数据根与扩展目录两处）。
+ * Blender 路径：--blender > 环境变量 BLENDER_EXE > 默认安装位；找不到显式报错（不静默）。
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SCENES = {
+  interior: "build_interior.py",
+  stage: "build_stage.py",
+  neon: "build_neon.py",
+  camp: "build_camp.py",
+};
+const BLENDER_CANDIDATES = [
+  process.env.BLENDER_EXE,
+  "D:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
+  "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe",
+  "blender",
+];
+
+function arg(name, dflt) {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : dflt;
+}
+
+const scene = arg("scene", "");
+const specArg = arg("spec", "");
+let script;
+if (specArg) {
+  // 声明式建景：脚本固定 build_spec.py，--spec 指向 <name>.spec.json（名字即产物名）。
+  script = path.join(HERE, "scenes", "build_spec.py");
+} else {
+  if (!SCENES[scene]) {
+    console.error(`run_scene: --scene 或 --spec 给一个（scene 须是 ${Object.keys(SCENES).join(" / ")}）`);
+    process.exit(1);
+  }
+  script = path.join(HERE, "scenes", SCENES[scene]);
+}
+const out = path.resolve(arg("out", path.join(HERE, "scenes", "out")));
+const blender = BLENDER_CANDIDATES.find((c) => c && (c === "blender" || existsSync(c)));
+if (!blender) { console.error("run_scene: blender not found (set BLENDER_EXE or --blender)"); process.exit(1); }
+mkdirSync(out, { recursive: true });
+
+const spawnArgs = [
+  "-b", "-P", script, "--",
+  "--out", out,
+  "--engine", arg("engine", "CYCLES"),
+  "--samples", arg("samples", "48"),
+  "--resx", arg("resx", "1280"),
+  "--resy", arg("resy", "720"),
+  "--frames", arg("frames", "0"),
+  "--fps", arg("fps", "12"),
+  "--device", arg("device", "auto"),
+];
+if (specArg) spawnArgs.push("--spec", path.resolve(specArg));
+const child = spawn(blender, spawnArgs, { stdio: "inherit" });
+child.on("close", (code) => {
+  if (code !== 0) { console.error("run_scene: blender exit", code); process.exit(code || 1); }
+  console.log("RUN_SCENE_OK", specArg ? path.basename(specArg, ".json") : scene, out);
+});

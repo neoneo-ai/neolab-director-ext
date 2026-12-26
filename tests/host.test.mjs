@@ -191,7 +191,7 @@ test('director_scene_list：只读不受写闸 —— 空目录回 {shots: []}',
   assert.deepEqual(out.shots, [])
 })
 
-test('写闸：agent_writes 未开 —— 三枚写工具显式拒 agent_writes_disabled', async () => {
+test('写闸：agent_writes 未开 —— 四枚写工具显式拒 agent_writes_disabled', async () => {
   ext.apply(ctx.api)
   const svc = svcWithWrites(false)
   await assert.rejects(() => toolByName('director_scene_save').run(svc, { label: 'x' }),
@@ -199,6 +199,8 @@ test('写闸：agent_writes 未开 —— 三枚写工具显式拒 agent_writes_
   await assert.rejects(() => toolByName('director_scene_load').run(svc, { id: 'x' }),
     (exc) => exc.code === 'agent_writes_disabled')
   await assert.rejects(() => toolByName('director_screenshot').run(svc, {}),
+    (exc) => exc.code === 'agent_writes_disabled')
+  await assert.rejects(() => toolByName('director_scene_build').run(svc, { name: 'x', spec: {} }),
     (exc) => exc.code === 'agent_writes_disabled')
 })
 
@@ -329,12 +331,21 @@ test('命令桥超时：页不回话 → 显式拒 director_page_timeout', async
 
 /* ── D3 补：director_stage 通用动作工具 ────────────────────────────────────── */
 
-test('工具表五枚在账：scene_list / scene_save / scene_load / screenshot / stage', () => {
+test('工具表六枚在账：scene_list / scene_save / scene_load / screenshot / stage / scene_build', () => {
   const names = tools.map((t) => t.name)
   assert.deepEqual(names, [
     'director_scene_list', 'director_scene_save', 'director_scene_load',
-    'director_screenshot', 'director_stage',
+    'director_screenshot', 'director_stage', 'director_scene_build',
   ])
+})
+
+test('director_scene_build：闸开但 runner 不在（假扩展目录）→ director_scene_build_failed 不静默', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(true)
+  await assert.rejects(() => toolByName('director_scene_build').run(svc, {
+    name: 'probe',
+    spec: { objects: [{ kind: 'box', size: [1, 1, 1], pos: [0, 0, 0.5] }] },
+  }), (exc) => exc.code === 'director_scene_build_failed')
 })
 
 test('director_stage：写闸关着 —— 改场面的动作显式拒，只读动作不受闸（走到页检查）', async () => {

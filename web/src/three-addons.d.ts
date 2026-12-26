@@ -1,0 +1,48 @@
+/**
+ * three-addons.d.ts — 页面侧 import three / three/addons 的最小白名单声明。
+ *
+ * three 不带 .d.ts、也没装 @types/three：TS strict 下裸 import 报 TS7016。
+ * 只声明这里真用到的面；运行时由 vite 从 node_modules/three 解析（与 3d-pose-art 库同一份实例）。
+ */
+declare module "three" {
+  export class Vector2 {
+    x: number;
+    y: number;
+    set(x: number, y: number): this;
+  }
+  export class Vector3 {
+    x: number;
+    y: number;
+    z: number;
+    copy(v: any): this;
+    clone(): this;
+    sub(v: any): this;
+  }
+  export class Plane {
+    normal: { set(x: number, y: number, z: number): any };
+    constant: number;
+  }
+  export class Raycaster {
+    ray: any;
+    setFromCamera(coords: any, camera: any): this;
+    intersectObjects(objects: any[], recursive?: boolean): any[];
+  }
+}
+
+declare module "three/addons/loaders/GLTFLoader.js" {
+  export interface GltfParseResult {
+    scene: any;
+    scenes?: any[];
+    cameras?: any[];
+    animations?: any[];
+    parser?: any;
+  }
+  export class GLTFLoader {
+    parse(data: ArrayBuffer | string, path: string,
+          onLoad: (gltf: GltfParseResult) => void,
+          onError?: ((e: unknown) => void) | null): void;
+    load(url: string, onLoad: (gltf: GltfParseResult) => void,
+         onProgress?: ((e: unknown) => void) | null,
+         onError?: ((e: unknown) => void) | null): void;
+  }
+}

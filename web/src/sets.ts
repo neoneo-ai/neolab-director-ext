@@ -1,0 +1,553 @@
+/**
+ * sets.ts — 布景面板（导演台）：Blender 场景库的 .glb → 装进舞台的静态布景层。
+ *
+ * 来源：host /director/scenes 扫的两处根 —— <数据根>/director/scenes/（面板上传的）
+ * 与 <扩展目录>/scripts/blender/scenes/out/（build_interior / build_stage 的出厂产物）。
+ * 载入 = GLTFLoader.parse → 整组以 __blenderSet__ 名加进 stage.scene（与道具 / 参考平面
+ * 同一套「命名层」口径）；换布景先摘旧层。布景上台期间库自带的地面 / 网格
+ * （__poseGround__ / __poseGrid__）临时隐藏 —— 不藏就是网格压在台面与地板上。
+ * 布景若带相机（建景脚本必摆一台），它的位置朝向接管导演台机位（视角提示）。
+ */
+import { el, t, tf, toast } from "./ext";
+import type { StageController } from "3d-pose-art";
+import { Plane, Raycaster, Vector2, Vector3 } from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const API = "/director";
+/** 布景根节点名（摘层按它找；与库的 __poseGround__ 等编辑物区分） */
+export const SET_NAME = "__blenderSet__";
+/** 布景上台期间临时隐藏的库地面 / 网格名（摘布景恢复） */
+const HIDDEN_WITH_SET = ["__poseGround__", "__poseGrid__"];
+
+interface SceneSummary { name: string; size: number; source: string }
+
+/* ── 光的再平衡 ────────────────────────────────────────────────────────────────
+ * 渲染器没开 tone mapping： irradiance > 1 直接裁白。Blender 的瓦数经 glTF  punctual 换算
+ * （实测系数：point/spot ×54、directional ×105）进 three 是几百到十几万 cd 的量级，
+ * 直接上台整场过曝 —— 装载布景时按类型压回 three 的光档、库的环境光降到补光档，
+ * 摘布景原样恢复。系数对着 out/*.glb 实测强度调的，不是拍脑袋。 */
+const SET_SUN_SCALE = 0.003;      // 太阳 683 → ≈2.0（与 look 的主光同档）
+const SET_PUNCTUAL_SCALE = 0.002; // 聚光 12万 → ≈240cd、脚灯 978 → ≈2cd、台灯 1630 → ≈3cd
+const LIB_LIGHT_KEEP = 0.45;
+
+function lightsOf(root: any, kind: (o: any) => boolean): any[] {
+  const out: any[] = [];
+  root?.traverse?.((o: any) => { if (kind(o)) out.push(o); });
+  return out;
+}
+
+async function reqJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(API + path, init);
+  const text = await res.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    // 非 JSON 应答（宿主没重启接上新路由时是 404 纯文本 / 兜底 HTML）：把状态码与原文一起抛，
+    // 不然用户只看得见一句 V8 的 JSON 位置错误，猜不出是路由不在。
+    const hint = res.status === 404 ? "（宿主还没接上这条路由：重启 studio 重载扩展宿主）" : "";
+    throw new Error(`应答不是 JSON（http ${res.status}）${hint}：${text.slice(0, 80) || "(空)"}`);
+  }
+  const obj = (data ?? {}) as { success?: boolean; error?: string; code?: string };
+  if (!res.ok || obj.success === false) {
+    throw new Error(obj.error || obj.code || `http_${res.status}`);
+  }
+  return data as T;
+}
+
+/** 字节 → base64（分块 String.fromCharCode，整份 apply 大数组会爆栈） */
+async function readFileBase64(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+export interface SetsPanel {
+  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗 */
+  modal: LibraryModal;
+  modalEl: HTMLElement;
+  open(): void;
+  close(): void;
+  isOpen(): boolean;
+  currentSet(): string;
+  /** 当前布景摆位（含旋转）序列化进镜头存档；没装布景回 null。 */
+  serializeLayout(): Record<string, unknown> | null;
+  /** 套摆位：布景名对不上先装载那套，再逐件写回位置 / 旋转。 */
+  applyLayout(layout: unknown): Promise<void>;
+  selectedName(): string;
+  /** 按名装载布景（页面默认布景用）：失败抛错。 */
+  load(name: string): Promise<void>;
+  /** 摘掉布景层（HDRI 接管等外部互斥用）；note 给提示文案。 */
+  clear(note?: string): void;
+  /** 镜头套场换过素体 / 加过道具后补贴地（不记新基值）。 */
+  reground(): void;
+}
+
+export function createSetsPanel(
+  stage: StageController,
+  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
+  hooks?: { onSetLoaded?: (name: string) => void },
+): SetsPanel {
+  const modal = makeModal({ storageKey: "neo_studio_director_setsmodal", scope: "director" });
+  const list = el("div", { class: "ns-director-list" });
+  const capEl = el("div", { class: "ns-director-status", text: t("未装载布景") });
+  const fileInput = el("input", { attrs: { type: "file", accept: ".glb" } }) as HTMLInputElement;
+  const upBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
+  upBtn.textContent = t("上传 .glb");
+  const resetBtn = el("button", { class: "ns-director-btn", attrs: { type: "button", title: t("把拖过的物件放回原位") } }) as HTMLButtonElement;
+  resetBtn.textContent = t("复位布景");
+  const clearBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
+  clearBtn.textContent = t("清除布景");
+
+  modal.setContent(el("div", { class: "ns-director-proppane" }, [
+    el("div", { class: "ns-director-prop-tools" }, [fileInput, upBtn, resetBtn, clearBtn]),
+    el("div", { class: "ns-director-head", text: t("场景库（Blender 产物）") }),
+    list,
+    capEl,
+  ]));
+
+  let current = "";
+  let setRoot: any = null;
+  let entries: SceneSummary[] = [];
+  let lightSave: Array<{ light: any; prev: number }> = [];
+
+  function dimLibraryLights(): void {
+    if (!stage.scene || lightSave.length) return;
+    const lib = [
+      ...lightsOf(stage.scene, (o) => o.isHemisphereLight),
+      ...lightsOf(stage.scene, (o) => o.isDirectionalLight),
+    ];
+    for (const light of lib) {
+      lightSave.push({ light, prev: light.intensity });
+      light.intensity = light.intensity * LIB_LIGHT_KEEP;
+    }
+  }
+
+  function restoreLibraryLights(): void {
+    for (const { light, prev } of lightSave) light.intensity = prev;
+    lightSave = [];
+  }
+
+  function applyLibraryFloor(hidden: boolean): void {
+    if (!stage.scene) return;
+    for (const nm of HIDDEN_WITH_SET) {
+      stage.scene.traverse((o: any) => { if (o.name === nm) o.visible = !hidden; });
+    }
+  }
+
+  function removeSet(): void {
+    if (setRoot && stage.scene) stage.scene.remove(setRoot);
+    setRoot = null;
+    current = "";
+    dragTargets = [];
+    origPos.clear();
+    drag = null;
+    clearSelect();
+    if (stage.orbit) stage.orbit.enabled = true;
+    applyLibraryFloor(false);
+    restoreLibraryLights();
+    ungroundAll();
+    capEl.textContent = t("未装载布景");
+  }
+
+  /* ── 贴地（2026-12-26 用户口径：还是穿、道具也穿、从地板下面看得到）：
+     布景地面在 y=0；素体是蒙皮网格（rest bbox 量不到变形后的脚底），道具贴的是库地面 -0.01。
+     装载布景把 characterRoot 与每件道具抬到变形后 minY=0 并记基值；清除布景还原。 ── */
+  const baseY = new Map<any, number>();
+  function restMinYOf(obj: any): number | null {
+    let min: number | null = null;
+    obj.traverse((o: any) => {
+      if (!o.geometry || !o.geometry.boundingBox || o.isSkinnedMesh) return;
+      const bb = o.geometry.boundingBox;
+      const e = o.matrixWorld.elements;
+      for (let i = 0; i < 8; i++) {
+        const cx = i & 1 ? bb.max.x : bb.min.x;
+        const cy = i & 2 ? bb.max.y : bb.min.y;
+        const cz = i & 4 ? bb.max.z : bb.min.z;
+        const wy = e[1] * cx + e[5] * cy + e[9] * cz + e[13];
+        if (min === null || wy < min) min = wy;
+      }
+    });
+    return min;
+  }
+  /** 蒙皮网格逐顶点走骨骼变换量真实 minY（rest bbox 不含变形后的脚底）。 */
+  function skinnedMinYOf(mesh: any): number | null {
+    const pos = mesh.geometry?.attributes?.position;
+    if (!pos) return null;
+    mesh.updateWorldMatrix(true, false);
+    const v = new (mesh.position.constructor)();
+    let min: number | null = null;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      mesh.applyBoneTransform(i, v);
+      v.applyMatrix4(mesh.matrixWorld);
+      if (min === null || v.y < min) min = v.y;
+    }
+    return min;
+  }
+  function minYOf(obj: any): number | null {
+    let min: number | null = restMinYOf(obj);
+    obj.traverse((o: any) => {
+      if (!o.isSkinnedMesh) return;
+      const m = skinnedMinYOf(o);
+      if (m !== null && (min === null || m < min)) min = m;
+    });
+    return min;
+  }
+  function liftTo(obj: any, targetY: number): void {
+    if (!baseY.has(obj)) baseY.set(obj, obj.position.y);
+    obj.updateWorldMatrix(true, false);
+    const min = minYOf(obj);
+    if (min === null) return;
+    const delta = targetY - min;
+    if (Math.abs(delta) < 1e-5) return;
+    obj.position.y += delta;
+    obj.updateWorldMatrix(true, false);
+  }
+  function groundAll(): void {
+    if (!setRoot || !stage.scene) return;
+    const char = stage.scene.getObjectByName("characterRoot");
+    if (char) liftTo(char, 0);
+    const props = stage.scene.getObjectByName("__poseProps__");
+    if (props) for (const p of props.children) liftTo(p, 0);
+  }
+  function ungroundAll(): void {
+    for (const [obj, y] of baseY) {
+      obj.position.y = y;
+      obj.updateWorldMatrix(true, false);
+    }
+    baseY.clear();
+  }
+
+  /* ── 手拖布景物件 ───────────────────────────────────────────────────────────
+   * 口径（2026-12-26 用户修正）：**默认左键拖 = 转视角**（OrbitControls 拿指针，布景不抢），
+   * **Ctrl/Meta+拖 = 移物件**（才抢指针：捕获阶段 stopPropagation 赶在 OrbitControls 前，
+   * 拖物件时视角不转）；**点一下 = 选中**（换克隆材质高亮），Q/E 旋转、Esc / 点空白取消。
+   * 拖拽沿物件当前高度的水平面走，grab 偏移保持物件不跳出手心；复位按钮放回原位。 */
+  const caster = new Raycaster();
+  const ndc = new Vector2();
+  const dragPlane = new Plane();
+  const hit = new Vector3();
+  const tmp = new Vector3();
+  let drag: { obj: any; offset: Vector3 } | null = null;
+  let dragTargets: any[] = [];
+  const origPos = new Map<any, any>();
+
+  function ndcAt(clientX: number, clientY: number): boolean {
+    const cv = stage.renderer?.domElement as HTMLCanvasElement | undefined;
+    if (!cv) return false;
+    const r = cv.getBoundingClientRect();
+    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -(((clientY - r.top) / r.height) * 2 - 1));
+    return true;
+  }
+
+  function ndcFrom(ev: PointerEvent): boolean {
+    return ndcAt(ev.clientX, ev.clientY);
+  }
+
+  function onSetDown(ev: PointerEvent): void {
+    downAt = { x: ev.clientX, y: ev.clientY, obj: null };
+    if (drag || !setRoot || !dragTargets.length || !ndcFrom(ev)) return;
+    caster.setFromCamera(ndc, stage.camera);
+    const hits = caster.intersectObjects(dragTargets, false);
+    if (!hits.length) return;
+    const obj = hits[0].object;
+    downAt.obj = obj;   // 点选口径也认这一发命中（不按 Ctrl 时同样要能选中）
+    // 按 Ctrl/Meta 才抢指针：不按就放给 OrbitControls —— 视角默认归手，
+    // 站的位置不被布景锁死（2026-12-26 用户口径：布景上台后相机位置要动得了）。
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    obj.getWorldPosition(hit);
+    dragPlane.normal.set(0, 1, 0);
+    dragPlane.constant = -hit.y;
+    const objWorld = new Vector3();
+    obj.getWorldPosition(objWorld);
+    drag = { obj, offset: hit.clone().sub(objWorld) };
+    if (stage.orbit) stage.orbit.enabled = false;
+    ev.stopPropagation();
+    ev.preventDefault();
+  }
+
+  function onSetMove(ev: PointerEvent): void {
+    if (drag) {
+      if (!ndcFrom(ev)) return;
+      caster.setFromCamera(ndc, stage.camera);
+      const p = caster.ray.intersectPlane(dragPlane, hit);
+      if (!p) return;
+      tmp.copy(p).sub(drag.offset);
+      drag.obj.position.copy(drag.obj.parent.worldToLocal(tmp));
+      return;
+    }
+    const cv = stage.renderer?.domElement as HTMLCanvasElement | undefined;
+    if (!cv) return;
+    if (ev.target !== cv || !setRoot || !dragTargets.length || !ndcFrom(ev)) {
+      cv.style.cursor = "";
+      return;
+    }
+    caster.setFromCamera(ndc, stage.camera);
+    // 光标反馈跟着 Ctrl 走：按住才提示可拖物件，不按 = 转视角的默认手感。
+    cv.style.cursor = (ev.ctrlKey || ev.metaKey) && caster.intersectObjects(dragTargets, false).length ? "grab" : "";
+  }
+
+  function onSetUp(ev: PointerEvent): void {
+    if (drag) {
+      drag = null;
+      if (stage.orbit) stage.orbit.enabled = true;
+    }
+    // 点击判定独立于拖拽分支：按下没怎么动就抬手 = 点击（拖拽零位移也算），
+    // 命中选中 / 空白取消；转视角拖 > 4px 不误伤选中。
+    const moved = downAt ? Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y) : 99;
+    if (moved < 4) {
+      if (downAt?.obj) select(downAt.obj === selected ? null : downAt.obj);
+      else clearSelect();
+    }
+    downAt = null;
+  }
+
+  /* ── 点选与旋转：布景件升级为布局对象 ───────────────────────────────────────
+   * 点选换一份带自发光的克隆材质高亮（材质共享，不能直接改原件）；Q/E 绕 Y ±15°；
+   * Esc / 点空白取消。存镜头时把整套摆位（含旋转）序列化进 file.sets（shots.ts）。 */
+  let selected: any = null;
+  let selSaved: { mat: any; clone: any } | null = null;
+  let downAt: { x: number; y: number; obj: any } | null = null;
+
+  function clearSelect(): void {
+    if (selected && selSaved) selected.material = selSaved.mat;
+    selSaved?.clone?.dispose?.();
+    selected = null;
+    selSaved = null;
+  }
+
+  function select(obj: any): void {
+    clearSelect();
+    if (!obj) return;
+    const clone = obj.material.clone();
+    const bsdf = clone.node_tree?.nodes?.find((n: any) => n.type === "BSDF_PRINCIPLED");
+    if (bsdf && "Emission Color" in bsdf.inputs) {
+      bsdf.inputs["Emission Color"].default_value = [0.9, 0.55, 0.15, 1];
+      bsdf.inputs["Emission Strength"].default_value = 0.35;
+    }
+    selSaved = { mat: obj.material, clone };
+    obj.material = clone;
+    selected = obj;
+  }
+
+  window.addEventListener("keydown", (ev) => {
+    const tag = (ev.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (ev.key === "Escape") { clearSelect(); return; }
+    if (!selected || (ev.key !== "q" && ev.key !== "e")) return;
+    selected.rotation.y += (ev.key === "q" ? -1 : 1) * Math.PI / 12;
+    selected.updateMatrixWorld(true);
+    ev.preventDefault();
+  });
+
+  function meshByName(name: string): any {
+    let out: any = null;
+    for (const o of dragTargets) if (o.name === name) { out = o; break; }
+    return out;
+  }
+
+  function serializeLayout(): Record<string, unknown> | null {
+    if (!setRoot || !dragTargets.length) return null;
+    return {
+      name: current,
+      transforms: dragTargets.map((o) => ({
+        n: o.name,
+        p: o.position.toArray(),
+        r: [o.rotation.x, o.rotation.y, o.rotation.z],
+      })),
+    };
+  }
+
+  async function applyLayout(layout: unknown): Promise<void> {
+    const lay = (layout ?? null) as { name?: string; transforms?: Array<{ n: string; p: number[]; r: number[] }> } | null;
+    if (!lay || !lay.name) return;
+    if (lay.name !== current) await loadSet(lay.name);
+    if (!setRoot) return;
+    for (const tr of lay.transforms ?? []) {
+      const obj = meshByName(tr.n);
+      if (!obj) continue;
+      obj.position.fromArray(tr.p);
+      obj.rotation.set(tr.r[0], tr.r[1], tr.r[2]);
+    }
+    setRoot.updateMatrixWorld(true);
+  }
+
+  {
+    // 挂容器捕获阶段（照库内道具拖拽的口径）：挂 canvas 自身的话 stopPropagation
+    // 拦不住同目标的 OrbitControls 监听，拖物件时会连视角一起转。
+    const cv0 = stage.renderer?.domElement as HTMLCanvasElement | undefined;
+    const hostEl: HTMLElement | null = cv0?.parentElement ?? null;
+    if (hostEl) {
+      hostEl.addEventListener("pointerdown", onSetDown, true);
+      window.addEventListener("pointermove", onSetMove);
+      window.addEventListener("pointerup", onSetUp);
+    }
+  }
+
+  // 调试 / e2e 句柄：拖拽态、候选网格数与摆位 API（harness 验拖拽 / 存镜头用）。
+  (window as unknown as Record<string, unknown>).__DIRECTOR_SETS__ = {
+    dragging: () => drag !== null,
+    targets: () => dragTargets.length,
+    selectedName: () => (selected ? String(selected.name) : ""),
+    serialize: () => serializeLayout(),
+    apply: (layout: unknown) => applyLayout(layout),
+    state: (x: number, y: number) => ({ set: !!setRoot, targets: dragTargets.length, ndc: ndcAt(x, y), canvas: !!stage.renderer?.domElement }),
+    hover: (x: number, y: number): string => {
+      if (!setRoot || !dragTargets.length || !ndcAt(x, y)) return "NOSET";
+      caster.setFromCamera(ndc, stage.camera);
+      const hs = caster.intersectObjects(dragTargets, false);
+      if (hs.length) return String(hs[0].object.name);
+      const o = caster.ray.origin;
+      const d = caster.ray.direction;
+      return `MISS ndc=${ndc.x.toFixed(2)},${ndc.y.toFixed(2)} o=${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)} d=${d.x.toFixed(2)},${d.y.toFixed(2)},${d.z.toFixed(2)}`;
+    },
+  };
+
+  resetBtn.onclick = () => void run(async () => {
+    if (!origPos.size) { toast(t("布景没拖过，或还没装载")); return; }
+    for (const [obj, pos] of origPos) obj.position.copy(pos);
+    toast(t("布景物件已复位"));
+  });
+
+  function parseGlb(buf: ArrayBuffer): Promise<{ scene: any }> {
+    return new Promise((resolve, reject) => {
+      new GLTFLoader().parse(buf, "", (g) => resolve(g), (e: unknown) => reject(new Error(String((e as Error)?.message ?? e))));
+    });
+  }
+
+  async function loadSet(name: string): Promise<void> {
+    const res = await fetch(`${API}/scenes/file?name=${encodeURIComponent(name)}`);
+    if (!res.ok) throw new Error(`http_${res.status}`);
+    const buf = await res.arrayBuffer();
+    const magic = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
+    if (magic !== "glTF") {
+      throw new Error(`「${name}」不是 GLB（magic=${JSON.stringify(magic)}）：.gltf 是分体格式，请用 Blender 导出成 .glb`);
+    }
+    await stage.ready;
+    const gltf = await parseGlb(buf);
+    removeSet();
+    const root = gltf.scene;
+    root.name = SET_NAME;
+    setRoot = root;   // 摘层 / 拖拽 / 复位都认这个句柄；漏赋值会让清除与拖拽全落空
+    dimLibraryLights();   // 先认库的光（add 之后分不出谁是库的）
+    stage.scene.add(root);
+    for (const d of lightsOf(root, (o) => o.isDirectionalLight)) d.intensity *= SET_SUN_SCALE;
+    for (const p of lightsOf(root, (o) => o.isPointLight || o.isSpotLight)) p.intensity *= SET_PUNCTUAL_SCALE;
+    // 透射玻璃在 three 里没有 env 可折射 → 一片黑：降级成半透明片（窗还是窗，不再吸光）。
+    root.traverse((o: any) => {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (m && m.transmission > 0) {
+          m.transmission = 0;
+          m.transparent = true;
+          m.opacity = 0.28;
+          m.roughness = 0.15;
+        }
+      }
+    });
+    root.updateMatrixWorld(true);
+    // 拖拽登记：布景里每个网格都是候选拖拽对象；原位记下来给「复位布景」。
+    dragTargets = [];
+    origPos.clear();
+    root.traverse((o: any) => {
+      if (o.geometry) {
+        dragTargets.push(o);
+        origPos.set(o, o.position.clone());
+      }
+    });
+    applyLibraryFloor(true);
+    groundAll();
+    current = name;
+    capEl.textContent = tf("布景：{0} · 拖=转视角 · Ctrl+拖=移物件 · 点选+Q/E=旋转", name);
+    // 视角提示：布景相机（建景脚本必摆一台）的位置朝向接管导演台机位。
+    let cam: any = null;
+    root.traverse((o: any) => { if (!cam && o.isCamera) cam = o; });
+    if (cam && stage.camera && stage.orbit) {
+      const e = cam.matrixWorld.elements as number[];
+      const px = e[12], py = e[13], pz = e[14];
+      stage.camera.position.fromArray([px, py, pz]);
+      stage.orbit.target.fromArray([px - e[8] * 2, py - e[9] * 2, pz - e[10] * 2]);
+      stage.orbit.update();
+    }
+    toast(tf("布景已装载：{0}", name));
+    hooks?.onSetLoaded?.(name);
+  }
+
+  function row(s: SceneSummary): HTMLElement {
+    const loadBtn = el("button", { class: "ns-director-btn", attrs: { type: "button", title: t("装载这套布景") } }) as HTMLButtonElement;
+    loadBtn.textContent = t("装载");
+    loadBtn.onclick = () => void run(async () => { await loadSet(s.name); });
+    return el("div", { class: "ns-director-prop-item" }, [
+      el("span", {
+        text: `${s.name.replace(/\.glb$/i, "")} · ${(s.size / 1e6).toFixed(2)}MB · ${s.source === "builtin" ? t("出厂") : t("上传")}`,
+      }),
+      loadBtn,
+    ]);
+  }
+
+  function paintList(): void {
+    list.replaceChildren(...(entries.length
+      ? entries.map(row)
+      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp") })]));
+  }
+
+  async function refresh(): Promise<void> {
+    try {
+      entries = (await reqJson<{ scenes: SceneSummary[] }>("/scenes")).scenes ?? [];
+    } catch (e) {
+      entries = [];
+      list.replaceChildren(el("div", { class: "ns-director-prop-blank", text: tf("场景列表读不到：{0}", (e as Error).message) }));
+      return;
+    }
+    paintList();
+  }
+
+  async function run(fn: () => Promise<unknown>): Promise<void> {
+    const gates: Array<HTMLInputElement | HTMLButtonElement> = [fileInput, upBtn, clearBtn];
+    gates.forEach((n) => { n.disabled = true; });
+    try { await fn(); } catch (e) { toast(tf("失败：{0}", (e as Error).message)); }
+    gates.forEach((n) => { n.disabled = false; });
+  }
+
+  upBtn.onclick = () => void run(async () => {
+    const f = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!f) { toast(t("先选一个 .glb")); return; }
+    const saved = await reqJson<{ name: string }>("/scenes/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: f.name, glb: await readFileBase64(f) }),
+    });
+    toast(tf("已上传：{0}", saved.name));
+    await refresh();
+    await loadSet(saved.name);
+  });
+  clearBtn.onclick = () => void run(async () => { clearSet(); });
+
+  function clearSet(note?: string): void {
+    if (!current && !setRoot) return;
+    removeSet();
+    toast(note ?? t("布景已清除"));
+  }
+
+  function open(): void {
+    if (modal.isOpen()) { modal.close(); return; }
+    modal.open(t("布景"));
+    void refresh();
+  }
+
+  return {
+    modal, modalEl: modal.el, open,
+    close: () => modal.close(),
+    isOpen: () => modal.isOpen(),
+    currentSet: () => current,
+    serializeLayout,
+    applyLayout,
+    selectedName: () => (selected ? String(selected.name) : ""),
+    load: (name: string) => loadSet(name),
+    clear: (note?: string) => clearSet(note),
+    reground: () => groundAll(),
+  };
+}

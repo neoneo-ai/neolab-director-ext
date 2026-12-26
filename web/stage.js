@@ -3,7 +3,7 @@
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT
  */
-const xa = { ROTATE: 0, DOLLY: 1, PAN: 2 }, ua = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 }, Ev = 0, Lm = 1, Av = 2, Mp = 1, Lb = 2, ss = 3, Vr = 0, gi = 1, Fi = 2, $s = 0, va = 1, Im = 2, Nm = 3, km = 4, Tv = 5, po = 100, Rv = 101, Pv = 102, Cv = 103, Lv = 104, Iv = 200, Nv = 201, kv = 202, Dv = 203, qd = 204, Kd = 205, Fv = 206, Ov = 207, Uv = 208, Bv = 209, zv = 210, Hv = 211, $v = 212, Gv = 213, Vv = 214, Zd = 0, Jd = 1, Qd = 2, La = 3, ef = 4, tf = 5, nf = 6, rf = 7, Ib = 0, Wv = 1, jv = 2, Gs = 0, Xv = 1, Yv = 2, qv = 3, Kv = 4, Zv = 5, Jv = 6, Qv = 7, Dm = "attached", eM = "detached", Sp = 300, Ia = 301, Na = 302, Yl = 303, sf = 304, rh = 306, Eo = 1e3, Ar = 1001, ql = 1002, hi = 1003, wp = 1004, ha = 1005, Ln = 1006, Dl = 1007, Tr = 1008, Pr = 1009, Nb = 1010, kb = 1011, Kl = 1012, Ep = 1013, Ao = 1014, ci = 1015, ui = 1016, Ap = 1017, Tp = 1018, ka = 1020, Db = 35902, Fb = 1021, Ob = 1022, pi = 1023, Ub = 1024, Bb = 1025, Ma = 1026, Da = 1027, sh = 1028, Rp = 1029, zb = 1030, Pp = 1031, Cp = 1033, mu = 33776, gu = 33777, yu = 33778, bu = 33779, of = 35840, af = 35841, lf = 35842, cf = 35843, uf = 36196, hf = 37492, df = 37496, ff = 37808, pf = 37809, mf = 37810, gf = 37811, yf = 37812, bf = 37813, _f = 37814, xf = 37815, vf = 37816, Mf = 37817, Sf = 37818, wf = 37819, Ef = 37820, Af = 37821, _u = 36492, Tf = 36494, Rf = 36495, Hb = 36283, Pf = 36284, Cf = 36285, Lf = 36286, Fa = 2300, Oa = 2301, vh = 2302, Fm = 2400, Om = 2401, Um = 2402, tM = 2500, nM = 0, $b = 1, If = 2, iM = 3200, rM = 3201, Lp = 0, sM = 1, wr = "", ei = "srgb", ti = "srgb-linear", oh = "linear", bn = "srgb", $o = 7680, Bm = 519, oM = 512, aM = 513, lM = 514, Gb = 515, cM = 516, uM = 517, hM = 518, dM = 519, Nf = 35044, zm = "300 es", us = 2e3, Du = 2001;
+const xa = { ROTATE: 0, DOLLY: 1, PAN: 2 }, ua = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 }, Av = 0, Lm = 1, Tv = 2, Mp = 1, Lb = 2, ss = 3, Vr = 0, gi = 1, Fi = 2, $s = 0, va = 1, Im = 2, Nm = 3, km = 4, Rv = 5, po = 100, Pv = 101, Cv = 102, Lv = 103, Iv = 104, Nv = 200, kv = 201, Dv = 202, Fv = 203, qd = 204, Kd = 205, Ov = 206, Uv = 207, Bv = 208, zv = 209, Hv = 210, $v = 211, Gv = 212, Vv = 213, Wv = 214, Zd = 0, Jd = 1, Qd = 2, La = 3, ef = 4, tf = 5, nf = 6, rf = 7, Ib = 0, jv = 1, Xv = 2, Gs = 0, Yv = 1, qv = 2, Kv = 3, Nb = 4, Zv = 5, Jv = 6, Qv = 7, Dm = "attached", eM = "detached", Sp = 300, Ia = 301, Na = 302, Yl = 303, sf = 304, rh = 306, Eo = 1e3, Ar = 1001, ql = 1002, hi = 1003, wp = 1004, ha = 1005, Ln = 1006, Dl = 1007, Tr = 1008, Pr = 1009, kb = 1010, Db = 1011, Kl = 1012, Ep = 1013, Ao = 1014, ci = 1015, ui = 1016, Ap = 1017, Tp = 1018, ka = 1020, Fb = 35902, Ob = 1021, Ub = 1022, pi = 1023, Bb = 1024, zb = 1025, Ma = 1026, Da = 1027, sh = 1028, Rp = 1029, Hb = 1030, Pp = 1031, Cp = 1033, mu = 33776, gu = 33777, yu = 33778, bu = 33779, of = 35840, af = 35841, lf = 35842, cf = 35843, uf = 36196, hf = 37492, df = 37496, ff = 37808, pf = 37809, mf = 37810, gf = 37811, yf = 37812, bf = 37813, _f = 37814, xf = 37815, vf = 37816, Mf = 37817, Sf = 37818, wf = 37819, Ef = 37820, Af = 37821, _u = 36492, Tf = 36494, Rf = 36495, $b = 36283, Pf = 36284, Cf = 36285, Lf = 36286, Fa = 2300, Oa = 2301, vh = 2302, Fm = 2400, Om = 2401, Um = 2402, tM = 2500, nM = 0, Gb = 1, If = 2, iM = 3200, rM = 3201, Lp = 0, sM = 1, wr = "", ei = "srgb", ti = "srgb-linear", oh = "linear", bn = "srgb", $o = 7680, Bm = 519, oM = 512, aM = 513, lM = 514, Vb = 515, cM = 516, uM = 517, hM = 518, dM = 519, Nf = 35044, zm = "300 es", us = 2e3, Du = 2001;
 class Do {
   addEventListener(e, t) {
     this._listeners === void 0 && (this._listeners = {});
@@ -567,7 +567,7 @@ class $t {
   }
 }
 const Mh = /* @__PURE__ */ new $t();
-function Vb(n) {
+function Wb(n) {
   for (let e = n.length - 1; e >= 0; --e)
     if (n[e] >= 65535) return !0;
   return !1;
@@ -1143,7 +1143,7 @@ class fs extends FM {
     super(e, t, i), this.isWebGLRenderTarget = !0;
   }
 }
-class Wb extends Yn {
+class jb extends Yn {
   constructor(e = null, t = 1, i = 1, r = 1) {
     super(null), this.isDataArrayTexture = !0, this.image = { data: e, width: t, height: i, depth: r }, this.magFilter = hi, this.minFilter = hi, this.wrapR = Ar, this.generateMipmaps = !1, this.flipY = !1, this.unpackAlignment = 1, this.layerUpdates = /* @__PURE__ */ new Set();
   }
@@ -2918,7 +2918,7 @@ class rr {
     return e.a.equals(this.a) && e.b.equals(this.b) && e.c.equals(this.c);
   }
 }
-const jb = {
+const Xb = {
   aliceblue: 15792383,
   antiquewhite: 16444375,
   aqua: 65535,
@@ -3157,7 +3157,7 @@ class Mt {
     return this;
   }
   setColorName(e, t = ei) {
-    const i = jb[e.toLowerCase()];
+    const i = Xb[e.toLowerCase()];
     return i !== void 0 ? this.setHex(i, t) : console.warn("THREE.Color: Unknown color " + e), this;
   }
   clone() {
@@ -3275,7 +3275,7 @@ class Mt {
   }
 }
 const Mi = /* @__PURE__ */ new Mt();
-Mt.NAMES = jb;
+Mt.NAMES = Xb;
 let WM = 0;
 class lr extends Do {
   static get type() {
@@ -3549,12 +3549,12 @@ class Tn {
     return this.name !== "" && (e.name = this.name), this.usage !== Nf && (e.usage = this.usage), e;
   }
 }
-class Xb extends Tn {
+class Yb extends Tn {
   constructor(e, t, i) {
     super(new Uint16Array(e), t, i);
   }
 }
-class Yb extends Tn {
+class qb extends Tn {
   constructor(e, t, i) {
     super(new Uint32Array(e), t, i);
   }
@@ -3574,7 +3574,7 @@ class $n extends Do {
     return this.index;
   }
   setIndex(e) {
-    return Array.isArray(e) ? this.index = new (Vb(e) ? Yb : Xb)(e, 1) : this.index = e, this;
+    return Array.isArray(e) ? this.index = new (Wb(e) ? qb : Yb)(e, 1) : this.index = e, this;
   }
   setIndirect(e) {
     return this.indirect = e, this;
@@ -4064,7 +4064,7 @@ function ZM(n) {
     e.push(n[t].clone());
   return e;
 }
-function qb(n) {
+function Kb(n) {
   const e = n.getRenderTarget();
   return e === null ? n.outputColorSpace : e.isXRRenderTarget === !0 ? e.texture.colorSpace : Jt.workingColorSpace;
 }
@@ -4130,7 +4130,7 @@ class Ws extends lr {
     return Object.keys(i).length > 0 && (t.extensions = i), t;
   }
 }
-class Kb extends xn {
+class Zb extends xn {
   constructor() {
     super(), this.isCamera = !0, this.type = "Camera", this.matrixWorldInverse = new _t(), this.projectionMatrix = new _t(), this.projectionMatrixInverse = new _t(), this.coordinateSystem = us;
   }
@@ -4151,7 +4151,7 @@ class Kb extends xn {
   }
 }
 const Es = /* @__PURE__ */ new B(), og = /* @__PURE__ */ new yt(), ag = /* @__PURE__ */ new yt();
-class fi extends Kb {
+class fi extends Zb {
   constructor(e = 50, t = 1, i = 0.1, r = 2e3) {
     super(), this.isPerspectiveCamera = !0, this.type = "PerspectiveCamera", this.fov = e, this.zoom = 1, this.near = i, this.far = r, this.focus = 10, this.aspect = t, this.view = null, this.filmGauge = 35, this.filmOffset = 0, this.updateProjectionMatrix();
   }
@@ -4306,7 +4306,7 @@ class tS extends xn {
     i.texture.generateMipmaps = !1, e.setRenderTarget(i, 0, r), e.render(t, s), e.setRenderTarget(i, 1, r), e.render(t, o), e.setRenderTarget(i, 2, r), e.render(t, a), e.setRenderTarget(i, 3, r), e.render(t, l), e.setRenderTarget(i, 4, r), e.render(t, c), i.texture.generateMipmaps = y, e.setRenderTarget(i, 5, r), e.render(t, u), e.setRenderTarget(h, d, f), e.xr.enabled = g, i.texture.needsPMREMUpdate = !0;
   }
 }
-class Zb extends Yn {
+class Jb extends Yn {
   constructor(e, t, i, r, s, o, a, l, c, u) {
     e = e !== void 0 ? e : [], t = t !== void 0 ? t : Ia, super(e, t, i, r, s, o, a, l, c, u), this.isCubeTexture = !0, this.flipY = !1;
   }
@@ -4321,7 +4321,7 @@ class nS extends fs {
   constructor(e = 1, t = {}) {
     super(e, e, t), this.isWebGLCubeRenderTarget = !0;
     const i = { width: e, height: e, depth: 1 }, r = [i, i, i, i, i, i];
-    this.texture = new Zb(r, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.format, t.type, t.anisotropy, t.colorSpace), this.texture.isRenderTargetTexture = !0, this.texture.generateMipmaps = t.generateMipmaps !== void 0 ? t.generateMipmaps : !1, this.texture.minFilter = t.minFilter !== void 0 ? t.minFilter : Ln;
+    this.texture = new Jb(r, t.mapping, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.format, t.type, t.anisotropy, t.colorSpace), this.texture.isRenderTargetTexture = !0, this.texture.generateMipmaps = t.generateMipmaps !== void 0 ? t.generateMipmaps : !1, this.texture.minFilter = t.minFilter !== void 0 ? t.minFilter : Ln;
   }
   fromEquirectangularTexture(e, t) {
     this.texture.type = t.type, this.texture.colorSpace = t.colorSpace, this.texture.generateMipmaps = t.generateMipmaps, this.texture.minFilter = t.minFilter, this.texture.magFilter = t.magFilter;
@@ -4526,7 +4526,7 @@ class Dp {
     return new this.constructor().copy(this);
   }
 }
-function Jb() {
+function Qb() {
   let n = null, e = !1, t = null, i = null;
   function r(s, o) {
     t(s, o), i = n.requestAnimationFrame(r);
@@ -8837,7 +8837,7 @@ function z1(n, e, t, i, r, s, o) {
     }), r.update(c)), c.material.uniforms.t2D.value = v, c.material.uniforms.backgroundIntensity.value = x.backgroundIntensity, c.material.toneMapped = Jt.getTransfer(v.colorSpace) !== bn, v.matrixAutoUpdate === !0 && v.updateMatrix(), c.material.uniforms.uvTransform.value.copy(v.matrix), (h !== v || d !== v.version || f !== n.toneMapping) && (c.material.needsUpdate = !0, h = v, d = v.version, f = n.toneMapping), c.layers.enableAll(), b.unshift(c, c.geometry, c.material, 0, 0, null));
   }
   function p(b, x) {
-    b.getRGB(Cc, qb(n)), i.buffers.color.setClear(Cc.r, Cc.g, Cc.b, x, o);
+    b.getRGB(Cc, Kb(n)), i.buffers.color.setClear(Cc.r, Cc.g, Cc.b, x, o);
   }
   return {
     getClearColor: function() {
@@ -9240,7 +9240,7 @@ function W1(n) {
     dispose: s
   };
 }
-class Fp extends Kb {
+class Fp extends Zb {
   constructor(e = -1, t = 1, i = 1, r = -1, s = 0.1, o = 2e3) {
     super(), this.isOrthographicCamera = !0, this.type = "OrthographicCamera", this.zoom = 1, this.view = null, this.left = e, this.right = t, this.top = i, this.bottom = r, this.near = s, this.far = o, this.updateProjectionMatrix();
   }
@@ -9862,7 +9862,7 @@ function K1(n, e, t, i) {
       }
     } else
       return;
-    const m = new (Vb(d) ? Yb : Xb)(d, 1);
+    const m = new (Wb(d) ? qb : Yb)(d, 1);
     m.version = y;
     const p = s.get(h);
     p && e.remove(p), s.set(h, m);
@@ -9981,7 +9981,7 @@ function Q1(n, e, t) {
       f === !0 && (x = 1), g === !0 && (x = 2), y === !0 && (x = 3);
       let v = a.attributes.position.count * x, R = 1;
       v > e.maxTextureSize && (R = Math.ceil(v / e.maxTextureSize), v = e.maxTextureSize);
-      const T = new Float32Array(v * R * 4 * h), M = new Wb(T, v, R, h);
+      const T = new Float32Array(v * R * 4 * h), M = new jb(T, v, R, h);
       M.type = ci, M.needsUpdate = !0;
       const L = x * 4;
       for (let w = 0; w < h; w++) {
@@ -10034,7 +10034,7 @@ function eE(n, e, t, i) {
     dispose: o
   };
 }
-class Qb extends Yn {
+class e_ extends Yn {
   constructor(e, t, i, r, s, o, a, l, c, u = Ma) {
     if (u !== Ma && u !== Da)
       throw new Error("DepthTexture format must be either THREE.DepthFormat or THREE.DepthStencilFormat");
@@ -10048,7 +10048,7 @@ class Qb extends Yn {
     return this.compareFunction !== null && (t.compareFunction = this.compareFunction), t;
   }
 }
-const e_ = /* @__PURE__ */ new Yn(), pg = /* @__PURE__ */ new Qb(1, 1), t_ = /* @__PURE__ */ new Wb(), n_ = /* @__PURE__ */ new OM(), i_ = /* @__PURE__ */ new Zb(), mg = [], gg = [], yg = new Float32Array(16), bg = new Float32Array(9), _g = new Float32Array(4);
+const t_ = /* @__PURE__ */ new Yn(), pg = /* @__PURE__ */ new e_(1, 1), n_ = /* @__PURE__ */ new jb(), i_ = /* @__PURE__ */ new OM(), r_ = /* @__PURE__ */ new Jb(), mg = [], gg = [], yg = new Float32Array(16), bg = new Float32Array(9), _g = new Float32Array(4);
 function Xa(n, e, t) {
   const i = n[0];
   if (i <= 0 || i > 0) return n;
@@ -10207,19 +10207,19 @@ function gE(n, e, t) {
   const i = this.cache, r = t.allocateTextureUnit();
   i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r);
   let s;
-  this.type === n.SAMPLER_2D_SHADOW ? (pg.compareFunction = Gb, s = pg) : s = e_, t.setTexture2D(e || s, r);
+  this.type === n.SAMPLER_2D_SHADOW ? (pg.compareFunction = Vb, s = pg) : s = t_, t.setTexture2D(e || s, r);
 }
 function yE(n, e, t) {
   const i = this.cache, r = t.allocateTextureUnit();
-  i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r), t.setTexture3D(e || n_, r);
+  i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r), t.setTexture3D(e || i_, r);
 }
 function bE(n, e, t) {
   const i = this.cache, r = t.allocateTextureUnit();
-  i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r), t.setTextureCube(e || i_, r);
+  i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r), t.setTextureCube(e || r_, r);
 }
 function _E(n, e, t) {
   const i = this.cache, r = t.allocateTextureUnit();
-  i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r), t.setTexture2DArray(e || t_, r);
+  i[0] !== r && (n.uniform1i(this.addr, r), i[0] = r), t.setTexture2DArray(e || n_, r);
 }
 function xE(n) {
   switch (n) {
@@ -10361,25 +10361,25 @@ function FE(n, e, t) {
   const i = this.cache, r = e.length, s = ah(t, r);
   ni(i, s) || (n.uniform1iv(this.addr, s), ii(i, s));
   for (let o = 0; o !== r; ++o)
-    t.setTexture2D(e[o] || e_, s[o]);
+    t.setTexture2D(e[o] || t_, s[o]);
 }
 function OE(n, e, t) {
   const i = this.cache, r = e.length, s = ah(t, r);
   ni(i, s) || (n.uniform1iv(this.addr, s), ii(i, s));
   for (let o = 0; o !== r; ++o)
-    t.setTexture3D(e[o] || n_, s[o]);
+    t.setTexture3D(e[o] || i_, s[o]);
 }
 function UE(n, e, t) {
   const i = this.cache, r = e.length, s = ah(t, r);
   ni(i, s) || (n.uniform1iv(this.addr, s), ii(i, s));
   for (let o = 0; o !== r; ++o)
-    t.setTextureCube(e[o] || i_, s[o]);
+    t.setTextureCube(e[o] || r_, s[o]);
 }
 function BE(n, e, t) {
   const i = this.cache, r = e.length, s = ah(t, r);
   ni(i, s) || (n.uniform1iv(this.addr, s), ii(i, s));
   for (let o = 0; o !== r; ++o)
-    t.setTexture2DArray(e[o] || t_, s[o]);
+    t.setTexture2DArray(e[o] || n_, s[o]);
 }
 function zE(n) {
   switch (n) {
@@ -10594,16 +10594,16 @@ function qE(n, e) {
 function KE(n, e) {
   let t;
   switch (e) {
-    case Xv:
+    case Yv:
       t = "Linear";
       break;
-    case Yv:
+    case qv:
       t = "Reinhard";
       break;
-    case qv:
+    case Kv:
       t = "Cineon";
       break;
-    case Kv:
+    case Nb:
       t = "ACESFilmic";
       break;
     case Jv:
@@ -10756,10 +10756,10 @@ function cA(n) {
       case Ib:
         e = "ENVMAP_BLENDING_MULTIPLY";
         break;
-      case Wv:
+      case jv:
         e = "ENVMAP_BLENDING_MIX";
         break;
-      case jv:
+      case Xv:
         e = "ENVMAP_BLENDING_ADD";
         break;
     }
@@ -12043,33 +12043,33 @@ function LA(n, e) {
   }
   const he = {
     [po]: n.FUNC_ADD,
-    [Rv]: n.FUNC_SUBTRACT,
-    [Pv]: n.FUNC_REVERSE_SUBTRACT
+    [Pv]: n.FUNC_SUBTRACT,
+    [Cv]: n.FUNC_REVERSE_SUBTRACT
   };
-  he[Cv] = n.MIN, he[Lv] = n.MAX;
+  he[Lv] = n.MIN, he[Iv] = n.MAX;
   const _e = {
-    [Iv]: n.ZERO,
-    [Nv]: n.ONE,
-    [kv]: n.SRC_COLOR,
+    [Nv]: n.ZERO,
+    [kv]: n.ONE,
+    [Dv]: n.SRC_COLOR,
     [qd]: n.SRC_ALPHA,
-    [zv]: n.SRC_ALPHA_SATURATE,
-    [Uv]: n.DST_COLOR,
-    [Fv]: n.DST_ALPHA,
-    [Dv]: n.ONE_MINUS_SRC_COLOR,
+    [Hv]: n.SRC_ALPHA_SATURATE,
+    [Bv]: n.DST_COLOR,
+    [Ov]: n.DST_ALPHA,
+    [Fv]: n.ONE_MINUS_SRC_COLOR,
     [Kd]: n.ONE_MINUS_SRC_ALPHA,
-    [Bv]: n.ONE_MINUS_DST_COLOR,
-    [Ov]: n.ONE_MINUS_DST_ALPHA,
-    [Hv]: n.CONSTANT_COLOR,
-    [$v]: n.ONE_MINUS_CONSTANT_COLOR,
-    [Gv]: n.CONSTANT_ALPHA,
-    [Vv]: n.ONE_MINUS_CONSTANT_ALPHA
+    [zv]: n.ONE_MINUS_DST_COLOR,
+    [Uv]: n.ONE_MINUS_DST_ALPHA,
+    [$v]: n.CONSTANT_COLOR,
+    [Gv]: n.ONE_MINUS_CONSTANT_COLOR,
+    [Vv]: n.CONSTANT_ALPHA,
+    [Wv]: n.ONE_MINUS_CONSTANT_ALPHA
   };
   function j(de, Te, Pe, Ue, et, Je, mt, Bt, Kt, Dt) {
     if (de === $s) {
       y === !0 && (oe(n.BLEND), y = !1);
       return;
     }
-    if (y === !1 && (q(n.BLEND), y = !0), de !== Tv) {
+    if (y === !1 && (q(n.BLEND), y = !0), de !== Rv) {
       if (de !== m || Dt !== P) {
         if ((p !== po || v !== po) && (n.blendEquation(n.FUNC_ADD), p = po, v = po), Dt)
           switch (de) {
@@ -12124,7 +12124,7 @@ function LA(n, e) {
     w !== de && (de ? n.frontFace(n.CW) : n.frontFace(n.CCW), w = de);
   }
   function fe(de) {
-    de !== Ev ? (q(n.CULL_FACE), de !== E && (de === Lm ? n.cullFace(n.BACK) : de === Av ? n.cullFace(n.FRONT) : n.cullFace(n.FRONT_AND_BACK))) : oe(n.CULL_FACE), E = de;
+    de !== Av ? (q(n.CULL_FACE), de !== E && (de === Lm ? n.cullFace(n.BACK) : de === Tv ? n.cullFace(n.FRONT) : n.cullFace(n.FRONT_AND_BACK))) : oe(n.CULL_FACE), E = de;
   }
   function me(de) {
     de !== A && (J && n.lineWidth(de), A = de);
@@ -12278,21 +12278,21 @@ function Lg(n, e, t, i) {
   const r = IA(i);
   switch (t) {
     // https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glTexImage2D.xhtml
-    case Fb:
-      return n * e;
-    case Ub:
+    case Ob:
       return n * e;
     case Bb:
+      return n * e;
+    case zb:
       return n * e * 2;
     case sh:
       return n * e / r.components * r.byteLength;
     case Rp:
       return n * e / r.components * r.byteLength;
-    case zb:
+    case Hb:
       return n * e * 2 / r.components * r.byteLength;
     case Pp:
       return n * e * 2 / r.components * r.byteLength;
-    case Ob:
+    case Ub:
       return n * e * 3 / r.components * r.byteLength;
     case pi:
       return n * e * 4 / r.components * r.byteLength;
@@ -12353,7 +12353,7 @@ function Lg(n, e, t, i) {
     case Rf:
       return Math.ceil(n / 4) * Math.ceil(e / 4) * 16;
     // https://registry.khronos.org/webgl/extensions/EXT_texture_compression_rgtc/
-    case Hb:
+    case $b:
     case Pf:
       return Math.ceil(n / 4) * Math.ceil(e / 4) * 8;
     case Cf:
@@ -12367,10 +12367,10 @@ function Lg(n, e, t, i) {
 function IA(n) {
   switch (n) {
     case Pr:
-    case Nb:
+    case kb:
       return { byteLength: 1, components: 1 };
     case Kl:
-    case kb:
+    case Db:
     case ui:
       return { byteLength: 2, components: 1 };
     case Ap:
@@ -12380,7 +12380,7 @@ function IA(n) {
     case Ep:
     case ci:
       return { byteLength: 4, components: 1 };
-    case Db:
+    case Fb:
       return { byteLength: 4, components: 3 };
   }
   throw new Error(`Unknown texture type ${n}.`);
@@ -12558,7 +12558,7 @@ function NA(n, e, t, i, r, s, o) {
     [oM]: n.NEVER,
     [dM]: n.ALWAYS,
     [aM]: n.LESS,
-    [Gb]: n.LEQUAL,
+    [Vb]: n.LEQUAL,
     [lM]: n.EQUAL,
     [hM]: n.GEQUAL,
     [cM]: n.GREATER,
@@ -12948,24 +12948,24 @@ function kA(n, e) {
     if (i === Pr) return n.UNSIGNED_BYTE;
     if (i === Ap) return n.UNSIGNED_SHORT_4_4_4_4;
     if (i === Tp) return n.UNSIGNED_SHORT_5_5_5_1;
-    if (i === Db) return n.UNSIGNED_INT_5_9_9_9_REV;
-    if (i === Nb) return n.BYTE;
-    if (i === kb) return n.SHORT;
+    if (i === Fb) return n.UNSIGNED_INT_5_9_9_9_REV;
+    if (i === kb) return n.BYTE;
+    if (i === Db) return n.SHORT;
     if (i === Kl) return n.UNSIGNED_SHORT;
     if (i === Ep) return n.INT;
     if (i === Ao) return n.UNSIGNED_INT;
     if (i === ci) return n.FLOAT;
     if (i === ui) return n.HALF_FLOAT;
-    if (i === Fb) return n.ALPHA;
-    if (i === Ob) return n.RGB;
+    if (i === Ob) return n.ALPHA;
+    if (i === Ub) return n.RGB;
     if (i === pi) return n.RGBA;
-    if (i === Ub) return n.LUMINANCE;
-    if (i === Bb) return n.LUMINANCE_ALPHA;
+    if (i === Bb) return n.LUMINANCE;
+    if (i === zb) return n.LUMINANCE_ALPHA;
     if (i === Ma) return n.DEPTH_COMPONENT;
     if (i === Da) return n.DEPTH_STENCIL;
     if (i === sh) return n.RED;
     if (i === Rp) return n.RED_INTEGER;
-    if (i === zb) return n.RG;
+    if (i === Hb) return n.RG;
     if (i === Pp) return n.RG_INTEGER;
     if (i === Cp) return n.RGBA_INTEGER;
     if (i === mu || i === gu || i === yu || i === bu)
@@ -13023,7 +13023,7 @@ function kA(n, e) {
         if (i === Rf) return s.COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT_EXT;
       } else
         return null;
-    if (i === Hb || i === Pf || i === Cf || i === Lf)
+    if (i === $b || i === Pf || i === Cf || i === Lf)
       if (s = e.get("EXT_texture_compression_rgtc"), s !== null) {
         if (i === _u) return s.COMPRESSED_RED_RGTC1_EXT;
         if (i === Pf) return s.COMPRESSED_SIGNED_RED_RGTC1_EXT;
@@ -13256,7 +13256,7 @@ class zA extends Do {
             {
               format: pi,
               type: Pr,
-              depthTexture: new Qb(d.textureWidth, d.textureHeight, Ee, void 0, void 0, void 0, void 0, void 0, void 0, ce),
+              depthTexture: new e_(d.textureWidth, d.textureHeight, Ee, void 0, void 0, void 0, void 0, void 0, void 0, ce),
               stencilBuffer: m.stencil,
               colorSpace: e.outputColorSpace,
               samples: m.antialias ? 4 : 0,
@@ -13372,7 +13372,7 @@ class zA extends Do {
       }
       le && le(Z, ce), ce.detectedPlanes && i.dispatchEvent({ type: "planesdetected", data: ce }), g = null;
     }
-    const ue = new Jb();
+    const ue = new Qb();
     ue.setAnimationLoop(D), this.setAnimationLoop = function(Z) {
       le = Z;
     }, this.dispose = function() {
@@ -13385,7 +13385,7 @@ function $A(n, e) {
     m.matrixAutoUpdate === !0 && m.updateMatrix(), p.value.copy(m.matrix);
   }
   function i(m, p) {
-    p.color.getRGB(m.fogColor.value, qb(n)), p.isFog ? (m.fogNear.value = p.near, m.fogFar.value = p.far) : p.isFogExp2 && (m.fogDensity.value = p.density);
+    p.color.getRGB(m.fogColor.value, Kb(n)), p.isFog ? (m.fogNear.value = p.near, m.fogFar.value = p.far) : p.isFogExp2 && (m.fogDensity.value = p.density);
   }
   function r(m, p, b, x, v) {
     p.isMeshBasicMaterial || p.isMeshLambertMaterial ? s(m, p) : p.isMeshToonMaterial ? (s(m, p), h(m, p)) : p.isMeshPhongMaterial ? (s(m, p), u(m, p)) : p.isMeshStandardMaterial ? (s(m, p), d(m, p), p.isMeshPhysicalMaterial && f(m, p, v)) : p.isMeshMatcapMaterial ? (s(m, p), g(m, p)) : p.isMeshDepthMaterial ? s(m, p) : p.isMeshDistanceMaterial ? (s(m, p), y(m, p)) : p.isMeshNormalMaterial ? s(m, p) : p.isLineBasicMaterial ? (o(m, p), p.isLineDashedMaterial && a(m, p)) : p.isPointsMaterial ? l(m, p, b, x) : p.isSpriteMaterial ? c(m, p) : p.isShadowMaterial ? (m.color.value.copy(p.color), m.opacity.value = p.opacity) : p.isShaderMaterial && (p.uniformsNeedUpdate = !1);
@@ -13535,7 +13535,7 @@ function GA(n, e, t, i) {
     dispose: p
   };
 }
-class r_ {
+class s_ {
   constructor(e = {}) {
     const {
       canvas: t = PM(),
@@ -13805,7 +13805,7 @@ class r_ {
     function On() {
       Qt.start();
     }
-    const Qt = new Jb();
+    const Qt = new Qb();
     Qt.setAnimationLoop(an), typeof self < "u" && Qt.setContext(self), this.setAnimationLoop = function(_) {
       tn = _, Pe.setAnimationLoop(_), _ === null ? Qt.stop() : Qt.start();
     }, Pe.addEventListener("sessionstart", At), Pe.addEventListener("sessionend", On), this.render = function(_, I) {
@@ -14312,7 +14312,7 @@ class Up {
   }
 }
 const Ig = /* @__PURE__ */ new B(), Ng = /* @__PURE__ */ new on(), kg = /* @__PURE__ */ new on(), WA = /* @__PURE__ */ new B(), Dg = /* @__PURE__ */ new _t(), Nc = /* @__PURE__ */ new B(), qh = /* @__PURE__ */ new jr(), Fg = /* @__PURE__ */ new _t(), Kh = /* @__PURE__ */ new ja();
-class s_ extends rt {
+class o_ extends rt {
   constructor(e, t) {
     super(e, t), this.isSkinnedMesh = !0, this.type = "SkinnedMesh", this.bindMode = Dm, this.bindMatrix = new _t(), this.bindMatrixInverse = new _t(), this.boundingBox = null, this.boundingSphere = null;
   }
@@ -14656,7 +14656,7 @@ class ch extends br {
     return this;
   }
 }
-class o_ extends br {
+class a_ extends br {
   constructor(e, t) {
     super(e, t), this.isLineLoop = !0, this.type = "LineLoop";
   }
@@ -14673,7 +14673,7 @@ class Hp extends lr {
   }
 }
 const Vg = /* @__PURE__ */ new _t(), Of = /* @__PURE__ */ new ja(), Oc = /* @__PURE__ */ new jr(), Uc = /* @__PURE__ */ new B();
-class a_ extends xn {
+class l_ extends xn {
   constructor(e = new $n(), t = new Hp()) {
     super(), this.isPoints = !0, this.type = "Points", this.geometry = e, this.material = t, this.updateMorphTargets();
   }
@@ -15152,7 +15152,7 @@ function jg(n, e, t) {
   }
   return r;
 }
-function l_(n, e, t, i) {
+function c_(n, e, t, i) {
   let r = 1, s = n[0];
   for (; s !== void 0 && s[i] === void 0; )
     s = n[r++];
@@ -15493,9 +15493,9 @@ Ya.prototype.ValueBufferType = Array;
 Ya.prototype.DefaultInterpolation = Fa;
 Ya.prototype.InterpolantFactoryMethodLinear = void 0;
 Ya.prototype.InterpolantFactoryMethodSmooth = void 0;
-class c_ extends Yr {
+class u_ extends Yr {
 }
-c_.prototype.ValueTypeName = "color";
+u_.prototype.ValueTypeName = "color";
 class za extends Yr {
 }
 za.prototype.ValueTypeName = "number";
@@ -15532,7 +15532,7 @@ qa.prototype.InterpolantFactoryMethodSmooth = void 0;
 class Ro extends Yr {
 }
 Ro.prototype.ValueTypeName = "vector";
-class u_ {
+class h_ {
   constructor(e = "", t = -1, i = [], r = tM) {
     this.name = e, this.tracks = i, this.duration = t, this.blendMode = r, this.uuid = Rr(), this.duration < 0 && this.resetDuration();
   }
@@ -15608,7 +15608,7 @@ class u_ {
     const i = function(h, d, f, g, y) {
       if (f.length !== 0) {
         const m = [], p = [];
-        l_(f, m, p, g), m.length !== 0 && y.push(new h(d, m, p));
+        c_(f, m, p, g), m.length !== 0 && y.push(new h(d, m, p));
       }
     }, r = [], s = e.name || "default", o = e.fps || 30, a = e.blendMode;
     let l = e.length || -1;
@@ -15706,7 +15706,7 @@ function rT(n) {
     case "vector4":
       return Ro;
     case "color":
-      return c_;
+      return u_;
     case "quaternion":
       return To;
     case "bool":
@@ -15723,7 +15723,7 @@ function sT(n) {
   const e = rT(n.type);
   if (n.times === void 0) {
     const t = [], i = [];
-    l_(n.keys, t, i, "value"), n.times = t, n.values = i;
+    c_(n.keys, t, i, "value"), n.times = t, n.values = i;
   }
   return e.parse !== void 0 ? e.parse(n) : new e(n.name, n.times, n.values, n.interpolation);
 }
@@ -15943,7 +15943,7 @@ class cT extends Uo {
     return a.addEventListener("load", l, !1), a.addEventListener("error", c, !1), e.slice(0, 5) !== "data:" && this.crossOrigin !== void 0 && (a.crossOrigin = this.crossOrigin), s.manager.itemStart(e), a.src = e, a;
   }
 }
-class h_ extends Uo {
+class d_ extends Uo {
   constructor(e) {
     super(e);
   }
@@ -15990,7 +15990,7 @@ class uh extends xn {
     return t.object.color = this.color.getHex(), t.object.intensity = this.intensity, this.groundColor !== void 0 && (t.object.groundColor = this.groundColor.getHex()), this.distance !== void 0 && (t.object.distance = this.distance), this.angle !== void 0 && (t.object.angle = this.angle), this.decay !== void 0 && (t.object.decay = this.decay), this.penumbra !== void 0 && (t.object.penumbra = this.penumbra), this.shadow !== void 0 && (t.object.shadow = this.shadow.toJSON()), this.target !== void 0 && (t.object.target = this.target.uuid), t;
   }
 }
-class d_ extends uh {
+class f_ extends uh {
   constructor(e, t, i) {
     super(e, i), this.isHemisphereLight = !0, this.type = "HemisphereLight", this.position.copy(xn.DEFAULT_UP), this.updateMatrix(), this.groundColor = new Mt(t);
   }
@@ -16588,7 +16588,7 @@ class Jg {
     return new this.constructor().copy(this);
   }
 }
-class f_ extends ch {
+class p_ extends ch {
   constructor(e = 10, t = 10, i = 4473924, r = 8947848) {
     i = new Mt(i), r = new Mt(r);
     const s = t / 2, o = e / t, a = e / 2, l = [], c = [];
@@ -16619,7 +16619,7 @@ class AT extends ch {
     this.geometry.dispose(), this.material.dispose();
   }
 }
-class p_ extends Do {
+class m_ extends Do {
   constructor(e, t = null) {
     super(), this.object = e, this.domElement = t, this.enabled = !0, this.state = -1, this.keys = {}, this.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: null }, this.touches = { ONE: null, TWO: null };
   }
@@ -16636,7 +16636,7 @@ typeof __THREE_DEVTOOLS__ < "u" && __THREE_DEVTOOLS__.dispatchEvent(new CustomEv
   revision: "170"
 } }));
 typeof window < "u" && (window.__THREE__ ? console.warn("WARNING: Multiple instances of Three.js being imported.") : window.__THREE__ = "170");
-const Qg = { type: "change" }, Xp = { type: "start" }, m_ = { type: "end" }, Gc = new ja(), e0 = new Mr(), TT = Math.cos(70 * Mn.DEG2RAD), Kn = new B(), Li = 2 * Math.PI, _n = {
+const Qg = { type: "change" }, Xp = { type: "start" }, g_ = { type: "end" }, Gc = new ja(), e0 = new Mr(), TT = Math.cos(70 * Mn.DEG2RAD), Kn = new B(), Li = 2 * Math.PI, _n = {
   NONE: -1,
   ROTATE: 0,
   DOLLY: 1,
@@ -16646,7 +16646,7 @@ const Qg = { type: "change" }, Xp = { type: "start" }, m_ = { type: "end" }, Gc 
   TOUCH_DOLLY_PAN: 5,
   TOUCH_DOLLY_ROTATE: 6
 }, nd = 1e-6;
-class RT extends p_ {
+class RT extends m_ {
   constructor(e, t = null) {
     super(e, t), this.state = _n.NONE, this.enabled = !0, this.target = new B(), this.cursor = new B(), this.minDistance = 0, this.maxDistance = 1 / 0, this.minZoom = 0, this.maxZoom = 1 / 0, this.minTargetRadius = 0, this.maxTargetRadius = 1 / 0, this.minPolarAngle = 0, this.maxPolarAngle = Math.PI, this.minAzimuthAngle = -1 / 0, this.maxAzimuthAngle = 1 / 0, this.enableDamping = !1, this.dampingFactor = 0.05, this.enableZoom = !0, this.zoomSpeed = 1, this.enableRotate = !0, this.rotateSpeed = 1, this.enablePan = !0, this.panSpeed = 1, this.screenSpacePanning = !0, this.keyPanSpeed = 7, this.zoomToCursor = !1, this.autoRotate = !1, this.autoRotateSpeed = 2, this.keys = { LEFT: "ArrowLeft", UP: "ArrowUp", RIGHT: "ArrowRight", BOTTOM: "ArrowDown" }, this.mouseButtons = { LEFT: xa.ROTATE, MIDDLE: xa.DOLLY, RIGHT: xa.PAN }, this.touches = { ONE: ua.ROTATE, TWO: ua.DOLLY_PAN }, this.target0 = this.target.clone(), this.position0 = this.object.position.clone(), this.zoom0 = this.object.zoom, this._domElementKeyEvents = null, this._lastPosition = new B(), this._lastQuaternion = new Et(), this._lastTargetPosition = new B(), this._quat = new Et().setFromUnitVectors(e.up, new B(0, 1, 0)), this._quatInverse = this._quat.clone().invert(), this._spherical = new Jg(), this._sphericalDelta = new Jg(), this._scale = 1, this._panOffset = new B(), this._rotateStart = new yt(), this._rotateEnd = new yt(), this._rotateDelta = new yt(), this._panStart = new yt(), this._panEnd = new yt(), this._panDelta = new yt(), this._dollyStart = new yt(), this._dollyEnd = new yt(), this._dollyDelta = new yt(), this._dollyDirection = new B(), this._mouse = new yt(), this._performCursorZoom = !1, this._pointers = [], this._pointerPositions = {}, this._controlActive = !1, this._onPointerMove = CT.bind(this), this._onPointerDown = PT.bind(this), this._onPointerUp = LT.bind(this), this._onContextMenu = UT.bind(this), this._onMouseWheel = kT.bind(this), this._onKeyDown = DT.bind(this), this._onTouchStart = FT.bind(this), this._onTouchMove = OT.bind(this), this._onMouseDown = IT.bind(this), this._onMouseMove = NT.bind(this), this._interceptControlDown = BT.bind(this), this._interceptControlUp = zT.bind(this), this.domElement !== null && this.connect(), this.update();
   }
@@ -16914,7 +16914,7 @@ function CT(n) {
 function LT(n) {
   switch (this._removePointer(n), this._pointers.length) {
     case 0:
-      this.domElement.releasePointerCapture(n.pointerId), this.domElement.removeEventListener("pointermove", this._onPointerMove), this.domElement.removeEventListener("pointerup", this._onPointerUp), this.dispatchEvent(m_), this.state = _n.NONE;
+      this.domElement.releasePointerCapture(n.pointerId), this.domElement.removeEventListener("pointermove", this._onPointerMove), this.domElement.removeEventListener("pointerup", this._onPointerUp), this.dispatchEvent(g_), this.state = _n.NONE;
       break;
     case 1:
       const e = this._pointers[0], t = this._pointerPositions[e];
@@ -16982,7 +16982,7 @@ function NT(n) {
   }
 }
 function kT(n) {
-  this.enabled === !1 || this.enableZoom === !1 || this.state !== _n.NONE || (n.preventDefault(), this.dispatchEvent(Xp), this._handleMouseWheel(this._customWheelEvent(n)), this.dispatchEvent(m_));
+  this.enabled === !1 || this.enableZoom === !1 || this.state !== _n.NONE || (n.preventDefault(), this.dispatchEvent(Xp), this._handleMouseWheel(this._customWheelEvent(n)), this.dispatchEvent(g_));
 }
 function DT(n) {
   this.enabled === !1 || this.enablePan === !1 || this._handleKeyDown(n);
@@ -17092,7 +17092,7 @@ const ai = {
   }
 }, ps = -0.01;
 function t0(n) {
-  const e = new f_(24, n.gridDivisions ?? 96, n.grid[0], n.grid[1]);
+  const e = new p_(24, n.gridDivisions ?? 96, n.grid[0], n.grid[1]);
   return e.name = "__poseGrid__", e.material.opacity = n.gridOpacity, e.material.transparent = !0, e.material.depthWrite = !1, e.position.y = ps + 2e-3, e;
 }
 function HT(n) {
@@ -17103,17 +17103,19 @@ function HT(n) {
     h: n.clientHeight || innerHeight
   }), i = new fi(45, t().w / t().h, 0.05, 100);
   i.position.set(1.55, 1.35, 2.55);
-  const r = new r_({
+  const r = new s_({
     antialias: !0,
     // 截图（toDataURL）需要保留绘制缓冲
     preserveDrawingBuffer: !0
-  }), s = t();
+  });
+  r.toneMapping = Nb, r.toneMappingExposure = 1;
+  const s = t();
   r.setSize(s.w, s.h), r.setPixelRatio(Math.min(devicePixelRatio, 2)), n.appendChild(r.domElement), r.domElement.style.cssText = "display:block;width:100%;height:100%";
   const o = new RT(i, r.domElement);
   o.target.set(0, 0.92, 0), o.enableDamping = !0;
   const a = new Oi();
   a.name = "characterRoot", e.add(a);
-  const l = new d_(
+  const l = new f_(
     ai.studio.hemi[0],
     ai.studio.hemi[1],
     ai.studio.hemi[2]
@@ -17187,7 +17189,7 @@ function HT(n) {
 function n0(n, e) {
   if (e === nM)
     return console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles."), n;
-  if (e === If || e === $b) {
+  if (e === If || e === Gb) {
     let t = n.getIndex();
     if (t === null) {
       const o = [], a = n.getAttribute("position");
@@ -17294,7 +17296,7 @@ class Yp extends Uo {
     if (typeof e == "string")
       s = JSON.parse(e);
     else if (e instanceof ArrayBuffer)
-      if (l.decode(new Uint8Array(e, 0, 4)) === g_) {
+      if (l.decode(new Uint8Array(e, 0, 4)) === y_) {
         try {
           o[Xt.KHR_BINARY_GLTF] = new aR(e);
         } catch (h) {
@@ -17770,7 +17772,7 @@ let oR = class {
     }));
   }
 };
-const g_ = "glTF", cl = 12, i0 = { JSON: 1313821514, BIN: 5130562 };
+const y_ = "glTF", cl = 12, i0 = { JSON: 1313821514, BIN: 5130562 };
 class aR {
   constructor(e) {
     this.name = Xt.KHR_BINARY_GLTF, this.content = null, this.body = null;
@@ -17779,7 +17781,7 @@ class aR {
       magic: i.decode(new Uint8Array(e.slice(0, 4))),
       version: t.getUint32(4, !0),
       length: t.getUint32(8, !0)
-    }, this.header.magic !== g_)
+    }, this.header.magic !== y_)
       throw new Error("THREE.GLTFLoader: Unsupported glTF-Binary header.");
     if (this.header.version < 2)
       throw new Error("THREE.GLTFLoader: Legacy binary file detected.");
@@ -17847,7 +17849,7 @@ class uR {
     this.name = Xt.KHR_MESH_QUANTIZATION;
   }
 }
-class y_ extends sc {
+class b_ extends sc {
   constructor(e, t, i, r) {
     super(e, t, i, r);
   }
@@ -17867,7 +17869,7 @@ class y_ extends sc {
   }
 }
 const hR = new Et();
-class dR extends y_ {
+class dR extends b_ {
   interpolate_(e, t, i, r) {
     const s = super.interpolate_(e, t, i, r);
     return hR.fromArray(s).normalize().toArray(s), s;
@@ -18480,15 +18482,15 @@ class xR {
         let p;
         const b = c[f];
         if (m.mode === ir.TRIANGLES || m.mode === ir.TRIANGLE_STRIP || m.mode === ir.TRIANGLE_FAN || m.mode === void 0)
-          p = s.isSkinnedMesh === !0 ? new s_(y, b) : new rt(y, b), p.isSkinnedMesh === !0 && p.normalizeSkinWeights(), m.mode === ir.TRIANGLE_STRIP ? p.geometry = n0(p.geometry, $b) : m.mode === ir.TRIANGLE_FAN && (p.geometry = n0(p.geometry, If));
+          p = s.isSkinnedMesh === !0 ? new o_(y, b) : new rt(y, b), p.isSkinnedMesh === !0 && p.normalizeSkinWeights(), m.mode === ir.TRIANGLE_STRIP ? p.geometry = n0(p.geometry, Gb) : m.mode === ir.TRIANGLE_FAN && (p.geometry = n0(p.geometry, If));
         else if (m.mode === ir.LINES)
           p = new ch(y, b);
         else if (m.mode === ir.LINE_STRIP)
           p = new br(y, b);
         else if (m.mode === ir.LINE_LOOP)
-          p = new o_(y, b);
-        else if (m.mode === ir.POINTS)
           p = new a_(y, b);
+        else if (m.mode === ir.POINTS)
+          p = new l_(y, b);
         else
           throw new Error("THREE.GLTFLoader: Primitive mode unsupported: " + m.mode);
         Object.keys(p.geometry.morphAttributes).length > 0 && gR(p, s), p.name = t.createUniqueName(s.name || "mesh_" + e), as(p, s), m.extensions && so(r, p, m), t.assignFinalMaterial(p), h.push(p);
@@ -18572,7 +18574,7 @@ class xR {
           for (let w = 0; w < P.length; w++)
             p.push(P[w]);
       }
-      return new u_(s, void 0, p);
+      return new h_(s, void 0, p);
     });
   }
   createNodeMesh(e) {
@@ -18718,7 +18720,7 @@ class xR {
   }
   _createCubicSplineTrackInterpolant(e) {
     e.createInterpolant = function(i) {
-      const r = this instanceof To ? dR : y_;
+      const r = this instanceof To ? dR : b_;
       return new r(this.times, this.values, this.getValueSize() / 3, i);
     }, e.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline = !0;
   }
@@ -18837,7 +18839,7 @@ const Ii = (n, e, t, i) => {
 function qp(n = "neutral") {
   return { ...a0.neutral, ...a0[n] ?? {} };
 }
-function b_(n, e) {
+function __(n, e) {
   return n.includes("Hips") || n.includes("Spine2") ? 0.07 * e.torsoT : n.includes("Spine") ? 0.06 * e.torsoT : n.includes("Neck") ? 0.04 * e.headR : n.includes("Shoulder") ? 0.05 * e.armT : n.includes("ForeArm") ? 0.04 * e.armT : n.includes("Arm") ? 0.045 * e.armT : n.includes("UpLeg") ? 0.065 * e.legT : n.includes("Leg") ? 0.05 * e.legT : n.includes("Foot") ? 0.045 * e.legT : 0.035;
 }
 function MR(n = "neutral") {
@@ -18882,7 +18884,7 @@ function wR(n, e = n?.userData?.shape ?? "neutral") {
     if (c && r(s, new js(c(t), 16, 12), null), l) {
       const u = l.position.clone(), h = u.length();
       if (h > 1e-4) {
-        const d = b_(o, t), f = new Jn(d, d, h, 14);
+        const d = __(o, t), f = new Jn(d, d, h, 14);
         r(s, f, u.clone().multiplyScalar(0.5)).quaternion.setFromUnitVectors(
           new B(0, 1, 0),
           u.clone().normalize()
@@ -18912,9 +18914,9 @@ const Aa = 0.02, ER = [
 ], AR = 0.018, TR = (n) => {
   for (const [e, t] of ER) if (e.test(n)) return t;
   return null;
-}, __ = 4e-3, l0 = (n) => /^(Hips|Spine)/.test(n) ? "torso" : /^(Neck|Head)/.test(n) ? "head" : /^Left/.test(n) ? n.includes("Leg") || n.includes("Foot") || n.includes("Toe") ? "leftLeg" : n.includes("Hand") || n.includes("Finger") || n.includes("Thumb") || n.includes("Index") || n.includes("Middle") || n.includes("Ring") || n.includes("Pinky") ? "leftHand" : "leftArm" : /^Right/.test(n) ? n.includes("Leg") || n.includes("Foot") || n.includes("Toe") ? "rightLeg" : n.includes("Hand") || n.includes("Finger") || n.includes("Thumb") || n.includes("Index") || n.includes("Middle") || n.includes("Ring") || n.includes("Pinky") ? "rightHand" : "rightArm" : "other";
+}, x_ = 4e-3, l0 = (n) => /^(Hips|Spine)/.test(n) ? "torso" : /^(Neck|Head)/.test(n) ? "head" : /^Left/.test(n) ? n.includes("Leg") || n.includes("Foot") || n.includes("Toe") ? "leftLeg" : n.includes("Hand") || n.includes("Finger") || n.includes("Thumb") || n.includes("Index") || n.includes("Middle") || n.includes("Ring") || n.includes("Pinky") ? "leftHand" : "leftArm" : /^Right/.test(n) ? n.includes("Leg") || n.includes("Foot") || n.includes("Toe") ? "rightLeg" : n.includes("Hand") || n.includes("Finger") || n.includes("Thumb") || n.includes("Index") || n.includes("Middle") || n.includes("Ring") || n.includes("Pinky") ? "rightHand" : "rightArm" : "other";
 function RR(n) {
-  const e = qp(n.shape ?? "neutral"), t = n.key, i = t.split("#")[0], r = n.skinPad ?? __, s = n.radii?.[i], o = (s > 0 ? s : b_(i, e)) + r;
+  const e = qp(n.shape ?? "neutral"), t = n.key, i = t.split("#")[0], r = n.skinPad ?? x_, s = n.radii?.[i], o = (s > 0 ? s : __(i, e)) + r;
   if (n.child) return { key: t, chain: l0(i), a: n.pos, b: n.child, r: o };
   const a = TR(i);
   if (!n.dir) return null;
@@ -19081,13 +19083,13 @@ const h0 = (n, e) => {
   const t = [n[0] - e[0], n[1] - e[1], n[2] - e[2]], i = Math.hypot(t[0], t[1], t[2]) || 1;
   return [t[0] / i, t[1] / i, t[2] / i];
 };
-function x_(n, e = "prop") {
+function v_(n, e = "prop") {
   return !n || !n.a || !n.b ? null : { key: e, chain: "prop", a: n.a, b: n.b, r: n.r };
 }
-function wl(n = [], e = [], { excludeKeys: t = [], threshold: i = Aa, skinPad: r = __ } = {}) {
+function wl(n = [], e = [], { excludeKeys: t = [], threshold: i = Aa, skinPad: r = x_ } = {}) {
   const s = new Set(t ?? []), o = [];
   for (const a of n) {
-    const l = x_(a, a?.key ?? "prop");
+    const l = v_(a, a?.key ?? "prop");
     if (l)
       for (const c of e ?? []) {
         if (s.has(c.key)) continue;
@@ -19104,14 +19106,14 @@ function BR(n, e) {
   const i = Float32Array.from(n).sort(), r = Math.min(t - 1, Math.max(0, Math.round(e * (t - 1))));
   return i[r];
 }
-const v_ = (n) => n.name === "__outline__" || String(n.name).startsWith("__outline__");
+const M_ = (n) => n.name === "__outline__" || String(n.name).startsWith("__outline__");
 function zR(n, e) {
   const t = new B(), i = (r, s, o, a) => {
     let l = e.get(r);
     l || (l = [], e.set(r, l)), l.push(s, o, a);
   };
   return n.traverse((r) => {
-    if (!r.isMesh || v_(r)) return;
+    if (!r.isMesh || M_(r)) return;
     const s = r.geometry, o = s?.attributes?.position;
     if (!o) return;
     if ((r.skeleton ?? r.skin) && s.attributes.skinWeight && s.attributes.skinIndex) {
@@ -19174,7 +19176,7 @@ function HR(n, e, { sourceKey: t = () => !0, targetKey: i = () => !0, stride: r 
   if (!a.length) return o;
   const l = new Map(a.map((f) => [f.key, 0])), c = new B(), u = new B(), h = new B();
   n.traverse((f) => {
-    if (!f.isMesh || v_(f)) return;
+    if (!f.isMesh || M_(f)) return;
     const g = f.geometry, y = g?.attributes?.position;
     if (!y?.count) return;
     const m = (f.skeleton ?? f.skin) && g.attributes.skinWeight && g.attributes.skinIndex ? f.skeleton ?? f.skin : null, p = m ? g.attributes.skinWeight : null, b = m ? g.attributes.skinIndex : null, x = m?.bones, v = f.bindMatrix, R = f.bindMatrixInverse, T = f.matrixWorld;
@@ -19245,14 +19247,14 @@ function Hu(n, e = $f) {
   const t = String(n ?? "");
   return t.startsWith("/") ? `${e}${t.slice(1)}` : t;
 }
-const M_ = "poseDemo.customBodies", $u = /^body[A-Za-z0-9_-]{1,40}$/, f0 = "body", Ha = 24, WR = "/models/", jR = '照片重新生成：npm run body:rig -- "<照片.png>" --key <key> --force，再跑 npm run body:import -- "public/models/<key>.glb" --key <key>';
+const S_ = "poseDemo.customBodies", $u = /^body[A-Za-z0-9_-]{1,40}$/, f0 = "body", Ha = 24, WR = "/models/", jR = '照片重新生成：npm run body:rig -- "<照片.png>" --key <key> --force，再跑 npm run body:import -- "public/models/<key>.glb" --key <key>';
 function p0(n) {
   const e = String(n ?? "").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "");
   if (!e) return null;
   const i = ($u.test(e) ? e : `${f0}-${e}`).slice(0, f0.length + 40);
   return $u.test(i) ? i : null;
 }
-function S_(n) {
+function w_(n) {
   const e = String(n ?? "");
   return e ? $u.test(e) ? { key: e, error: null } : { key: null, error: `键名「${e}」不符合规则（必须形如 ${$u.source}）` } : { key: null, error: "缺少素体键名" };
 }
@@ -19270,7 +19272,7 @@ function XR(n) {
 }
 function oc(n, e = []) {
   if (!n || typeof n != "object") return { ok: !1, cfg: null, error: "条目不是对象" };
-  const { key: t, error: i } = S_(n.key);
+  const { key: t, error: i } = w_(n.key);
   if (i) return { ok: !1, cfg: null, error: i };
   if (e.includes(t))
     return { ok: !1, cfg: null, error: `「${t}」是内置素体，网页导入不得覆盖内置条目` };
@@ -19348,18 +19350,18 @@ function fh(n = null, e = []) {
     return { bodies: [], errors: ["当前环境没有可用的 localStorage（隐私模式 / Node）"], stored: !1 };
   let i = null;
   try {
-    i = t.getItem(M_);
+    i = t.getItem(S_);
   } catch (o) {
     return { bodies: [], errors: [`登记簿读取失败：${o?.message ?? o}`], stored: !1 };
   }
   const { bodies: r, errors: s } = YR(i, e);
   return { bodies: r, errors: s, stored: !0 };
 }
-function w_(n, e = null) {
+function E_(n, e = null) {
   const t = dh(e);
   if (!t) return { ok: !1, error: "当前环境没有可用的 localStorage", count: 0 };
   try {
-    return t.setItem(M_, qR(n)), { ok: !0, error: null, count: Array.isArray(n) ? n.length : 0 };
+    return t.setItem(S_, qR(n)), { ok: !0, error: null, count: Array.isArray(n) ? n.length : 0 };
   } catch (i) {
     return { ok: !1, error: `登记簿写入失败（配额？）：${i?.message ?? i}`, count: 0 };
   }
@@ -19378,7 +19380,7 @@ function Vf(n, { storage: e = null, reserved: t = [] } = {}) {
       stored: !1
     };
   a.push(r);
-  const l = w_(a, e);
+  const l = E_(a, e);
   return {
     ok: l.ok,
     key: r.key,
@@ -19388,14 +19390,14 @@ function Vf(n, { storage: e = null, reserved: t = [] } = {}) {
     stored: l.ok
   };
 }
-function E_(n, { storage: e = null, reserved: t = [] } = {}) {
-  const { key: i, error: r } = S_(n);
+function A_(n, { storage: e = null, reserved: t = [] } = {}) {
+  const { key: i, error: r } = w_(n);
   if (r) return { ok: !1, removed: !1, bodies: [], error: r };
   if (t.includes(i))
     return { ok: !1, removed: !1, bodies: [], error: `「${i}」是内置素体，不在网页导入的登记簿里` };
   const s = fh(e, t), o = s.bodies.filter((c) => c.key !== i);
   if (!(o.length !== s.bodies.length)) return { ok: !0, removed: !1, bodies: s.bodies, error: `登记簿里没有「${i}」` };
-  const l = w_(o, e);
+  const l = E_(o, e);
   return {
     ok: l.ok,
     removed: l.ok,
@@ -19562,16 +19564,16 @@ const Ys = {
     view: { camera: [1.45, 1.18, 2.67], target: [0, 0.84, 0] }
   }
 }, xr = Object.keys(Ys), $a = [...xr], Ga = /* @__PURE__ */ new Map();
-let em = { ...Ys }, A_ = [...xr];
+let em = { ...Ys }, T_ = [...xr];
 function tm() {
   const n = KR(Ys, [...Ga.values()]);
-  return em = n.registry, A_ = n.keys, n;
+  return em = n.registry, T_ = n.keys, n;
 }
 function JR(n) {
   return Ys[n] ?? em[n] ?? null;
 }
 function od() {
-  return ZR(em, A_, $a);
+  return ZR(em, T_, $a);
 }
 function ad() {
   return [...Ga.keys()];
@@ -19604,7 +19606,7 @@ function g0(n, { persist: e = !0, storage: t = null } = {}) {
   if (!r)
     return { ok: !1, removed: !1, cfg: null, error: `注册表里没有「${i}」` };
   if (Ga.delete(i), tm(), e) {
-    const s = E_(i, { storage: t, reserved: $a });
+    const s = A_(i, { storage: t, reserved: $a });
     if (!s.ok) return { ok: !1, removed: !1, cfg: r, error: s.error };
   }
   return { ok: !0, removed: !0, cfg: r, error: null };
@@ -19665,7 +19667,7 @@ function iP(n) {
   return n.traverse((i) => i.isBone && t++), t > 0 ? n : null;
 }
 function rP(n) {
-  const e = n.isSkinnedMesh ? new s_(n.geometry, y0()) : new rt(n.geometry, y0());
+  const e = n.isSkinnedMesh ? new o_(n.geometry, y0()) : new rt(n.geometry, y0());
   return e.name = "__outline__", e.frustumCulled = !1, e.renderOrder = -1, n.isSkinnedMesh && e.bind(n.skeleton, n.bindMatrix), n.parent.add(e), e;
 }
 function sP(n) {
@@ -19815,12 +19817,12 @@ function x0(n) {
   const { morph: e } = ms(n);
   return Po.filter((t) => e[t.id] !== void 0).map((t) => `${t.id}=${e[t.id].toFixed(3)}`).join(",");
 }
-function T_(n) {
+function R_(n) {
   const e = n <= 0 ? 0 : n >= 1 ? 1 : n;
   return e * e * (3 - 2 * e);
 }
 function Zn(n, e, t) {
-  return t === e ? n >= t ? 1 : 0 : T_((n - e) / (t - e));
+  return t === e ? n >= t ? 1 : 0 : R_((n - e) / (t - e));
 }
 function uP(n, e, t, i) {
   return Zn(n, e - i, e - t) * (1 - Zn(n, e + t, e + i));
@@ -19828,7 +19830,7 @@ function uP(n, e, t, i) {
 function ul(n, e) {
   return Zn(n, -e, e);
 }
-function R_(n, e) {
+function P_(n, e) {
   const t = Math.max(0, n) / 2, i = Math.max(0, e) / 2;
   return t <= 0 || i <= 0 ? 0 : Math.PI * (3 * (t + i) - Math.sqrt(Math.max(0, (3 * t + i) * (t + 3 * i))));
 }
@@ -19967,7 +19969,7 @@ function fP(n, e) {
   }
   return r.length < 24 ? null : (r.sort((s, o) => s - o), r[Math.floor(r.length * 0.95)]);
 }
-function P_(n, e, t = null) {
+function C_(n, e, t = null) {
   const i = dP(e), r = Number.isFinite(t) ? t : n.chestFrontZ, s = [], o = (u) => {
     const h = s.slice(), d = (g) => {
       let y = g;
@@ -20029,7 +20031,7 @@ function P_(n, e, t = null) {
       if (i.legLen === 1) return d;
       const f = ul(d[0], ft.SIDE_W), g = h.map((y) => {
         const m = d[1] - y;
-        return m >= 0 ? 0 : m * (i.legLen - 1) * T_(-m / ft.LEG_TRANS);
+        return m >= 0 ? 0 : m * (i.legLen - 1) * R_(-m / ft.LEG_TRANS);
       });
       return [d[0], d[1] + g[0] * (1 - f) + g[1] * f, d[2]];
     };
@@ -20088,7 +20090,7 @@ function P_(n, e, t = null) {
   };
 }
 function pP(n, e, t, i = null) {
-  const r = P_(e, t, fP(n, e)), s = e.unitScale, o = new Float32Array(n.length), a = [0, 0, 0];
+  const r = C_(e, t, fP(n, e)), s = e.unitScale, o = new Float32Array(n.length), a = [0, 0, 0];
   for (let l = 0; l + 2 < n.length; l += 3) {
     a[0] = n[l] / s, a[1] = n[l + 1] / s, a[2] = n[l + 2] / s;
     const c = r(a, i);
@@ -20097,7 +20099,7 @@ function pP(n, e, t, i = null) {
   return o;
 }
 function mP(n, e) {
-  const t = P_(n, e), i = {};
+  const t = C_(n, e), i = {};
   for (const [r, s] of Object.entries(n.joints)) i[r] = t(s);
   return i;
 }
@@ -20118,7 +20120,7 @@ function Wc(n, e, t, i, r, s, o = 0.018) {
   let m = s === "min" ? 1 / 0 : 0;
   for (let p = 0; p < u; p++) {
     if (y[p] < 6) continue;
-    const b = R_(d[p] - h[p], g[p] - f[p]);
+    const b = P_(d[p] - h[p], g[p] - f[p]);
     (s === "min" ? b < m : b > m) && (m = b);
   }
   return Number.isFinite(m) ? m : 0;
@@ -20138,7 +20140,7 @@ function jc(n, e, t, i, r, s, o, a = 0.02) {
   let p = 0;
   for (let b = 0; b < l; b++) {
     if (f[b] < 6) continue;
-    const x = R_(u[b] - c[b], d[b] - h[b]);
+    const x = P_(u[b] - c[b], d[b] - h[b]);
     x > p && (p = x);
   }
   return p;
@@ -20325,7 +20327,7 @@ function rm(n) {
   const e = String(n ?? "");
   return e ? SP.test(e) ? { key: e, error: null } : { key: null, error: `素体键名「${e}」不合法` } : { key: null, error: "缺少素体键名" };
 }
-function C_(n) {
+function L_(n) {
   const e = [];
   if (n == null || n === "") return { shapes: {}, errors: e };
   let t = n;
@@ -20366,7 +20368,7 @@ function EP(n = null) {
   } catch (s) {
     return { shapes: {}, errors: [`身材表读取失败：${s?.message ?? s}`], stored: !1 };
   }
-  const { shapes: i, errors: r } = C_(t);
+  const { shapes: i, errors: r } = L_(t);
   return { shapes: i, errors: r, stored: !0 };
 }
 function AP(n) {
@@ -20401,7 +20403,7 @@ function RP(n, e, t = null) {
       removed: !1,
       morph: s
     };
-  const { shapes: l, errors: c } = C_(AP(a)), u = { ...l };
+  const { shapes: l, errors: c } = L_(AP(a)), u = { ...l };
   let h = !1;
   if (ph(s))
     delete u[i], h = !0;
@@ -20435,7 +20437,7 @@ const ao = new Ka(), wi = new B(), Ts = new B(), Fn = new Et(), E0 = {
   Y: new B(0, 1, 0),
   Z: new B(0, 0, 1)
 }, hd = { type: "change" }, A0 = { type: "mouseDown", mode: null }, T0 = { type: "mouseUp", mode: null }, R0 = { type: "objectChange" };
-class L_ extends p_ {
+class I_ extends m_ {
   constructor(e, t = null) {
     super(void 0, t);
     const i = new kP(this);
@@ -20910,13 +20912,13 @@ class FP extends rt {
     kr.length() === 0 ? this.quaternion.copy(this.cameraQuaternion) : (L0.lookAt(wi.set(0, 0, 0), kr, vn), this.quaternion.setFromRotationMatrix(L0)), super.updateMatrixWorld(e);
   }
 }
-const I_ = typeof L_.prototype.getHelper == "function";
+const N_ = typeof I_.prototype.getHelper == "function";
 function Wf({ camera: n, domElement: e, scene: t }) {
-  const i = new L_(n, e), r = I_ ? i.getHelper() : i;
+  const i = new I_(n, e), r = N_ ? i.getHelper() : i;
   return r.visible = !1, t.add(r), { controls: i, helper: r };
 }
 function jf(n, { onStart: e, onEnd: t } = {}) {
-  if (I_) {
+  if (N_) {
     const r = () => e?.(), s = () => t?.();
     return n.addEventListener("mouseDown", r), n.addEventListener("mouseUp", s), () => {
       n.removeEventListener("mouseDown", r), n.removeEventListener("mouseUp", s);
@@ -20985,14 +20987,14 @@ function ju(n) {
   const e = Math.hypot(n[0], n[1], n[2], n[3]) || 1;
   return [n[0] / e, n[1] / e, n[2] / e, n[3] / e];
 }
-function N_(n, e) {
+function k_(n, e) {
   const t = ju(n), i = ju(e), r = Math.min(1, Math.abs(t[0] * i[0] + t[1] * i[1] + t[2] * i[2] + t[3] * i[3]));
   return 2 * Math.acos(r);
 }
 function Kf(n) {
   return sm(n.map((e) => e.key).join("|"));
 }
-function k_(n) {
+function D_(n) {
   return sm(
     n.map((e) => `${e.key}:${ar(e.q[0])},${ar(e.q[1])},${ar(e.q[2])},${ar(e.q[3])}`).join("|")
   );
@@ -21002,7 +21004,7 @@ function HP(n, e, t = !1) {
   for (let r = 0; r < e.length; r++) {
     const s = e[r], o = n[r];
     if (!o || o.key !== s.key) continue;
-    const a = {}, l = N_(s.q, o.q);
+    const a = {}, l = k_(s.q, o.q);
     (t || l > UP) && (a.q = s.q.map(ar));
     const c = s.p[0] - o.p[0], u = s.p[1] - o.p[1], h = s.p[2] - o.p[2];
     (t || Math.hypot(c, u, h) > OP) && (a.p = s.p.map(ar)), Object.keys(a).length && (i[s.key] = a);
@@ -21025,7 +21027,7 @@ function GP(n, e) {
   let i = 0, r = 0, s = 0;
   for (const o of n) {
     const a = t.get(o.key);
-    a && (s++, i = Math.max(i, N_(o.q, a.q)), r = Math.max(
+    a && (s++, i = Math.max(i, k_(o.q, a.q)), r = Math.max(
       r,
       Math.hypot(o.p[0] - a.p[0], o.p[1] - a.p[1], o.p[2] - a.p[2])
     ));
@@ -21077,7 +21079,7 @@ function ac(n) {
     !(i in t) && r !== void 0 && (t[i] = r);
   return t;
 }
-const D_ = 400 * 1024 * 1024, om = 15e5, Jf = 1e5, WP = 2e5, jP = {
+const F_ = 400 * 1024 * 1024, om = 15e5, Jf = 1e5, WP = 2e5, jP = {
   char: 1,
   int8: 1,
   uchar: 1,
@@ -21095,7 +21097,7 @@ const D_ = 400 * 1024 * 1024, om = 15e5, Jf = 1e5, WP = 2e5, jP = {
   double: 8,
   float64: 8
 };
-function F_(n) {
+function O_(n) {
   const e = Math.floor(n.length / 3), t = [1 / 0, 1 / 0, 1 / 0], i = [-1 / 0, -1 / 0, -1 / 0];
   for (let o = 0; o < e; o++)
     for (let a = 0; a < 3; a++) {
@@ -21159,7 +21161,7 @@ function YP(n, e = {}) {
       reason: te >= o ? "ok" : `内点率 ${(te * 100).toFixed(2)}% < ${(o * 100).toFixed(2)}%`
     });
   }
-  return h ? { ...h, residualRatio: h.residual / (F_(n).diagonal || 1) } : { ok: !1, y: 0, normal: [0, 1, 0], inliers: 0, inlierRatio: 0, residual: 0, residualRatio: 1, iters: i, sampled: c, reason: "没有近水平平面候选" };
+  return h ? { ...h, residualRatio: h.residual / (O_(n).diagonal || 1) } : { ok: !1, y: 0, normal: [0, 1, 0], inliers: 0, inlierRatio: 0, residual: 0, residualRatio: 1, iters: i, sampled: c, reason: "没有近水平平面候选" };
 }
 const Co = {
   "opencv->project": { sign: [1, -1, -1], label: "OpenCV（Y下 / Z前）→ 项目（Y-up）" },
@@ -21221,7 +21223,7 @@ function lm(n, e = {}) {
   const o = Ui(e.offset) ? e.offset : [0, 0, 0];
   return [s[0] + o[0], s[1] + o[1], s[2] + o[2]];
 }
-function O_(n, e, t = 3) {
+function U_(n, e, t = 3) {
   if (!Ui(n) || !Ui(e)) throw new Error("lookTarget 需要 position 与 viewDir");
   const i = Math.hypot(e[0], e[1], e[2]) || 1;
   return [
@@ -21230,7 +21232,7 @@ function O_(n, e, t = 3) {
     n[2] + e[2] / i * t
   ];
 }
-function U_(n, e, t = null, i = {}) {
+function B_(n, e, t = null, i = {}) {
   const r = Number(n);
   if (!Number.isFinite(r) || r <= 1 || r >= 180)
     throw new Error(`fovToIntrinsics 需要 1<fovDeg<180 的度数，收到 ${n}`);
@@ -21313,7 +21315,7 @@ function mh(n) {
   const r = i.ground;
   r ? (r.inlierRatio >= Di.groundMinInlierRatio || e.push(`地面内点率 ${(r.inlierRatio * 100).toFixed(2)}% 过低`), Number.isFinite(r.residualRatio) && r.residualRatio > Di.residualReject ? e.push(`地面残差 ${(r.residualRatio * 100).toFixed(2)}% > ${(Di.residualReject * 100).toFixed(0)}%（重建与地面不自洽）`) : Number.isFinite(r.residualRatio) && r.residualRatio > Di.residualWarn && t.push(`地面残差 ${(r.residualRatio * 100).toFixed(2)}% 偏高（建议重采或加大基线）`)) : e.push("缺地面拟合");
   const s = i.source || {};
-  Number.isFinite(s.bytes) && s.bytes > D_ && e.push(`PLY ${(s.bytes / 1048576).toFixed(1)}MB 超上限`), Number.isFinite(s.splats) && s.splats > om && e.push(`高斯数 ${s.splats} 超上限`), Number.isFinite(s.sanitizeRatio) && s.sanitizeRatio > Di.sanitizeRejectRatio && e.push(`净化丢弃 ${(s.sanitizeRatio * 100).toFixed(1)}% > ${(Di.sanitizeRejectRatio * 100).toFixed(0)}%`), s.file || t.push("source.file 缺失：场地资产只存引用，没有引用就加载不到");
+  Number.isFinite(s.bytes) && s.bytes > F_ && e.push(`PLY ${(s.bytes / 1048576).toFixed(1)}MB 超上限`), Number.isFinite(s.splats) && s.splats > om && e.push(`高斯数 ${s.splats} 超上限`), Number.isFinite(s.sanitizeRatio) && s.sanitizeRatio > Di.sanitizeRejectRatio && e.push(`净化丢弃 ${(s.sanitizeRatio * 100).toFixed(1)}% > ${(Di.sanitizeRejectRatio * 100).toFixed(0)}%`), s.file || t.push("source.file 缺失：场地资产只存引用，没有引用就加载不到");
   const o = i.capture;
   if (o && Array.isArray(o.fovs))
     for (const a of o.fovs) {
@@ -21358,7 +21360,7 @@ function sC({ bind: n = [], pose: e = [], rig: t = {}, meta: i = {}, root: r = n
       boneCount: e.length,
       shortNames: e.map((a) => a.key),
       rigFingerprint: Kf(n),
-      bindFingerprint: k_(n)
+      bindFingerprint: D_(n)
     },
     bones: HP(n, e, o),
     root: r ? {
@@ -21575,9 +21577,9 @@ function pC({ meta: n = {}, view: e = null, subjects: t = [] } = {}) {
 function z0(n, e = !0) {
   return e ? JSON.stringify(n, null, 2) : JSON.stringify(n);
 }
-const Bl = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "rig"), B_ = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "prop"), z_ = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "image"), H_ = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "location");
+const Bl = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "rig"), z_ = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "prop"), H_ = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "image"), $_ = (n) => (n?.subjects ?? []).filter((e) => e?.kind === "location");
 function ep(n) {
-  const e = n?.meta ?? {}, t = Bl(n), i = B_(n), r = z_(n), s = H_(n);
+  const e = n?.meta ?? {}, t = Bl(n), i = z_(n), r = H_(n), s = $_(n);
   return {
     id: e.id ?? null,
     label: e.label ?? "(无名称)",
@@ -21620,7 +21622,7 @@ function gC(n, e) {
     e[o] !== void 0 && t.push(`${n}: 不许内嵌点云（字段 ${o}）：场地资产只存标定 + 引用`);
   return t;
 }
-function $_(n) {
+function G_(n) {
   const e = [], t = [];
   if (!n || typeof n != "object")
     return { ok: !1, errors: ["不是对象"], warnings: [], changed: !1 };
@@ -21687,7 +21689,7 @@ function tp(n) {
   } catch (i) {
     return { ok: !1, file: null, errors: [`不是合法 JSON：${i.message}`], warnings: [], changed: !1 };
   }
-  return { ...$_(e), file: e };
+  return { ...G_(e), file: e };
 }
 function yC(n, e) {
   const t = (Array.isArray(n) ? n : []).slice().sort((s, o) => (Number(s?.root?.position?.[0]) || 0) - (Number(o?.root?.position?.[0]) || 0)), i = (Array.isArray(e) ? e : []).map((s, o) => ({ index: s?.index ?? o, x: Number(s?.x) || 0, active: !!s?.active })).sort((s, o) => s.x - o.x || Number(o.active) - Number(s.active)), r = [];
@@ -21740,7 +21742,7 @@ function vC(n) {
   let e = ((Number(n) || 0) + 180) % 360;
   return e < 0 && (e += 360), e - 180;
 }
-function G_(n) {
+function V_(n) {
   if (!n) return null;
   if (n.norm) return n;
   if (Array.isArray(n))
@@ -21758,10 +21760,10 @@ function G_(n) {
     wedges: t.length ? t : null
   };
 }
-function V_(n, e = hm) {
+function W_(n, e = hm) {
   if (!n) return null;
   const t = String(n).split("#")[0];
-  return G_(e[t] ?? null);
+  return V_(e[t] ?? null);
 }
 const hm = {
   /* ── 脊柱 / 颈 / 头：crawl（四肢跪撑）实测 Spine swing 104°、Neck 62°，是预设的地板 ── */
@@ -21821,8 +21823,8 @@ function MC(n, e) {
     axis: l < 1e-9 ? null : [s[0] / l, 0, s[2] / l]
   };
 }
-function W_({ bindQ: n, q: e, lim: t, toleranceDeg: i = 0.05 } = {}) {
-  const r = G_(t), s = MC(n, e);
+function j_({ bindQ: n, q: e, lim: t, toleranceDeg: i = 0.05 } = {}) {
+  const r = V_(t), s = MC(n, e);
   if (!r) return { q: vo(e), clamped: !1, twist: s.twist, swing: s.swing, over: { twist: 0, swing: 0, wedge: 0 } };
   const o = vr(s.twist), a = Math.min(vr(r.twist[1]), Math.max(vr(r.twist[0]), o)), l = Math.abs(a - o) / _o, c = xC(a), u = vr(s.swing), h = vr(r.swing);
   let d, f = 0, g = Math.min(h, u);
@@ -21856,11 +21858,11 @@ function SC(n, e, { table: t = hm, keys: i = null } = {}) {
   const r = new Map((n ?? []).map((c) => [c.key, c])), s = i ? new Set(i) : null, o = [];
   let a = 0;
   return { records: (e ?? []).map((c) => {
-    const u = V_(c.key, t);
+    const u = W_(c.key, t);
     if (!u || s && !s.has(c.key)) return c;
     const h = r.get(c.key);
     if (!h) return c;
-    const d = W_({ bindQ: h.q, q: c.q, lim: u }), f = Math.max(d.over.twist, d.over.swing, d.over.wedge);
+    const d = j_({ bindQ: h.q, q: c.q, lim: u }), f = Math.max(d.over.twist, d.over.swing, d.over.wedge);
     return d.clamped && (o.push({ key: c.key, twist: d.twist, swing: d.swing, over: +f.toFixed(2) }), a = Math.max(a, f)), { ...c, q: d.q };
   }), hits: o, maxOverDeg: +a.toFixed(2) };
 }
@@ -21871,9 +21873,9 @@ function wC(n, { max: e = 4 } = {}) {
 }
 function np(n, e, { table: t = hm } = {}) {
   if (!n || !n.quaternion || !e) return !1;
-  const i = String(n.name).replace(/^mixamorig\d*[:._\-]*/i, "").split("#")[0], r = V_(i, t);
+  const i = String(n.name).replace(/^mixamorig\d*[:._\-]*/i, "").split("#")[0], r = W_(i, t);
   if (!r) return !1;
-  const s = W_({ bindQ: e, q: n.quaternion.toArray(), lim: r });
+  const s = j_({ bindQ: e, q: n.quaternion.toArray(), lim: r });
   return s.clamped ? (n.quaternion.fromArray(s.q), !0) : !1;
 }
 const EC = 8, AC = 0.4, TC = 5e-3, RC = {
@@ -21886,7 +21888,7 @@ const EC = 8, AC = 0.4, TC = 5e-3, RC = {
   UpLeg: { eff: "Foot", root: "UpLeg" },
   ToeBase: { eff: "Foot", root: "UpLeg" }
 }, $0 = new Et(), pd = new Et(), G0 = new Et(), pl = new B(), ml = new B(), Kc = new B(), Zc = new B(), md = new B();
-function j_(n, e) {
+function X_(n, e) {
   n.parent.getWorldQuaternion(pd), G0.copy(pd).invert().multiply(e).multiply(pd), n.quaternion.premultiply(G0);
 }
 function Jc(n, e, t, i) {
@@ -21902,7 +21904,7 @@ function Jc(n, e, t, i) {
         if (u < 1e-4 || (Kc.copy(ml).cross(pl), Kc.lengthSq() < 1e-10)) continue;
         Kc.normalize();
         const h = Math.min(u, AC);
-        $0.setFromAxisAngle(Kc, h), j_(o, $0), np(o, o.userData?.bindQ), i.updateMatrixWorld(!0), e.getWorldPosition(Zc);
+        $0.setFromAxisAngle(Kc, h), X_(o, $0), np(o, o.userData?.bindQ), i.updateMatrixWorld(!0), e.getWorldPosition(Zc);
       }
 }
 const ki = ["Thumb", "Index", "Middle", "Ring", "Pinky"], Su = ["Left", "Right"], Ql = {
@@ -21957,7 +21959,7 @@ const ip = {
   up: { label: "掌心朝上", euler: [180, 0, 0] },
   outward: { label: "掌心朝外（离身）", euler: [0, 0, 90] },
   inward: { label: "掌心朝内（朝身）", euler: [0, 0, -90] }
-}, W0 = [-180, 180], j0 = [-180, 180], X_ = {
+}, W0 = [-180, 180], j0 = [-180, 180], Y_ = {
   openHand: { label: "手掌张开", group: "手掌", curl: 0, spread: 0.8, palm: "down" },
   spreadFingers: { label: "十指分开", group: "手掌", curl: 0, spread: 1, palm: "down" },
   relaxedHand: {
@@ -22036,14 +22038,14 @@ const ip = {
   const t = n?.[e];
   return t == null ? null : Xu(t);
 };
-function Y_(n = "both") {
+function q_(n = "both") {
   return n === "both" ? [...Su] : Su.includes(n) ? [n] : [...Su];
 }
 function PC(n, e = "Index") {
   return [...(Ql[e] ?? Ql.Index).map((i) => `${n}Hand${e}${i.bone}`), `${n}Hand${e}4`];
 }
 function yh({ side: n = "both", curl: e, spread: t, palm: i = null, palmTilt: r = null, palmRoll: s = null } = {}) {
-  const o = Y_(n), a = {};
+  const o = q_(n), a = {};
   for (const l of o) {
     for (const g of ki) {
       const y = dm(g), m = y.curl.sign[l], p = y.spread.sign[l], b = X0(e, g), x = X0(t, g);
@@ -22060,8 +22062,8 @@ function yh({ side: n = "both", curl: e, spread: t, palm: i = null, palmTilt: r 
   }
   return { side: o, bones: a };
 }
-function q_(n, e, t = {}) {
-  const i = X_[e];
+function K_(n, e, t = {}) {
+  const i = Y_[e];
   return i ? yh({
     side: n,
     curl: t.curl ?? i.curl,
@@ -22072,7 +22074,7 @@ function q_(n, e, t = {}) {
   }) : null;
 }
 function gd() {
-  return Object.entries(X_).map(([n, e]) => ({
+  return Object.entries(Y_).map(([n, e]) => ({
     key: n,
     label: e.label,
     group: e.group,
@@ -22517,7 +22519,7 @@ function en(n, e) {
     i.isBone && i.name.replace("mixamorig", "") === e && (t = i);
   }), t;
 }
-function K_(n, e) {
+function Z_(n, e) {
   const t = [];
   let i = n;
   for (; i && i !== e; ) {
@@ -22682,10 +22684,10 @@ function xd(n) {
   return n.position.length() * (e || 1);
 }
 const VC = new B(0, 1, 0), Z0 = new Et();
-function Z_(n, e) {
+function J_(n, e) {
   return !isFinite(e) || Math.abs(e) < 1e-4 ? 0 : (Z0.setFromAxisAngle(VC, e), Za(n, Z0), n.updateMatrixWorld(!0), e);
 }
-function J_(n, e, t) {
+function Q_(n, e, t) {
   const i = new B(e.x, 0, e.z);
   if (i.lengthSq() < 1e-8) return 0;
   i.normalize();
@@ -22760,7 +22762,7 @@ function WC(n, e, t = {}) {
         const x = fm.copy(b[0]).sub(Rt);
         if (x.lengthSq() > 1e-10) {
           x.normalize();
-          const v = bh(y, x), R = K_(n, l), T = R.length;
+          const v = bh(y, x), R = Z_(n, l), T = R.length;
           if (T > 0 && v.angleTo(pm) > 1e-4) {
             const M = new Et().identity().slerp(v, 1 / T);
             for (const L of R) Za(L, M);
@@ -22795,7 +22797,7 @@ function WC(n, e, t = {}) {
   }
   let h = 0;
   for (const y of Object.keys(o)) o[y] && h++;
-  const d = typeof i.yaw == "number" ? Z_(n, Mn.degToRad(i.yaw)) : 0, f = J_(n, rp(n)), g = i.ground === !1 ? 0 : Mo(n);
+  const d = typeof i.yaw == "number" ? J_(n, Mn.degToRad(i.yaw)) : 0, f = Q_(n, rp(n)), g = i.ground === !1 ? 0 : Mo(n);
   return {
     ok: !0,
     joints: h,
@@ -22854,7 +22856,7 @@ function YC(n, e, t) {
   const u = en(n, "Neck");
   if (c.Neck && u) {
     n.getWorldPosition(Rt), u.getWorldPosition(mi);
-    const m = Pa.copy(mi).sub(Rt).normalize(), p = fm.copy(c.Neck).sub(Rt).normalize(), b = bh(m, p), x = K_(n, u), v = x.length;
+    const m = Pa.copy(mi).sub(Rt).normalize(), p = fm.copy(c.Neck).sub(Rt).normalize(), b = bh(m, p), x = Z_(n, u), v = x.length;
     if (v > 0 && b.angleTo(pm) > 1e-4) {
       const R = new Et().identity().slerp(b, 1 / v);
       for (const T of x) Za(T, R);
@@ -22871,7 +22873,7 @@ function YC(n, e, t) {
     const p = en(n, m.root), b = en(n, m.mid), x = en(n, m.tip);
     !p || !b || (c[m.midT] && Vs(p, b, c[m.midT], n), c[m.tipT] && x && Vs(b, x, c[m.tipT], n));
   }
-  const d = typeof t.yaw == "number" ? Z_(n, Mn.degToRad(t.yaw)) : 0, f = J_(n, rp(n), c), g = t.ground === !1 ? 0 : Mo(n);
+  const d = typeof t.yaw == "number" ? J_(n, Mn.degToRad(t.yaw)) : 0, f = Q_(n, rp(n), c), g = t.ground === !1 ? 0 : Mo(n);
   let y = 0;
   for (const m of Object.keys(c)) c[m] && y++;
   return {
@@ -22884,7 +22886,7 @@ function YC(n, e, t) {
     yaw: +(d * 180 / Math.PI).toFixed(1)
   };
 }
-function Q_(n) {
+function ex(n) {
   n.updateMatrixWorld(!0);
   const e = (i) => {
     const r = en(n, i);
@@ -22948,7 +22950,7 @@ function qC(n, e = "Right") {
   return r;
 }
 function sp(n, e = {}) {
-  const t = e.include3D !== !1, i = e.hands !== !1, r = Q_(n), s = 1, o = r.map((c) => c ? [c.x, c.y, s] : [0, 0, 0]).flat(), a = r.map((c) => c ? [c.x, c.y, c.z, s] : [0, 0, 0, 0]).flat(), l = { pose_keypoints_2d: o };
+  const t = e.include3D !== !1, i = e.hands !== !1, r = ex(n), s = 1, o = r.map((c) => c ? [c.x, c.y, s] : [0, 0, 0]).flat(), a = r.map((c) => c ? [c.x, c.y, c.z, s] : [0, 0, 0, 0]).flat(), l = { pose_keypoints_2d: o };
   if (t && (l.pose_keypoints_3d = a), i) {
     const c = ["Right", "Left"], u = c.map((h) => qC(n, h));
     u.some(Boolean) && (l.hand_keypoints_2d = u.flatMap((h) => h ? h.map((d) => d ? [d.x, d.y, s] : [0, 0, 0]).flat() : new Array(63).fill(0)), t && (l.hand_keypoints_3d = u.flatMap((h) => h ? h.map((d) => d ? [d.x, d.y, d.z, s] : [0, 0, 0, 0]).flat() : new Array(84).fill(0))), l.hand_order = c);
@@ -22969,12 +22971,12 @@ const KC = [
   "eye",
   "twist"
 ];
-function ex(n) {
+function tx(n) {
   const e = String(n).toLowerCase();
   return !KC.some((t) => e.includes(t));
 }
 const J0 = 2, Q0 = "__FKHelperSphere__", eu = 26, ZC = 34, vd = 2216058, JC = 16765503, ey = 0.09, ty = 0.035, ny = 0.175, iy = 0.042, ry = 0.55, QC = 0.3, e2 = 0.018, t2 = 0.012, n2 = 0.05, i2 = 400, Md = 5, r2 = 0.012, s2 = 5e-3, o2 = 0.25, a2 = 4, sy = 12, l2 = new B(0, 1, 0), oy = /^mixamorig\d*[:._-]*/i, c2 = 15, ay = new B(), u2 = new B();
-function tx(n) {
+function nx(n) {
   const [e, t, i, r] = n, s = Math.sqrt(e * e + t * t + i * i + r * r);
   return s < 1e-8 ? [0, 0, 0, 1] : [e / s, t / s, i / s, r / s];
 }
@@ -22985,24 +22987,24 @@ function Yu(n) {
   };
   return t(n), e;
 }
-function nx(n) {
+function ix(n) {
   const e = Yu(n);
   if (!e.length) return { bones: e, records: [] };
   n.updateMatrixWorld(!0);
   const t = Wu(e.map((i) => i.name));
   return {
     bones: e,
-    records: e.map((i, r) => ({ key: t[r], p: i.position.toArray(), q: tx(i.quaternion) }))
+    records: e.map((i, r) => ({ key: t[r], p: i.position.toArray(), q: nx(i.quaternion) }))
   };
 }
-const op = (n) => nx(n).records;
+const op = (n) => ix(n).records;
 function zl(n, e) {
   const t = new Map(e.map((a) => [a.key, a])), i = [], r = (a, l, c) => {
     const u = t.get(a);
     i.push({
       key: a,
       p: l ?? u?.p ?? [0, 0, 0],
-      q: c ? tx(c) : u?.q ?? [0, 0, 0, 1]
+      q: c ? nx(c) : u?.q ?? [0, 0, 0, 1]
     });
   };
   if (n && typeof n == "object" && (n.name || Array.isArray(n.children))) {
@@ -23036,7 +23038,7 @@ function h2(n, e) {
   }
   return { applied: s, missing: r };
 }
-function ix({ hips: n, bindPose: e = null, rig: t = null, meta: i = {}, root: r = null, derived: s = null, absolute: o = !1 } = {}) {
+function rx({ hips: n, bindPose: e = null, rig: t = null, meta: i = {}, root: r = null, derived: s = null, absolute: o = !1 } = {}) {
   const a = op(n), l = zl(e, a);
   return sC({
     bind: l,
@@ -23052,7 +23054,7 @@ function ix({ hips: n, bindPose: e = null, rig: t = null, meta: i = {}, root: r 
     absolute: o
   });
 }
-function rx({ hips: n, bindPose: e = null, subject: t = null, ground: i = !0, strict: r = !1, unitComp: s = null } = {}) {
+function sx({ hips: n, bindPose: e = null, subject: t = null, ground: i = !0, strict: r = !1, unitComp: s = null } = {}) {
   const o = [], a = [], l = (P, w) => ({
     ok: P,
     applied: 0,
@@ -23070,7 +23072,7 @@ function rx({ hips: n, bindPose: e = null, subject: t = null, ground: i = !0, st
   if (!t || t.kind !== "rig") return l(!1, { errors: [...o, "rig 主体缺失"] });
   const u = Zf({ bones: t.bones, rig: t.rig });
   if (o.push(...u.errors), a.push(...u.warnings), o.length) return l(!1);
-  const h = op(n), d = zl(e ?? t, h), f = t.rig?.rigFingerprint ? Kf(h) === t.rig.rigFingerprint : null, g = t.rig?.bindFingerprint ? k_(d) === t.rig.bindFingerprint : null;
+  const h = op(n), d = zl(e ?? t, h), f = t.rig?.rigFingerprint ? Kf(h) === t.rig.rigFingerprint : null, g = t.rig?.bindFingerprint ? D_(d) === t.rig.bindFingerprint : null;
   if (f === !1) {
     if (r)
       return l(!1, {
@@ -23103,7 +23105,7 @@ function rx({ hips: n, bindPose: e = null, subject: t = null, ground: i = !0, st
     offsetScale: b
   });
 }
-class sx {
+class ox {
   constructor({
     scene: e,
     camera: t,
@@ -23544,7 +23546,7 @@ class sx {
   }
   /** 骨骼是否允许手动姿势（黑名单过滤，规则与导入脚本共用 src/core/boneFilter.js） */
   isPoseable(e) {
-    return ex(e);
+    return tx(e);
   }
   // ════════════════════════════════════════════════════════════
   // 拾取辅助
@@ -23669,7 +23671,7 @@ class sx {
           np(s, s.userData?.bindQ) && (this.drag.limited = !0);
         this.hips.updateMatrixWorld(!0);
       } else
-        this._v1.set(0, 1, 0).applyQuaternion(this.camera.quaternion), this._v2.set(1, 0, 0).applyQuaternion(this.camera.quaternion), this._q1.setFromAxisAngle(this._v1, -i * 6e-3), this._q2.setFromAxisAngle(this._v2, -r * 6e-3), this._q3.copy(this._q1).multiply(this._q2), j_(t, this._q3), np(t, t.userData?.bindQ) && (this.drag.limited = !0);
+        this._v1.set(0, 1, 0).applyQuaternion(this.camera.quaternion), this._v2.set(1, 0, 0).applyQuaternion(this.camera.quaternion), this._q1.setFromAxisAngle(this._v1, -i * 6e-3), this._q2.setFromAxisAngle(this._v2, -r * 6e-3), this._q3.copy(this._q1).multiply(this._q2), X_(t, this._q3), np(t, t.userData?.bindQ) && (this.drag.limited = !0);
   }
   /** 拖拽结束 */
   endDrag() {
@@ -23870,7 +23872,7 @@ class sx {
    */
   resetHandPose({ side: e = "both", history: t = !0 } = {}) {
     const i = {};
-    for (const r of Y_(e)) {
+    for (const r of q_(e)) {
       i[`${r}Hand`] = [0, 0, 0];
       for (const s of ki)
         for (const o of Ql[s]) i[`${r}Hand${s}${o.bone}`] = [0, 0, 0];
@@ -23947,7 +23949,7 @@ class sx {
    * @returns {{ records: Array, bones: THREE.Bone[] }}
    */
   _flattenBones() {
-    return nx(this.hips);
+    return ix(this.hips);
   }
   /** 绑定姿态树（boneToJSON 的产物）→ 纯记录，顺序与 _flattenBones 对齐 */
   _flattenBind() {
@@ -23998,7 +24000,7 @@ class sx {
     withOpenPose: a = !0
   } = {}) {
     const l = this.fileContext ?? {}, c = a ? JSON.parse(sp(this.hips)) : null;
-    return ix({
+    return rx({
       hips: this.hips,
       bindPose: this.bindPose,
       rig: { characterKey: l.characterKey ?? null, shape: l.shape ?? null, unitComp: this.unitComp },
@@ -24027,7 +24029,7 @@ class sx {
    */
   applySubject(e, { view: t = null, applyView: i = !0, applyRoot: r = !0, ground: s = !0, undo: o = !0, strict: a = !1 } = {}) {
     o && this.history.pushUndo();
-    const l = rx({ hips: this.hips, bindPose: this.bindPose, subject: e, ground: !1, strict: a, unitComp: this.unitComp });
+    const l = sx({ hips: this.hips, bindPose: this.bindPose, subject: e, ground: !1, strict: a, unitComp: this.unitComp });
     if (!l.ok)
       return this.hips.updateMatrixWorld(!0), {
         ok: !1,
@@ -24203,9 +24205,9 @@ class sx {
     this.handleSpheres.length = 0, this.handleGeo?.dispose(), this.handleGeo = null, this.hoveredSphere = null, this.drag.active = !1, this.pending.active = !1, this.pending.sphere = null, this.bodyDrag.active = !1;
   }
 }
-const d2 = ["builtin", "glb"], f2 = "/models/props/index.json", lc = 0.26, Va = 0.6, ox = 0.025, ap = 6e-3;
+const d2 = ["builtin", "glb"], f2 = "/models/props/index.json", lc = 0.26, Va = 0.6, ax = 0.025, ap = 6e-3;
 function ly({ draw: n = 0 } = {}) {
-  const e = lc * Math.min(1, Math.max(0, Number(n) || 0)), t = Va, i = [{ type: "arc", R: t, r: ox, arc: 180, center: [t, 0, 0], rotation: [0, 0, 90] }];
+  const e = lc * Math.min(1, Math.max(0, Number(n) || 0)), t = Va, i = [{ type: "arc", R: t, r: ax, arc: 180, center: [t, 0, 0], rotation: [0, 0, 90] }];
   for (const r of [t, -t])
     i.push({
       type: "box",
@@ -24362,10 +24364,10 @@ function g2(n) {
   }
   return [[0, 0], [0, 0], [0, 0]];
 }
-function ax(n) {
+function lx(n) {
   const e = g2(n);
   if (!n?.rotation) return e;
-  const t = ux(n.rotation), i = [1 / 0, 1 / 0, 1 / 0], r = [-1 / 0, -1 / 0, -1 / 0];
+  const t = hx(n.rotation), i = [1 / 0, 1 / 0, 1 / 0], r = [-1 / 0, -1 / 0, -1 / 0];
   for (const s of [e[0][0], e[0][1]])
     for (const o of [e[1][0], e[1][1]])
       for (const a of [e[2][0], e[2][1]]) {
@@ -24379,14 +24381,14 @@ function y2(n) {
   let e = 1 / 0, t = !1;
   for (const i of n?.parts ?? []) {
     const r = i.center ?? [0, 0, 0];
-    e = Math.min(e, r[1] + ax(i)[1][0]), t = !0;
+    e = Math.min(e, r[1] + lx(i)[1][0]), t = !0;
   }
   return t ? e : 0;
 }
 function b2(n) {
   const e = [1 / 0, 1 / 0, 1 / 0], t = [-1 / 0, -1 / 0, -1 / 0];
   for (const i of n?.parts ?? []) {
-    const r = i.center ?? [0, 0, 0], s = ax(i);
+    const r = i.center ?? [0, 0, 0], s = lx(i);
     for (let o = 0; o < 3; o++)
       e[o] = Math.min(e[o], r[o] + s[o][0]), t[o] = Math.max(t[o], r[o] + s[o][1]);
   }
@@ -24588,7 +24590,7 @@ const A2 = [0, 0, 1];
 function uy(n = "Right") {
   return [0, n === "Left" ? -1 : 1, 0];
 }
-function lx(n) {
+function cx(n) {
   return S2(n) ? $r(ec(n, A2)) : null;
 }
 const T2 = {
@@ -24625,7 +24627,7 @@ function dy({ hand: n = null, knuckles: e = [], palmNormal: t = null, inset: i =
 function k2(n, { gripPoint: e = null, handQuaternion: t = null, scale: i = 1, length: r = null, radiusM: s = null, flip: o = !1, registry: a = null } = {}) {
   const l = gm(n, { scale: i, registry: a }), c = Number.isFinite(s) && s > 0 ? s : l.handleR;
   if (!ds(e)) return null;
-  const u = lx(t);
+  const u = cx(t);
   if (!u) return null;
   const h = o ? [-u[0], -u[1], -u[2]] : u, d = Number.isFinite(l.grab) ? l.grab : 0, f = [e[0] - h[0] * d, e[1] - h[1] * d, e[2] - h[2] * d], g = w2([0, 1, 0], h), y = Number.isFinite(r) && r > 0 ? r : 1, m = {
     a: f,
@@ -24634,7 +24636,7 @@ function k2(n, { gripPoint: e = null, handQuaternion: t = null, scale: i = 1, le
   };
   return { position: f, quaternion: g, axis: h, shaft: m, gripPoint: [...e], flip: !!o };
 }
-function D2({ draw: n = 0, tube: e = ox, stringR: t = ap } = {}) {
+function D2({ draw: n = 0, tube: e = ax, stringR: t = ap } = {}) {
   const i = lc * Math.min(1, Math.max(0, Number(n) || 0)), r = Va, s = (c) => [r + r * Math.cos(c * Math.PI / 180), r * Math.sin(c * Math.PI / 180), 0], o = [], a = 15;
   for (let c = 90; c < 270; c += a) o.push({ a: s(c), b: s(c + a), r: e, part: "limb" });
   const l = [r + i, 0, 0];
@@ -24644,7 +24646,7 @@ function D2({ draw: n = 0, tube: e = ox, stringR: t = ap } = {}) {
 function F2({ gripPoint: n = null, handQuaternion: e = null, drawFist: t = null, forward: i = null, up: r = [0, 1, 0], scale: s = 1, draw: o = null } = {}) {
   const a = Number.isFinite(s) && s > 0 ? s : 1;
   if (!ds(n)) return null;
-  const l = [n[0], n[1], n[2]], c = $r(r) ?? [0, 1, 0], h = lx(e) ?? c, d = h[0] * c[0] + h[1] * c[1] + h[2] * c[2] >= 0 ? 1 : -1, f = $r([h[0] * d, h[1] * d, h[2] * d]);
+  const l = [n[0], n[1], n[2]], c = $r(r) ?? [0, 1, 0], h = cx(e) ?? c, d = h[0] * c[0] + h[1] * c[1] + h[2] * c[2] >= 0 ? 1 : -1, f = $r([h[0] * d, h[1] * d, h[2] * d]);
   if (!f) return null;
   const g = ds(t) ? [t[0] - l[0], t[1] - l[1], t[2] - l[2]] : null, y = (M) => {
     const L = M[0] * f[0] + M[1] * f[1] + M[2] * f[2];
@@ -24683,14 +24685,14 @@ function wd(n) {
   const e = Math.hypot(n[0], n[1], n[2]);
   return e > 1e-6 ? n.map((t) => t / e) : null;
 }
-function cx({ bowHand: n = null, nockHand: e = null } = {}) {
+function ux({ bowHand: n = null, nockHand: e = null } = {}) {
   const t = ds(n) ? n : null, i = ds(e) ? e : null, r = t && i ? wd(t.map((o, a) => o - i[a])) : null;
   if (!r) return { forward: [0, 0, 1], right: [-1, 0, 0], up: [0, 1, 0] };
   const s = wd(py(r, [0, 1, 0])) ?? [-1, 0, 0];
   return { forward: r, right: s, up: wd(py(s, r)) ?? [0, 1, 0] };
 }
 function U2(n, e = "aim") {
-  const t = ym.includes(e) ? e : "aim", i = n ?? cx({}), r = (s) => s.map((o) => -o);
+  const t = ym.includes(e) ? e : "aim", i = n ?? ux({}), r = (s) => s.map((o) => -o);
   switch (t) {
     case "back":
       return r(i.forward);
@@ -24710,7 +24712,7 @@ function Ed(n, e) {
   const t = Math.hypot(n[0], n[1], n[2]) || 1, i = (Number(e) || 0) * Math.PI / 360, r = Math.sin(i);
   return [n[0] / t * r, n[1] / t * r, n[2] / t * r, Math.cos(i)];
 }
-function ux(n = [0, 0, 0]) {
+function hx(n = [0, 0, 0]) {
   const [e, t, i] = n;
   return cy(
     cy(Ed([1, 0, 0], e), Ed([0, 1, 0], t)),
@@ -24855,7 +24857,7 @@ function X2({ scene: n, registryUrl: e = Hu(f2), fetchImpl: t = null, onGripPose
       const _e = d(he);
       if (!_e) continue;
       const j = new rt(_e, xe), Y = he.center ?? [0, 0, 0];
-      j.position.set(Y[0], Y[1], Y[2]), he.rotation && j.quaternion.fromArray(ux(he.rotation)), j.castShadow = !0, j.receiveShadow = !0, Me.add(j);
+      j.position.set(Y[0], Y[1], Y[2]), he.rotation && j.quaternion.fromArray(hx(he.rotation)), j.castShadow = !0, j.receiveShadow = !0, Me.add(j);
     }
     return Me.userData.propKind = "builtin", Me.userData.material = xe, Me;
   }
@@ -25181,7 +25183,7 @@ function X2({ scene: n, registryUrl: e = Hu(f2), fetchImpl: t = null, onGripPose
     if (!q) return [];
     const oe = [];
     return q.traverse((Me) => {
-      Me.isBone && ex(Me.name) && oe.push(Hr(Me.name));
+      Me.isBone && tx(Me.name) && oe.push(Hr(Me.name));
     }), oe;
   }
   async function Z({ cacheBust: q = !1 } = {}) {
@@ -25293,7 +25295,7 @@ function cL({
     opacity: 0.95,
     depthTest: !1
     // 被物体 / 人挡住也要看得见
-  }), R = new o_(x, v);
+  }), R = new a_(x, v);
   R.name = Y2, R.renderOrder = 999, R.visible = !1, R.raycast = () => {
   };
   let T = null;
@@ -25611,7 +25613,7 @@ function xL({ scene: n, camera: e }) {
     return A.renderOrder = 1e3, A.visible = !1, A;
   }
   function c() {
-    const A = new f_(2, 4, 16763955, 5593702);
+    const A = new p_(2, 4, 16763955, 5593702);
     return A.material.transparent = !0, A.material.opacity = 0.5, A.material.depthTest = !1, A.visible = !1, A;
   }
   function u(A, C = {}) {
@@ -25851,7 +25853,7 @@ const vL = /* @__PURE__ */ new Set([
   [85, 0, 0],
   [85, 85, 0],
   [85, 255, 0]
-], hx = {
+], dx = {
   front: [0, 0, 1],
   back: [0, 0, -1],
   left: [-1, 0, 0],
@@ -25870,7 +25872,7 @@ function wL(n, e = []) {
   return ia.isEmpty() ? { center: new B(), radius: 1 } : { center: ia.getCenter(new B()), radius: ia.getSize(Ki).length() / 2 };
 }
 function EL({ camera: n, view: e = "front", center: t, radius: i }) {
-  const r = hx[e];
+  const r = dx[e];
   if (!r) {
     const l = n.clone();
     return l.aspect = 1, l.updateProjectionMatrix(), l;
@@ -25967,7 +25969,7 @@ uniform float uSpan;
     );
   }, t.customProgramCacheKey = () => `depth_${n.toFixed(3)}_${e.toFixed(3)}`, t;
 }
-function dx({
+function fx({
   renderer: n,
   scene: e,
   camera: t,
@@ -25990,7 +25992,7 @@ function dx({
   const g = e.background, y = e.fog, m = e.overrideMaterial;
   e.fog = null;
   try {
-    const p = i.map((J) => AL(Q_(J), u, a, a)), b = Hl(a);
+    const p = i.map((J) => AL(ex(J), u, a, a)), b = Hl(a);
     TL(b.getContext("2d"), p, {
       width: a,
       height: a,
@@ -26095,7 +26097,7 @@ async function vy({
   });
   let D = null;
   try {
-    te(), D = dx({ renderer: n, scene: e, camera: t, hipsList: [X], hide: a, view: u, size: l });
+    te(), D = fx({ renderer: n, scene: e, camera: t, hipsList: [X], hide: a, view: u, size: l });
   } finally {
     J(), le.forEach((Ie) => Ie.visible = !0);
   }
@@ -26235,7 +26237,7 @@ fflate - fast JavaScript compression/decompression
 Licensed under MIT. https://github.com/101arrowz/fflate/blob/master/LICENSE
 version 0.8.2
 */
-var sr = Uint8Array, ga = Uint16Array, NL = Int32Array, fx = new sr([
+var sr = Uint8Array, ga = Uint16Array, NL = Int32Array, px = new sr([
   0,
   0,
   0,
@@ -26270,7 +26272,7 @@ var sr = Uint8Array, ga = Uint16Array, NL = Int32Array, fx = new sr([
   0,
   /* impossible */
   0
-]), px = new sr([
+]), mx = new sr([
   0,
   0,
   0,
@@ -26304,16 +26306,16 @@ var sr = Uint8Array, ga = Uint16Array, NL = Int32Array, fx = new sr([
   /* unused */
   0,
   0
-]), kL = new sr([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]), mx = function(n, e) {
+]), kL = new sr([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]), gx = function(n, e) {
   for (var t = new ga(31), i = 0; i < 31; ++i)
     t[i] = e += 1 << n[i - 1];
   for (var r = new NL(t[30]), i = 1; i < 30; ++i)
     for (var s = t[i]; s < t[i + 1]; ++s)
       r[s] = s - t[i] << 5 | i;
   return { b: t, r };
-}, gx = mx(fx, 2), yx = gx.b, DL = gx.r;
-yx[28] = 258, DL[258] = 28;
-var FL = mx(px, 0), OL = FL.b, up = new ga(32768);
+}, yx = gx(px, 2), bx = yx.b, DL = yx.r;
+bx[28] = 258, DL[258] = 28;
+var FL = gx(mx, 0), OL = FL.b, up = new ga(32768);
 for (var Cn = 0; Cn < 32768; ++Cn) {
   var Rs = (Cn & 43690) >> 1 | (Cn & 21845) << 1;
   Rs = (Rs & 52428) >> 2 | (Rs & 13107) << 2, Rs = (Rs & 61680) >> 4 | (Rs & 3855) << 4, up[Cn] = ((Rs & 65280) >> 8 | (Rs & 255) << 8) >> 1;
@@ -26345,10 +26347,10 @@ for (var Cn = 256; Cn < 280; ++Cn)
   cc[Cn] = 7;
 for (var Cn = 280; Cn < 288; ++Cn)
   cc[Cn] = 8;
-var bx = new sr(32);
+var _x = new sr(32);
 for (var Cn = 0; Cn < 32; ++Cn)
-  bx[Cn] = 5;
-var UL = /* @__PURE__ */ $l(cc, 9, 1), BL = /* @__PURE__ */ $l(bx, 5, 1), Rd = function(n) {
+  _x[Cn] = 5;
+var UL = /* @__PURE__ */ $l(cc, 9, 1), BL = /* @__PURE__ */ $l(_x, 5, 1), Rd = function(n) {
   for (var e = n[0], t = 1; t < n.length; ++t)
     n[t] > e && (e = n[t]);
   return e;
@@ -26454,14 +26456,14 @@ var UL = /* @__PURE__ */ $l(cc, 9, 1), BL = /* @__PURE__ */ $l(bx, 5, 1), Rd = f
       } else {
         var Z = ue - 254;
         if (ue > 264) {
-          var E = ue - 257, ce = fx[E];
-          Z = gr(n, h, (1 << ce) - 1) + yx[E], h += ce;
+          var E = ue - 257, ce = px[E];
+          Z = gr(n, h, (1 << ce) - 1) + bx[E], h += ce;
         }
         var Ee = g[Pd(n, h) & le], q = Ee >> 4;
         Ee || _r(3), h += Ee & 15;
         var ne = OL[q];
         if (q > 3) {
-          var ce = px[q];
+          var ce = mx[q];
           ne += Pd(n, h) & (1 << ce) - 1, h += ce;
         }
         if (h > p) {
@@ -26493,7 +26495,7 @@ try {
   jL.decode(VL, { stream: !0 }), XL = 1;
 } catch {
 }
-class _x extends h_ {
+class xx extends d_ {
   constructor(e) {
     super(e), this.type = ui;
   }
@@ -27412,7 +27414,7 @@ class _x extends h_ {
     return super.load(e, s, i, r);
   }
 }
-class YL extends h_ {
+class YL extends d_ {
   constructor(e) {
     super(e), this.type = ui;
   }
@@ -27714,7 +27716,7 @@ function ZL(n) {
 function iu(n) {
   return n > 0 ? ho(n * (2.51 * n + 0.03) / (n * (2.43 * n + 0.59) + 0.14)) : 0;
 }
-function xx(n) {
+function vx(n) {
   const e = n?.image ?? n;
   if (!e?.data || !e.width || !e.height) throw new Error("HDRI 显示轨：拿不到像素数组");
   const { data: t, width: i, height: r } = e, s = i * r * 4, o = new Float32Array(s);
@@ -27731,7 +27733,7 @@ function xx(n) {
   return { px: o, width: i, height: r };
 }
 function JL(n, e = {}) {
-  const t = e.exposurePolicy ?? Qn.exposurePolicy, i = e.exposureTarget ?? Qn.exposureTarget, r = e.midTarget ?? Qn.midTarget, s = e.peakCeiling ?? Qn.peakCeiling, o = Math.max(1, e.exposureStride ?? Qn.exposureStride) | 0, a = e.minExposure ?? Qn.minExposure, l = e.maxExposure ?? Qn.maxExposure, { px: c, width: u, height: h } = n?.px ? { px: n.px, width: n.width, height: n.height } : xx(n), d = [];
+  const t = e.exposurePolicy ?? Qn.exposurePolicy, i = e.exposureTarget ?? Qn.exposureTarget, r = e.midTarget ?? Qn.midTarget, s = e.peakCeiling ?? Qn.peakCeiling, o = Math.max(1, e.exposureStride ?? Qn.exposureStride) | 0, a = e.minExposure ?? Qn.minExposure, l = e.maxExposure ?? Qn.maxExposure, { px: c, width: u, height: h } = n?.px ? { px: n.px, width: n.width, height: n.height } : vx(n), d = [];
   let f = 0, g = 0, y = 0;
   for (let x = 0; x < h; x += o) {
     const v = x * 7 % u;
@@ -27808,7 +27810,7 @@ function QL(n, e, t, i = Qn.unsharpRadius, r = Qn.unsharpAmount, s = Qn.unsharpC
 function Ay(n, e = {}) {
   const t = Date.now(), i = e.bits ?? Qn.bits;
   if (i !== "byte" && i !== "half") throw new Error("HDRI 显示轨：bits 只吃 byte / half");
-  const { px: r, width: s, height: o } = xx(n), a = JL({ px: r, width: s, height: o }, e), l = e.exposure ?? a.exposure, c = e.unsharpAmount ?? Qn.unsharpAmount, u = e.unsharpRadius ?? Math.max(
+  const { px: r, width: s, height: o } = vx(n), a = JL({ px: r, width: s, height: o }, e), l = e.exposure ?? a.exposure, c = e.unsharpAmount ?? Qn.unsharpAmount, u = e.unsharpRadius ?? Math.max(
     Qn.unsharpRadiusMin,
     Math.min(Qn.unsharpRadiusMax, Math.round(Qn.unsharpRadius * s / 4096))
   ), h = e.unsharpClamp ?? Qn.unsharpClamp, d = e.unsharpHaloK ?? Qn.unsharpHaloK;
@@ -27886,7 +27888,7 @@ function nI({
   const P = /* @__PURE__ */ new Map(), w = () => (b || (b = i ? i(e) : new kf(e)), b);
   function E(he, _e) {
     let j;
-    if (_e === "exr") j = new _x().setDataType(ui).parse(he);
+    if (_e === "exr") j = new xx().setDataType(ui).parse(he);
     else if (_e === "hdr") j = new YL().setDataType(ui).parse(he);
     else throw new Error(`只收 ${Ry}（收到 .${_e || "?"}）`);
     const Y = new rc(
@@ -28153,7 +28155,7 @@ function nI({
     dispose: xe
   };
 }
-const vx = "__poseSplat__", Cy = "__poseSplatBox__", nc = 0.015, Mx = [5e-3, 0.01, 0.015, 0.03, 0.06], iI = 16766282;
+const Mx = "__poseSplat__", Cy = "__poseSplatBox__", nc = 0.015, Sx = [5e-3, 0.01, 0.015, 0.03, 0.06], iI = 16766282;
 function rI(n) {
   return n <= 0.04045 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
 }
@@ -28194,8 +28196,8 @@ function aI(n, e, t = {}) {
     transparent: l < 1,
     opacity: l,
     depthWrite: !0
-  }), u = new a_(o, c);
-  return u.name = vx, u.frustumCulled = !1, { points: u, colorsUsed: !!a, groundShift: r };
+  }), u = new l_(o, c);
+  return u.name = Mx, u.frustumCulled = !1, { points: u, colorsUsed: !!a, groundShift: r };
 }
 function lI({ scene: n, toast: e = null }) {
   let t = null, i = null, r = null, s = nc, o = !0, a = !0;
@@ -28281,7 +28283,7 @@ function lI({ scene: n, toast: e = null }) {
   function m() {
     return {
       loaded: !!t,
-      name: vx,
+      name: Mx,
       boxName: Cy,
       visible: a,
       boxVisible: o,
@@ -28323,7 +28325,7 @@ function lI({ scene: n, toast: e = null }) {
     dispose: p
   };
 }
-const Ly = "panoramaKit/v1", _h = "mogePano->project", Zu = "mogePanorama->project: [x,y,z] -> [x,z,-y]", Sx = {
+const Ly = "panoramaKit/v1", _h = "mogePano->project", Zu = "mogePanorama->project: [x,y,z] -> [x,z,-y]", wx = {
   meta: "meta.json",
   points: "points.ply",
   depth: "depth.exr",
@@ -28334,7 +28336,7 @@ const Ly = "panoramaKit/v1", _h = "mogePano->project", Zu = "mogePanorama->proje
   minPoints: 1e3,
   // 少于这个数连地面 RANSAC 都跑不动
   maxPoints: om,
-  maxBytes: D_,
+  maxBytes: F_,
   sanitizeRejectRatio: Di.sanitizeRejectRatio,
   // 净化丢弃 >20% = 产物本身坏了
   nadirConeWarnDeg: 5,
@@ -28348,7 +28350,7 @@ function bl(n, e) {
   const r = (1 - t) * (2 * Math.PI), s = i * Math.PI, o = Math.sin(s);
   return [o * Math.cos(r), o * Math.sin(r), Math.cos(s)];
 }
-function wx(n) {
+function Ex(n) {
   if (!Array.isArray(n) || n.length !== 3 || !n.every((o) => Number.isFinite(o)))
     throw new Error(`panoramaDirectionToUv 需要 [x,y,z]，收到 ${JSON.stringify(n)}`);
   const e = Math.hypot(n[0], n[1], n[2]) || 1, [t, i, r] = [n[0] / e, n[1] / e, n[2] / e], s = (1 - Math.atan2(i, t) / (2 * Math.PI)) % 1;
@@ -28561,10 +28563,10 @@ function pI(n, e = {}) {
     }
   };
 }
-function Ex(n) {
+function Ax(n) {
   return n && typeof n.model == "object" && n.model || {};
 }
-function Ax(n, e = {}) {
+function Tx(n, e = {}) {
   const t = [], i = [];
   if (!n || typeof n != "object" || Array.isArray(n))
     return { ok: !1, hard: ["meta.json 不是对象"], warn: [], info: {} };
@@ -28576,7 +28578,7 @@ function Ax(n, e = {}) {
     const g = r[0] / r[1];
     Math.abs(g - 2) > Br.aspectTolerance && t.push(`等距柱状必须 2:1，收到 ${r[0]}×${r[1]}（宽高比 ${g.toFixed(3)}）`);
   }
-  const s = Ex(n), o = s.metric === !0, a = s.version ?? null;
+  const s = Ax(n), o = s.metric === !0, a = s.version ?? null;
   ["v1", "v2", "v3"].includes(a) || t.push(`meta.model.version=${JSON.stringify(a)}（只认 v1 / v2 / v3）`);
   const l = Number(n.scale), c = n.anchor ?? null;
   (!Number.isFinite(l) || l <= 0) && t.push(`meta.scale=${JSON.stringify(n.scale)} 必须是正数（米制比例尺）`), !o && c == null && t.push("非米制模型（v1 无米制头）且 meta.anchor 为空：尺度无锚点，禁止 1:1 静默落地");
@@ -28589,7 +28591,7 @@ function Ax(n, e = {}) {
   const f = Array.isArray(n.files) ? n.files : null;
   if (!f) i.push("meta.files 缺文件清单");
   else {
-    const g = Object.values(Sx).filter((y) => !f.includes(y));
+    const g = Object.values(wx).filter((y) => !f.includes(y));
     g.length && i.push(`meta.files 缺 ${g.join(" / ")}`);
   }
   return s.views !== void 0 && Number(s.views) < 6 && i.push(`视角数 ${s.views} < 6，全景重叠区偏薄`), {
@@ -28622,13 +28624,13 @@ function mI(n, e, t = {}) {
   };
 }
 function gI(n = {}) {
-  const e = [], t = [], i = n.report || {}, r = Ax(n.meta, { plyVertexCount: i.declared });
+  const e = [], t = [], i = n.report || {}, r = Tx(n.meta, { plyVertexCount: i.declared });
   e.push(...r.hard), t.push(...r.warn), Number.isFinite(n.bytes) && n.bytes > Br.maxBytes && e.push(`points.ply ${(n.bytes / 1048576).toFixed(1)}MB > 上限 ${(Br.maxBytes / 1048576).toFixed(0)}MB`), i.truncated && e.push(`points.ply 被截断：element vertex 声明 ${i.declared}，可解 ${i.usable}`), i.format === "binary_big_endian" && t.push("PLY 是大端档：按小端解过才进闸门，跨端产物建议重导"), i.hasRgb === !1 && t.push("PLY 无 red/green/blue：装填只能纯色"), Number.isFinite(i.sanitizeRatio) && i.sanitizeRatio > Br.sanitizeRejectRatio && e.push(`垃圾点丢弃 ${(i.sanitizeRatio * 100).toFixed(1)}% > ${(Br.sanitizeRejectRatio * 100).toFixed(0)}%（产物本身坏了）`), Number(i.faceCount) > 0 && t.push(`PLY 带 ${i.faceCount} 个 face（本层只吃 vertex 记录）`);
   const s = n.ground;
   return s ? s.ok ? (s.inlierRatio < Di.groundMinInlierRatio && e.push(`地面内点率 ${(s.inlierRatio * 100).toFixed(2)}% < ${(Di.groundMinInlierRatio * 100).toFixed(0)}%`), s.residualRatio > Di.residualReject ? e.push(`地面残差 ${(s.residualRatio * 100).toFixed(2)}% > ${(Di.residualReject * 100).toFixed(0)}%（深度与地面不自洽）`) : s.residualRatio > Di.residualWarn && t.push(`地面残差 ${(s.residualRatio * 100).toFixed(2)}% 偏高`)) : e.push(`地面拟合失败：${s.reason}`) : t.push("未做地面拟合（fitGroundPlane，upAxis=1）"), { ok: e.length === 0, hard: e, warn: t };
 }
 function yI(n, e = {}) {
-  const t = n || {}, i = Ex(t), r = Ax(t), s = e.report || {}, o = r.info.anchor ?? (r.info.metric ? `MoGe ${r.info.version} 米制头直出（scale=${r.info.scale}）` : null);
+  const t = n || {}, i = Ax(t), r = Tx(t), s = e.report || {}, o = r.info.anchor ?? (r.info.metric ? `MoGe ${r.info.version} 米制头直出（scale=${r.info.scale}）` : null);
   return nC({
     axes: _h,
     scale: Number.isFinite(Number(t.scale)) ? Number(t.scale) : 1,
@@ -28684,7 +28686,7 @@ function bI(n, e, t = {}) {
     rgb: r.rgb,
     ground: s,
     calibration: l,
-    bbox: r.ok ? F_(u.xyz) : null
+    bbox: r.ok ? O_(u.xyz) : null
   };
 }
 function _I(n, e = {}) {
@@ -28710,7 +28712,7 @@ function _I(n, e = {}) {
   for (let d = 0; d < l; d++) h[d] = a[d * c + u];
   return { ok: !0, width: s, height: o, channel: t, z: h, stride: c };
 }
-const xI = ".json,.ply,.exr,.png,.jpg", vI = "目录选择：Chrome / Edge 支持（一次拿齐 meta.json + points.ply + depth.exr + depth_vis.png）；其它浏览器请点「选产物文件」并一次多选 meta.json + points.ply", Iy = "pano-moge", Tx = "/__pano", MI = `${Tx}/ping`, SI = `${Tx}/run`, wI = ".exr,.hdr,.png,.jpg,.jpeg", hp = [3e5, 7e5, 15e5], So = ["v1", "v2", "v3"], Ny = "「跑 MoGe 出点」要本机 Python：只在 vite dev / preview 可用（构建产物里没有这个端点）。静态部署请在本机跑 `npm run pano:moge 全景.exr`，再用「选产物目录 / 选产物文件」装填", EI = "MoGe 推理中（本机 Python，8K 全景约 1–3 分钟）", Ps = {
+const xI = ".json,.ply,.exr,.png,.jpg", vI = "目录选择：Chrome / Edge 支持（一次拿齐 meta.json + points.ply + depth.exr + depth_vis.png）；其它浏览器请点「选产物文件」并一次多选 meta.json + points.ply", Iy = "pano-moge", Rx = "/__pano", MI = `${Rx}/ping`, SI = `${Rx}/run`, wI = ".exr,.hdr,.png,.jpg,.jpeg", hp = [3e5, 7e5, 15e5], So = ["v1", "v2", "v3"], Ny = "「跑 MoGe 出点」要本机 Python：只在 vite dev / preview 可用（构建产物里没有这个端点）。静态部署请在本机跑 `npm run pano:moge 全景.exr`，再用「选产物目录 / 选产物文件」装填", EI = "MoGe 推理中（本机 Python，8K 全景约 1–3 分钟）", Ps = {
   maxInvalidRatio: 0.5,
   // 无效 / 天空像素 >50% = 这张全景基本没有可用几何
   minP50M: 0.3,
@@ -28720,16 +28722,16 @@ const xI = ".json,.ply,.exr,.png,.jpg", vI = "目录选择：Chrome / Edge 支�
   gradWarnRatio: 0.25
   // 逐列深度梯度 > 该比例（相对 p50）的像素占比偏高 = 无纹理区乱给距离
 };
-function Rx(n) {
+function Px(n) {
   const e = String(n).split("?")[0].split("/").pop();
-  for (const [t, i] of Object.entries(Sx))
+  for (const [t, i] of Object.entries(wx))
     if (e === i) return t;
   return null;
 }
 function AI(n) {
   const e = {}, t = [], i = [];
   for (const r of Array.from(n ?? [])) {
-    const s = Rx(r.name);
+    const s = Px(r.name);
     if (!s) {
       i.push(r.name);
       continue;
@@ -28743,7 +28745,7 @@ async function ky(n) {
   return new Uint8Array(await n.arrayBuffer());
 }
 function RI() {
-  const n = new _x();
+  const n = new xx();
   return n.setDataType(ci), n;
 }
 function PI(n, e = {}) {
@@ -28798,7 +28800,7 @@ function CI(n, e = {}) {
   } else a?.error && t.push(`深度图解码失败：${a.error}`);
   return t;
 }
-function Px(n = {}) {
+function Cx(n = {}) {
   const e = So.filter((t) => (n?.versions ?? []).includes(t));
   return e.length ? e : So;
 }
@@ -28853,7 +28855,7 @@ function II({ toast: n = null, stage: e }) {
     }
     const m = await window.showDirectoryPicker({ mode: "read" }), p = [];
     for await (const b of m.values())
-      b.kind !== "file" || !Rx(b.name) || p.push(await b.getFile());
+      b.kind !== "file" || !Px(b.name) || p.push(await b.getFile());
     return {
       ok: p.length > 0,
       error: p.length ? null : "目录里没有产物文件（要 meta.json / points.ply）",
@@ -28925,7 +28927,7 @@ function II({ toast: n = null, stage: e }) {
       const T = a.offline ? a.hint : `本机 MoGe 不可用：${a.reason || "探针没通过"}`;
       return i = T, r(T), { ok: !1, error: T, run: null, loaded: null, stats: null };
     }
-    const b = new URLSearchParams({ file: m.name }), x = Px(a), v = So.includes(p.version) ? p.version : a.defaultVersion ?? x[x.length - 1];
+    const b = new URLSearchParams({ file: m.name }), x = Cx(a), v = So.includes(p.version) ? p.version : a.defaultVersion ?? x[x.length - 1];
     if (a.ready && a.versions.length && !a.versions.includes(v)) {
       const T = `本机 MoGe 跑不了 ${v} 档：${a.blocked?.[v] ?? "探针说这档不可用"}（本机可跑：${a.versions.join(" / ")}）`;
       return i = T, r(T), { ok: !1, error: T, run: null, loaded: null, stats: null };
@@ -28999,7 +29001,7 @@ function II({ toast: n = null, stage: e }) {
     setPointSize: (m) => e.setPointSize(m),
     setVisible: (m) => e.setVisible(m),
     setBoxVisible: (m) => e.setBoxVisible(m),
-    LOCATION_POINT_SIZES: Mx,
+    LOCATION_POINT_SIZES: Sx,
     LOCATION_POINT_SIZE: nc
   };
 }
@@ -29044,7 +29046,7 @@ function NI({ root: n, btn: e, loc: t, toast: i = () => {
       <label class="loc-check"><input id="locImpGround" type="checkbox" checked /> 贴地（地面 y→0）</label>
       <label>点大小
         <select id="locImpSize" title="点的屏幕大小随距离衰减（sizeAttenuation）；点太密调小，看不出形调大">
-          ${Mx.map((D) => `<option value="${D}"${D === nc ? " selected" : ""}>${(D * 100).toFixed(1)}cm</option>`).join("")}
+          ${Sx.map((D) => `<option value="${D}"${D === nc ? " selected" : ""}>${(D * 100).toFixed(1)}cm</option>`).join("")}
         </select>
       </label>
       <label>旋转 Y°
@@ -29118,7 +29120,7 @@ function NI({ root: n, btn: e, loc: t, toast: i = () => {
     return !(!D.ready || !J || D.versions?.length && !D.versions.includes(R.value) || R.value === "v1" && !(Number(T.value) > 0));
   }
   function X(D) {
-    const ue = Px(D), Z = R.value, ce = ue.includes(Z) ? Z : D?.defaultVersion && ue.includes(D.defaultVersion) ? D.defaultVersion : ue.find((Ee) => Ee !== "v1") ?? ue[0];
+    const ue = Cx(D), Z = R.value, ce = ue.includes(Z) ? Z : D?.defaultVersion && ue.includes(D.defaultVersion) ? D.defaultVersion : ue.find((Ee) => Ee !== "v1") ?? ue[0];
     R.innerHTML = ue.map((Ee) => `<option value="${Ee}"${Ee === ce ? " selected" : ""}>${Ee}</option>`).join(""), R.value = ce;
   }
   function ne(D, ue = "") {
@@ -29181,7 +29183,7 @@ function kI(n) {
   }
   return { show: t };
 }
-const Dy = { male: "bodyMale" }, Cd = { female: "女", male: "男", mixed: "混合" }, DI = "/pose-lib", FI = "/pose-lab", OI = "/pose-index.json", UI = { lib: "预设", lab: "本地" }, Cx = (n) => n?.origin === "lib" ? DI : FI, BI = (n, e) => `${Cx(n)}/${String(e ?? "").replace(/^\/+/, "")}`, zI = (n) => BI(n, n?.path), Fy = (n) => n?.origin !== "lib", xh = [
+const Dy = { male: "bodyMale" }, Cd = { female: "女", male: "男", mixed: "混合" }, DI = "/pose-lib", FI = "/pose-lab", OI = "/pose-index.json", UI = { lib: "预设", lab: "本地" }, Lx = (n) => n?.origin === "lib" ? DI : FI, BI = (n, e) => `${Lx(n)}/${String(e ?? "").replace(/^\/+/, "")}`, zI = (n) => BI(n, n?.path), Fy = (n) => n?.origin !== "lib", xh = [
   { key: "stand", label: "站立", match: ["站", "中性", "休闲", "模特", "人体", "赤膊", "赤壁", "性感", "害羞", "口袋", "手臂上举"] },
   { key: "sit", label: "坐姿", match: ["坐", "椅", "沙发", "盘腿", "地板", "轮椅", "美人鱼坐"] },
   { key: "kneel", label: "跪与蹲", match: ["跪", "蹲", "抱膝", "蜷缩", "相扑", "勇士式"] },
@@ -29225,12 +29227,12 @@ function VI(n) {
   })).filter((t) => t.items.length);
 }
 const WI = (n) => `${String(n.id).replace(/[^\w.\-]/g, "_")}${cm}`;
-async function Lx(n) {
+async function Ix(n) {
   const e = await fetch(n, { cache: "no-store" });
   if (!e.ok) throw new Error(`${n} → HTTP ${e.status}`);
   return e.json();
 }
-const jI = (n = OI) => Lx(n), Ld = (n) => Lx(zI(n)), XI = "姿势库还没有数据：先跑 npm run lib:cats 抓分类，再跑 npm run lib -- save/preview/reindex 生成条目（出厂库 pose-lib/ 随仓库分发，本机新存的姿态在 pose-lab/）", Ix = "/__pose-lib", Nx = "pose-lib", Uy = "库写入不可用：pose-lib 写端点只在 npm run dev 里存在（构建产物不带本地库）";
+const jI = (n = OI) => Ix(n), Ld = (n) => Ix(zI(n)), XI = "姿势库还没有数据：先跑 npm run lib:cats 抓分类，再跑 npm run lib -- save/preview/reindex 生成条目（出厂库 pose-lib/ 随仓库分发，本机新存的姿态在 pose-lab/）", Nx = "/__pose-lib", kx = "pose-lib", Uy = "库写入不可用：pose-lib 写端点只在 npm run dev 里存在（构建产物不带本地库）";
 function YI(n) {
   const e = n?.preview;
   return e?.clay ?? e?.skeleton ?? e?.silhouette ?? e?.depth ?? n?.sourceImage ?? null;
@@ -29239,7 +29241,7 @@ async function By(n, e, t = () => {
 }) {
   let i;
   try {
-    i = await fetch(Ix + n, {
+    i = await fetch(Nx + n, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(e)
@@ -29254,7 +29256,7 @@ async function By(n, e, t = () => {
       return null;
     }
   }).catch(() => null);
-  if (!r || r.service !== Nx)
+  if (!r || r.service !== kx)
     throw t(), new Error(i.ok ? Uy : `HTTP ${i.status}`);
   if (!i.ok || r.ok === !1) throw new Error(r.error || `HTTP ${i.status}`);
   return r;
@@ -29433,7 +29435,7 @@ function qI({
       </section>`
     ).join("");
   }
-  const ue = (ie, xe) => `${Cx(ie)}/${xe}${U?.generatedAt ? `?v=${encodeURIComponent(String(U.generatedAt))}` : ""}`, Z = (ie) => {
+  const ue = (ie, xe) => `${Lx(ie)}/${xe}${U?.generatedAt ? `?v=${encodeURIComponent(String(U.generatedAt))}` : ""}`, Z = (ie) => {
     const xe = YI(ie), he = xe ? `<img src="${ue(ie, xe)}" alt="${ce(ie.label)}" loading="lazy" />` : '<div class="lib-noimg">无预览</div>', _e = `<span class="lib-scene" title="场景文件：打开整场（覆盖当前场景：素体裁齐 + 道具先清后加）">${Number(ie.people) || 0}人${Number(ie.props) ? ` · ${ie.props}物` : ""}${ie.gender ? ` · ${Cd[ie.gender] ?? ie.gender}` : ""}</span>`, j = `<span class="lib-origin lib-origin-${ie.origin === "lib" ? "ship" : "lab"}" title="${ie.origin === "lib" ? "预设库 pose-lib/（随仓库分发，只读）" : "本地库 pose-lab/（本机数据，可写可删）"}">${UI[ie.origin === "lib" ? "lib" : "lab"]}</span>`;
     return `
       <article class="lib-card" data-id="${ce(ie.id)}">
@@ -29545,14 +29547,14 @@ function qI({
   });
   async function oe() {
     try {
-      const ie = await fetch(`${Ix}/ping`, { cache: "no-store" }), xe = await ie.text().then((he) => {
+      const ie = await fetch(`${Nx}/ping`, { cache: "no-store" }), xe = await ie.text().then((he) => {
         try {
           return JSON.parse(he);
         } catch {
           return null;
         }
       }).catch(() => null);
-      X = ie.ok && xe?.ok === !0 && xe?.service === Nx;
+      X = ie.ok && xe?.ok === !0 && xe?.service === kx;
     } catch {
       X = !1;
     }
@@ -29747,7 +29749,7 @@ function KI({ root: n, props: e, getHips: t = () => null, getCharacterFootprints
     }
   };
 }
-const kx = "/__prop", ZI = "prop-import", JI = ".glb,.obj,.ply,.stl,.fbx", QI = "glb / obj / ply / stl / fbx", dp = 8 * 1024 * 1024, eN = ["auto", "x", "y", "z", "-x", "-y", "-z"], tN = {
+const Dx = "/__prop", ZI = "prop-import", JI = ".glb,.obj,.ply,.stl,.fbx", QI = "glb / obj / ply / stl / fbx", dp = 8 * 1024 * 1024, eN = ["auto", "x", "y", "z", "-x", "-y", "-z"], tN = {
   auto: "自动·立最长方向",
   x: "x 轴→Y",
   y: "y 轴→Y（本来立正）",
@@ -29763,14 +29765,14 @@ async function nN(n) {
     t += String.fromCharCode(...e.subarray(i, i + 32768));
   return btoa(t);
 }
-function Dx(n) {
+function Fx(n) {
   let e = String(n ?? "").trim().replace(/\.glb$/i, "").replace(/[\\/:*?"<>|\s]+/g, "-").replace(/[^\w-]+/g, "").replace(/[-_]{2,}/g, "-").replace(/^[-_.]+|[-_.]+$/g, "").replace(/^prop[-_]+/i, "").toLowerCase();
   return e ? (e.length > 41 && (e = e.slice(0, 41).replace(/[-_.]+$/, "")), `prop-${e}.glb`) : null;
 }
 async function zy(n, e) {
   let t;
   try {
-    t = await fetch(kx + n, e ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(e) } : { cache: "no-store" });
+    t = await fetch(Dx + n, e ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(e) } : { cache: "no-store" });
   } catch (r) {
     return { ok: !1, data: null, unavailable: !0, error: `连不上道具导入服务：${r.message}` };
   }
@@ -29840,7 +29842,7 @@ function iN({ toast: n = () => {
       } catch (d) {
         return { ok: !1, error: `读取文件失败：${d?.message ?? d}` };
       }
-    n(`导入中（${Dx(a.file ?? l) ?? "prop-…"}）… 服务端要解码并用道具运行时真装一遍`);
+    n(`导入中（${Fx(a.file ?? l) ?? "prop-…"}）… 服务端要解码并用道具运行时真装一遍`);
     const u = await zy("/import", {
       name: l,
       data: c,
@@ -29899,7 +29901,7 @@ function iN({ toast: n = () => {
     },
     /** 端点前缀（调试用） */
     get endpoint() {
-      return kx;
+      return Dx;
     }
   };
 }
@@ -30011,7 +30013,7 @@ function sN({ root: n, btn: e, imp: t, toast: i = () => {
 `), T.value = t.last.row ?? "");
   }
   function G(U, X) {
-    const ne = Dx(f.value.trim() || U.name);
+    const ne = Fx(f.value.trim() || U.name);
     return [
       `已选 ${U.name}（${(U.size / 1024).toFixed(0)}KB）`,
       ne ? `将存成 ${ne}` : "产物名取不出合法字符 → 在「产物名」里改个短名",
@@ -30079,20 +30081,20 @@ function sN({ root: n, btn: e, imp: t, toast: i = () => {
     probe: () => t.probe().then((U) => (C(), U))
   };
 }
-const gn = Math.PI / 180, Gl = Math.PI * 2, Fx = [0, 1, 2], Or = { pano: 0, hdri: -0.5 }, Ox = !1, zr = { minPx: 8, maxPx: 4096 }, Vl = {
+const gn = Math.PI / 180, Gl = Math.PI * 2, Ox = [0, 1, 2], Or = { pano: 0, hdri: -0.5 }, Ux = !1, zr = { minPx: 8, maxPx: 4096 }, Vl = {
   minSamples: 2,
   /** 采样点方位跨度小于这个数 → roll 不可辨识（rollDeg 给 null，不猜） */
   minAzimuthSpreadDeg: 30,
   /** 贴天顶/天底的采样点退化（cos el → 0），剔除 */
   poleEps: 1e-9
-}, oN = 36, Io = (n, e, t) => Math.max(e, Math.min(t, n)), Ux = (n, e) => n[0] * e[0] + n[1] * e[1] + n[2] * e[2], $y = (n, e) => [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]];
-function Bx(n) {
+}, oN = 36, Io = (n, e, t) => Math.max(e, Math.min(t, n)), Bx = (n, e) => n[0] * e[0] + n[1] * e[1] + n[2] * e[2], $y = (n, e) => [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]];
+function zx(n) {
   const e = Math.hypot(n[0], n[1], n[2]);
   return e > 0 ? [n[0] / e, n[1] / e, n[2] / e] : null;
 }
 function Gy(n, e) {
   const t = Math.hypot(n[0], n[1], n[2]), i = Math.hypot(e[0], e[1], e[2]);
-  return !(t > 0) || !(i > 0) ? NaN : Math.acos(Io(Ux(n, e) / (t * i), -1, 1)) / gn;
+  return !(t > 0) || !(i > 0) ? NaN : Math.acos(Io(Bx(n, e) / (t * i), -1, 1)) / gn;
 }
 function aN(n) {
   const e = Math.cos(n), t = Math.sin(n);
@@ -30101,32 +30103,32 @@ function aN(n) {
 function lN(n) {
   const e = Co[n];
   if (!e) throw new Error(`axisPresetInverse 未知轴预设 ${n}（可用：${Object.keys(Co).join(" / ")}）`);
-  const t = e.perm ?? Fx, i = new Array(3), r = new Array(3);
+  const t = e.perm ?? Ox, i = new Array(3), r = new Array(3);
   for (let s = 0; s < 3; s++)
     i[t[s]] = s, r[t[s]] = e.sign[s];
   return { sign: r, perm: i };
 }
 function cN(n, e) {
-  return (e.perm ?? Fx).map((i, r) => n[i] * e.sign[r]);
+  return (e.perm ?? Ox).map((i, r) => n[i] * e.sign[r]);
 }
 const uN = Object.fromEntries(Object.keys(Co).map((n) => [n, lN(n)]));
 function hN(n, e = {}) {
   return lm(n, { axes: _h, rotationY: e.rotationY ?? 0 });
 }
-function zx(n, e = {}) {
+function Hx(n, e = {}) {
   const t = Number(e.rotationY ?? 0), i = t !== 0 ? am(aN(-t), n) : n;
   return cN(i, uN[_h]);
 }
-function Hx(n = {}) {
+function $x(n = {}) {
   const e = n.uOrigin ?? Or.pano, t = Number(e);
   if (!Number.isFinite(t)) throw new Error(`u 起点口径需要有限数（PANOMATH_U_ORIGIN），收到 ${e}`);
   return t;
 }
-const $x = (n) => {
+const Gx = (n) => {
   const e = n % 1;
   return e < 0 ? e + 1 : e;
 };
-function Gx(n, e) {
+function Vx(n, e) {
   const t = Number(n), i = Number(e);
   if (!Number.isFinite(t) || !Number.isFinite(i)) throw new Error(`unwrapU 需要有限 u 与 anchor，收到 ${n} / ${e}`);
   let r = t;
@@ -30137,14 +30139,14 @@ function Gx(n, e) {
 function fp(n, e, t = {}) {
   const i = Number(n), r = Number(e);
   if (!Number.isFinite(i) || !Number.isFinite(r)) throw new Error(`displayUvToPanoUv 需要有限 uv，收到 ${n} / ${e}`);
-  const s = t.flipV ?? Ox;
-  return [$x(i + Hx(t)), s ? 1 - r : r];
+  const s = t.flipV ?? Ux;
+  return [Gx(i + $x(t)), s ? 1 - r : r];
 }
 function Ru(n, e, t = {}) {
   const i = Number(n), r = Number(e);
   if (!Number.isFinite(i) || !Number.isFinite(r)) throw new Error(`panoUvToDisplayUv 需要有限 uv，收到 ${n} / ${e}`);
-  const s = t.flipV ?? Ox;
-  return [$x(i - Hx(t)), s ? 1 - r : r];
+  const s = t.flipV ?? Ux;
+  return [Gx(i - $x(t)), s ? 1 - r : r];
 }
 function uc(n) {
   const e = Number(n?.u0), t = Number(n?.v0), i = Number(n?.u1), r = Number(n?.v1);
@@ -30157,17 +30159,17 @@ function uc(n) {
   if (s - e <= 0) throw new Error(`normalizeCrop 要求 u 跨度 > 0，收到 ${s - e}`);
   return { u0: e, v0: t, u1: s, v1: r, uSpan: s - e, vSpan: r - t };
 }
-function Vx(n) {
-  const e = [-n[0], -n[1], -n[2]], t = Math.abs(Ux(e, [0, 1, 0])) > 1 - 1e-9 ? [0, 0, -1] : [0, 1, 0], i = Bx($y(t, e));
+function Wx(n) {
+  const e = [-n[0], -n[1], -n[2]], t = Math.abs(Bx(e, [0, 1, 0])) > 1 - 1e-9 ? [0, 0, -1] : [0, 1, 0], i = zx($y(t, e));
   if (!i) throw new Error(`lookPose 视线退化，收到 ${JSON.stringify(n)}`);
   const r = $y(e, i), s = [i[0], r[0], e[0], i[1], r[1], e[1], i[2], r[2], e[2]];
   return { position: [0, 0, 0], quaternion: KP(s) };
 }
-function Wx(n, e = {}) {
+function jx(n, e = {}) {
   const t = uc(n), i = (t.u0 + t.u1) / 2, r = (t.v0 + t.v1) / 2, s = bl(t.u0, r), o = bl(t.u1, r), a = bl(i, t.v0), l = bl(i, t.v1), c = bl(i, r), u = Gy(s, o), h = Gy(a, l);
   if (!Number.isFinite(u) || !Number.isFinite(h)) throw new Error("cropToCamera 算不出视场角（框退化）");
   if (!(h > 0)) throw new Error(`cropToCamera 垂直视场角必须为正，收到 ${h / gn}`);
-  const d = Number(e.width ?? 1024), f = Number(e.height ?? 512), g = U_(u, d, f), y = hN(c, { rotationY: e.rotationY ?? 0 }), m = Math.atan2(-y[0], -y[2]) / gn, p = Math.asin(Io(y[1], -1, 1)) / gn, b = Math.tan(u * gn / 2) / Math.tan(h * gn / 2);
+  const d = Number(e.width ?? 1024), f = Number(e.height ?? 512), g = B_(u, d, f), y = hN(c, { rotationY: e.rotationY ?? 0 }), m = Math.atan2(-y[0], -y[2]) / gn, p = Math.asin(Io(y[1], -1, 1)) / gn, b = Math.tan(u * gn / 2) / Math.tan(h * gn / 2);
   return {
     crop: t,
     width: d,
@@ -30180,7 +30182,7 @@ function Wx(n, e = {}) {
     yawDeg: m,
     pitchDeg: p,
     rollDeg: 0,
-    pose: Vx(y),
+    pose: Wx(y),
     viewDirection: y,
     vfovConsistencyDeg: Math.abs(g.vfovDeg - h),
     focalMm: vN(u),
@@ -30206,7 +30208,7 @@ function dN(n, e = {}) {
   let g = 1 / 0, y = -1 / 0, m = 1 / 0, p = -1 / 0, b = 0;
   for (let T = 0; T < c; T += u)
     for (let M = 0; M < l; M += u) {
-      const L = [(M + 0.5 - s) / i, (T + 0.5 - o) / r, 1], P = zx(am(h, lm(L, { axes: "opencv->project" })), { rotationY: d }), [w, E] = wx(P);
+      const L = [(M + 0.5 - s) / i, (T + 0.5 - o) / r, 1], P = Hx(am(h, lm(L, { axes: "opencv->project" })), { rotationY: d }), [w, E] = Ex(P);
       w < g && (g = w), w > y && (y = w), E < m && (m = E), E > p && (p = E), f && (f[2 * b] = w, f[2 * b + 1] = E), b++;
     }
   if (!b) throw new Error(`cameraToCrop 一个像素都没采到（step=${u} 大于像素数？）`);
@@ -30247,9 +30249,9 @@ function fN(n) {
   });
 }
 function pN(n, e = {}) {
-  const t = Bx(n ?? []);
+  const t = zx(n ?? []);
   if (!t) throw new Error(`viewRayToPanoUv 需要非零方向向量，收到 ${JSON.stringify(n)}`);
-  return wx(zx(t, { rotationY: e.rotationY ?? 0 }));
+  return Ex(Hx(t, { rotationY: e.rotationY ?? 0 }));
 }
 const mN = {
   /** u / v 跨度小于这个数 = 退化框（点了一下没拖） */
@@ -30259,7 +30261,7 @@ function gN(n, e = {}) {
   const t = (n ?? []).map((y) => [Number(y?.[0]), Number(y?.[1])]);
   if (t.length < 2 || !t.every(([y, m]) => Number.isFinite(y) && Number.isFinite(m)))
     throw new Error(`uvCornersToCrop 需要 ≥2 个有限角点 [u,v]，收到 ${JSON.stringify(n)}`);
-  const i = { ...mN, ...e }, r = t[0][0], s = t.map(([y]) => Gx(y, r)), o = t.map(([, y]) => y), a = Math.max(...s) - Math.min(...s), l = Math.min(...o), c = Math.max(...o), u = { zenith: l < 0, nadir: c > 1 }, h = Io(l, 0, 1), d = Io(c, 0, 1), f = d - h;
+  const i = { ...mN, ...e }, r = t[0][0], s = t.map(([y]) => Vx(y, r)), o = t.map(([, y]) => y), a = Math.max(...s) - Math.min(...s), l = Math.min(...o), c = Math.max(...o), u = { zenith: l < 0, nadir: c > 1 }, h = Io(l, 0, 1), d = Io(c, 0, 1), f = d - h;
   if (!(a > i.minSpan)) throw new Error(`uvCornersToCrop 的 u 跨度退化（${a}）—— 视口里要拖出个框，不是点一下`);
   if (!(f > i.minSpan)) throw new Error(`uvCornersToCrop 的 v 跨度退化（${c - l}，夹极点后 ${f}）—— 框要有点高度`);
   const g = (Math.min(...s) % 1 + 1) % 1;
@@ -30348,7 +30350,7 @@ function MN(n, e = 1) {
   return 2 * Math.atan(Math.tan(t * gn / 2) * i) / gn;
 }
 function SN(n) {
-  return Vx(n);
+  return Wx(n);
 }
 function wN(n, e = 0) {
   const t = Number(n) * gn, i = Number(e) * gn;
@@ -30409,14 +30411,14 @@ const TN = ".png,.jpg,.jpeg,.webp", Vy = [
 ], RN = [
   { value: Or.pano, label: "同起点（位图 / 场地产物）" },
   { value: Or.hdri, label: "差半圈（HDRI 显示轨）" }
-], jx = 3, kd = 600, PN = 0.05, Wy = 180 / Math.PI;
+], Xx = 3, kd = 600, PN = 0.05, Wy = 180 / Math.PI;
 function CN(n, e, t = {}) {
   const i = Number(e?.width), r = Number(e?.height);
   if (!(i > 0) || !(r > 0)) throw new Error(`cropFromDrag 需要画布宽高 > 0，收到 ${e?.width} / ${e?.height}`);
   const { x0: s, y0: o, x1: a, y1: l } = n ?? {};
   if (![s, o, a, l].every(Number.isFinite))
     throw new Error(`cropFromDrag 需要有限的 x0/y0/x1/y1，收到 ${JSON.stringify(n)}`);
-  const [c, u] = fp(s / i, o / r, t), [h, d] = fp(a / i, l / r, t), f = Gx(h, c);
+  const [c, u] = fp(s / i, o / r, t), [h, d] = fp(a / i, l / r, t), f = Vx(h, c);
   return uc({
     u0: Math.min(c, f),
     v0: Math.min(u, d),
@@ -30441,7 +30443,7 @@ function jy(n, e = {}) {
   const t = Number(e.width ?? 1024), i = Number(e.height ?? 512);
   let r = null;
   try {
-    r = Wx(n, { width: t, height: i, rotationY: e.rotationY ?? 0 });
+    r = jx(n, { width: t, height: i, rotationY: e.rotationY ?? 0 });
   } catch (l) {
     return { ok: !1, error: String(l?.message ?? l), notes: [] };
   }
@@ -30453,10 +30455,10 @@ function jy(n, e = {}) {
   return { ok: !0, cam: r, ground: a, notes: s };
 }
 function IN(n, e = {}) {
-  const t = Number(e.width ?? 1024), i = Number(e.height ?? 512), r = Wx(n, { width: t, height: i, rotationY: e.rotationY ?? 0 }), s = Number.isFinite(e.cameraHeightM) ? Number(e.cameraHeightM) : 1.6, o = Number.isFinite(e.targetDistance) ? Number(e.targetDistance) : jx, a = [0, s, 0];
+  const t = Number(e.width ?? 1024), i = Number(e.height ?? 512), r = jx(n, { width: t, height: i, rotationY: e.rotationY ?? 0 }), s = Number.isFinite(e.cameraHeightM) ? Number(e.cameraHeightM) : 1.6, o = Number.isFinite(e.targetDistance) ? Number(e.targetDistance) : Xx, a = [0, s, 0];
   return {
     camera: a,
-    target: O_(a, r.viewDirection, o),
+    target: U_(a, r.viewDirection, o),
     fovDeg: r.fovYDeg,
     // three 的 fov 是垂直的，这里给的就是它
     fovXDeg: r.fovXDeg,
@@ -30479,7 +30481,7 @@ function NN(n, e = {}) {
     ...dN(
       {
         pose: SN(c),
-        intrinsics: U_(u, t, i),
+        intrinsics: B_(u, t, i),
         width: t,
         height: i,
         rotationY: e.rotationY ?? 0
@@ -30834,7 +30836,7 @@ function DN({
       return M.lastError = "先描地平线（有效点 ≥2，方位跨度要够）", U(), { ok: !1, error: M.lastError };
     if (!Q || !fe)
       return M.lastError = "相机未接线", U(), { ok: !1, error: M.lastError };
-    const me = M.lastView?.yawDeg ?? 0, Oe = wN(me, Y.pitchDeg), ke = [0, E(), 0], $ = O_(ke, Oe, jx);
+    const me = M.lastView?.yawDeg ?? 0, Oe = wN(me, Y.pitchDeg), ke = [0, E(), 0], $ = U_(ke, Oe, Xx);
     return Q.position.set(ke[0], ke[1], ke[2]), Q.lookAt($[0], $[1], $[2]), fe.target.set($[0], $[1], $[2]), fe.update?.(), M.lastView = { camera: ke, target: $, fovDeg: Q.fov, fovXDeg: null, yawDeg: me, pitchDeg: Y.pitchDeg, rollDeg: Y.rollDeg ?? 0 }, M.lastError = null, U(), a(`机位俯角已按地平线写成 ${Y.pitchDeg.toFixed(2)}°（残差 ${Y.residualDeg.toFixed(2)}°，roll 只出读数不写相机）`), { ok: !0, fit: Y, view: M.lastView };
   }
   const oe = () => (M.horizonFit = Xy(M.horizonPoints, A(), null, C()), U(), M.horizonFit), Me = (Y) => {
@@ -31161,7 +31163,7 @@ function UN({ root: n, planes: e, toast: t, getAnchor: i }) {
     e.remove(b), d(), t("已删除参考图（贴图已释放）");
   }), d(), { refresh: d };
 }
-const BN = "/__pose3d", zN = "pose3d", HN = "photo3d", Yy = "inbox/photos", su = ["lite", "full", "heavy"], Xx = ["front", "selfie", "back"], ya = "front", ba = {
+const BN = "/__pose3d", zN = "pose3d", HN = "photo3d", Yy = "inbox/photos", su = ["lite", "full", "heavy"], Yx = ["front", "selfie", "back"], ya = "front", ba = {
   front: "正面照",
   selfie: "自拍·镜像",
   back: "背面照"
@@ -31171,7 +31173,7 @@ const BN = "/__pose3d", zN = "pose3d", HN = "photo3d", Yy = "inbox/photos", su =
   back: "人物背对镜头：x 取反（几何上等同镜像照）"
 }, Ky = 100;
 function fo(n) {
-  return Xx.includes(n) ? n : ya;
+  return Yx.includes(n) ? n : ya;
 }
 const ou = 0.02;
 function $N(n) {
@@ -31684,7 +31686,7 @@ function tk({ scene: n, opacity: e = Od.opacity } = {}) {
     }
   };
 }
-const Yx = "3dpose.mpfbPresets", nk = 24, gp = ["gender", "age", "muscle", "weight", "proportions", "cupsize"], ik = [
+const qx = "3dpose.mpfbPresets", nk = 24, gp = ["gender", "age", "muscle", "weight", "proportions", "cupsize"], ik = [
   {
     key: "neutral",
     label: "中性标准",
@@ -31736,7 +31738,7 @@ const Yx = "3dpose.mpfbPresets", nk = 24, gp = ["gender", "age", "muscle", "weig
 function sk(n) {
   return String(n ?? "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-+|-+$/g, "") || `preset-${Date.now().toString(36)}`;
 }
-function qx(n) {
+function Kx(n) {
   if (!n || typeof n != "object") return null;
   const e = String(n.label ?? "").trim().slice(0, 24);
   if (!e) return null;
@@ -31750,7 +31752,7 @@ function _m(n = null) {
   if (!e) return { presets: [], errors: [] };
   let t = null;
   try {
-    t = e.getItem(Yx);
+    t = e.getItem(qx);
   } catch {
     return { presets: [], errors: ["读不到 localStorage（隐私模式？）"] };
   }
@@ -31764,21 +31766,21 @@ function _m(n = null) {
   if (!Array.isArray(i)) return { presets: [], errors: ["存储里的体型预设不是数组"] };
   const r = [], s = [];
   return i.forEach((o, a) => {
-    const l = qx(o);
+    const l = Kx(o);
     l ? r.push(l) : s.push(`第 ${a + 1} 条缺 label，已跳过`);
   }), { presets: r, errors: s };
 }
-function Kx(n, e = null) {
+function Zx(n, e = null) {
   const t = e ?? (typeof localStorage < "u" ? localStorage : null);
   if (!t) return { ok: !1, error: "没有可写的 localStorage" };
   try {
-    return t.setItem(Yx, JSON.stringify(n)), { ok: !0, error: null };
+    return t.setItem(qx, JSON.stringify(n)), { ok: !0, error: null };
   } catch (i) {
     return { ok: !1, error: `写不进 localStorage：${i.message}` };
   }
 }
 function ok(n, { storage: e = null, max: t = nk } = {}) {
-  const i = qx(n);
+  const i = Kx(n);
   if (!i) return { ok: !1, preset: null, replaced: !1, error: "预设要有名字（1~24 字）" };
   const { presets: r, errors: s } = _m(e);
   s.length;
@@ -31791,13 +31793,13 @@ function ok(n, { storage: e = null, max: t = nk } = {}) {
       return { ok: !1, preset: null, replaced: !1, error: `预设已满 ${t} 条，先删一条` };
     r.push(i);
   }
-  const l = Kx(r, e);
+  const l = Zx(r, e);
   return l.ok ? { ok: !0, preset: i, replaced: a, error: null } : { ok: !1, preset: null, replaced: !1, error: l.error };
 }
 function ak(n, { storage: e = null } = {}) {
   const { presets: t } = _m(e), i = t.filter((s) => s.key !== n);
   if (i.length === t.length) return { ok: !1, removed: !1, error: "没有这条预设" };
-  const r = Kx(i, e);
+  const r = Zx(i, e);
   return { ok: r.ok, removed: r.ok, error: r.error };
 }
 function lk(n = null) {
@@ -31807,7 +31809,7 @@ function lk(n = null) {
     ...e.map((s) => ({ ...s, builtin: !1 }))
   ], errors: t };
 }
-const ck = "/__pose3d", uk = "pose3d-body", hk = /^body[A-Za-z0-9_-]{1,40}$/, sb = "poseDemo.bodyImportView", ob = 16 * 1024 * 1024, Ll = "照片 → 素体需要本机 dev 服务（npm run dev + Python + torch + SMPL 模型 + HMR2 权重）：构建产物与静态服务器不带 /__pose3d/body 端点；素体下拉里的已登记条目、预设与姿势不受影响", Zx = ["front", "selfie", "back"], dk = {
+const ck = "/__pose3d", uk = "pose3d-body", hk = /^body[A-Za-z0-9_-]{1,40}$/, sb = "poseDemo.bodyImportView", ob = 16 * 1024 * 1024, Ll = "照片 → 素体需要本机 dev 服务（npm run dev + Python + torch + SMPL 模型 + HMR2 权重）：构建产物与静态服务器不带 /__pose3d/body 端点；素体下拉里的已登记条目、预设与姿势不受影响", Jx = ["front", "selfie", "back"], dk = {
   front: "正面照",
   selfie: "自拍·镜像",
   back: "背面照"
@@ -31817,7 +31819,7 @@ const ck = "/__pose3d", uk = "pose3d-body", hk = /^body[A-Za-z0-9_-]{1,40}$/, sb
   back: "人物背对镜头：出框与朝向按背影照算"
 };
 function yp(n) {
-  return Zx.includes(n) ? n : "front";
+  return Jx.includes(n) ? n : "front";
 }
 function pk(n) {
   return String(n ?? "").replace(/^body[-_]*/i, "").replace(/[-_]+/g, " ").trim();
@@ -31966,7 +31968,7 @@ function gk({ toast: n = () => {
     };
   }
   function d(f) {
-    return E_(f, { storage: e, reserved: t });
+    return A_(f, { storage: e, reserved: t });
   }
   return {
     probe: c,
@@ -32029,7 +32031,7 @@ function yk({ root: n, btn: e, imp: t, toast: i = () => {
     <div class="body-head">
       <label class="body-check">照片方向
         <select id="bodyView">
-          ${Zx.map((le) => `<option value="${le}" title="${fk[le]}">${dk[le]}</option>`).join("")}
+          ${Jx.map((le) => `<option value="${le}" title="${fk[le]}">${dk[le]}</option>`).join("")}
         </select>
       </label>
       <input type="file" id="bodyFile" accept="image/png,image/jpeg,image/jpg,image/webp,image/bmp,.png,.jpg,.jpeg,.webp,.bmp" hidden />
@@ -32458,7 +32460,7 @@ function vk({ root: n, btn: e = null, getController: t = () => null, toast: i = 
     return D.missing.length ? i(`${X}：这副骨架缺 ${D.missing.length} 根手骨（只写了 ${D.applied.length} 根）`) : D.hits?.length && i(`${X}：越界 ${D.hits.length} 根已拉回（最大 ${D.maxOverDeg}°）`), te(D), D;
   }
   function P(U) {
-    const X = q_(u, U);
+    const X = K_(u, U);
     if (!X)
       return i(`没有这个手势：${U}`), null;
     const ne = t();
@@ -32558,10 +32560,10 @@ class Mk {
   constructor({ container: e, camera: t, characterKey: i = "ybot", scene: r, renderer: s } = {}) {
     if (!e) throw new Error("container 是必需的");
     if (!t) throw new Error("camera 是必需的");
-    this.container = e, this.camera = t, this.characterKey = i, this.scene = r || new Fu(), this.renderer = s || new r_({ antialias: !0, alpha: !0 }), this.renderer.setSize(e.clientWidth, e.clientHeight), this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)), s || e.appendChild(this.renderer.domElement), this.character = null, this.poseCtrl = null, this.animationData = null, this.currentFrame = 0, this.isPlaying = !1, this.playbackSpeed = 1, this.lastTime = 0, this.frameInterval = 1 / 30, this.onFrameChange = null, this.onComplete = null, this.setupLights(), this.resizeObserver = new ResizeObserver(() => this.onResize()), this.resizeObserver.observe(e);
+    this.container = e, this.camera = t, this.characterKey = i, this.scene = r || new Fu(), this.renderer = s || new s_({ antialias: !0, alpha: !0 }), this.renderer.setSize(e.clientWidth, e.clientHeight), this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)), s || e.appendChild(this.renderer.domElement), this.character = null, this.poseCtrl = null, this.animationData = null, this.currentFrame = 0, this.isPlaying = !1, this.playbackSpeed = 1, this.lastTime = 0, this.frameInterval = 1 / 30, this.onFrameChange = null, this.onComplete = null, this.setupLights(), this.resizeObserver = new ResizeObserver(() => this.onResize()), this.resizeObserver.observe(e);
   }
   setupLights() {
-    const e = new d_(16777215, 4473924, 1.2);
+    const e = new f_(16777215, 4473924, 1.2);
     e.position.set(0, 5, 0), this.scene.add(e);
     const t = new Bu(16777215, 0.8);
     t.position.set(3, 5, 4), t.castShadow = !0, this.scene.add(t);
@@ -32571,7 +32573,7 @@ class Mk {
    * @returns {Promise<Object>} character 对象
    */
   async loadCharacter() {
-    return this.character = await El(this.characterKey), this.scene.add(this.character.root), this.poseCtrl = new sx(this.character.hips, {
+    return this.character = await El(this.characterKey), this.scene.add(this.character.root), this.poseCtrl = new ox(this.character.hips, {
       domElement: this.renderer.domElement,
       camera: this.camera
     }), console.log(`✅ 角色加载完成: ${this.characterKey} (${this.character.boneCount} 骨骼)`), this.character;
@@ -32768,7 +32770,7 @@ function Ak() {
   const n = document.createElement("style");
   return n.textContent = `.anim-panel { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #222; border-radius: 8px; overflow: hidden; color: #eee; } .anim-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #2a2a2a; border-bottom: 1px solid #333; } .anim-header h3 { margin: 0; font-size: 13px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; } .anim-close { background: transparent; border: none; color: #888; font-size: 18px; cursor: pointer; padding: 0 4px; line-height: 1; } .anim-close:hover { color: #fff; } .anim-content { padding: 12px; } .anim-section { margin-bottom: 16px; } .anim-section label { display: block; margin-bottom: 6px; font-size: 12px; color: #ccc; } .anim-section select, .anim-section input[type="file"] { width: 100%; padding: 8px; background: #333; border: 1px solid #444; border-radius: 4px; color: #eee; font-size: 13px; } .anim-section select:focus, .anim-section input[type="file"]:focus { outline: none; border-color: #0066cc; } .anim-btn-row { display: flex; gap: 8px; margin-bottom: 12px; } .anim-btn-row button { flex: 1; background: #333; color: #eee; border: 1px solid #444; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; transition: all 0.15s; } .anim-btn-row button:hover { background: #444; border-color: #555; } .anim-btn-row button:active { background: #555; } .anim-btn-row button:disabled { opacity: 0.5; cursor: not-allowed; } .anim-btn-row button.primary { background: #0066cc; border-color: #0088ff; } .anim-btn-row button.primary:hover { background: #0077dd; } .anim-slider-row { margin-bottom: 12px; } .anim-slider-row label { display: flex; justify-content: space-between; align-items: center; } .anim-slider-row input[type="range"] { width: 100%; margin-top: 4px; accent-color: #0066cc; } .anim-progress-bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 8px 0; cursor: pointer; } .anim-progress-fill { height: 100%; background: #0066cc; width: 0%; transition: width 0.05s linear; } .anim-time-row { display: flex; justify-content: space-between; font-size: 11px; color: #666; } .anim-info { font-size: 11px; color: #888; margin-top: 8px; padding-top: 8px; border-top: 1px solid #333; } .anim-info code { background: #333; padding: 1px 4px; border-radius: 3px; } .anim-status { padding: 8px 12px; background: #2a2a2a; border-radius: 4px; margin-bottom: 12px; font-size: 12px; } .anim-status.loading { background: #3a3a1a; color: #ffcc00; } .anim-status.ready { background: #1a3a1a; color: #00ff88; } .anim-status.error { background: #3a1a1a; color: #ff6666; }`, n;
 }
-const Jx = "http://127.0.0.1:8765";
+const Qx = "http://127.0.0.1:8765";
 function Tk({ root: n, toast: e, getCharacter: t, onImportToTimeline: i, getOptions: r = null }) {
   if (!n) return null;
   n.innerHTML = Rk(), n.appendChild(Pk());
@@ -32800,7 +32802,7 @@ function Tk({ root: n, toast: e, getCharacter: t, onImportToTimeline: i, getOpti
     n.style.display = "none";
   }), d.addEventListener("click", async () => {
     if (!y) return;
-    const v = o.value.trim() || Jx, R = l.value, T = c.checked;
+    const v = o.value.trim() || Qx, R = l.value, T = c.checked;
     d.disabled = !0, a.disabled = !0, p("上传中...（HMR2 推理较慢，请耐心等待）", "loading");
     const M = new FormData();
     M.append("video", y), M.append("characterKey", R), M.append("keyframe", String(T));
@@ -32836,7 +32838,7 @@ function Rk() {
   <div class="vp-content">
     <div class="vp-section">
       <label>后端服务地址</label>
-      <input type="text" id="vpServer" value="${Jx}" />
+      <input type="text" id="vpServer" value="${Qx}" />
     </div>
     <div class="vp-section">
       <label>选择视频文件</label>
@@ -33332,7 +33334,7 @@ function Hk({
   }
   if (un) {
     for (const z of un.options)
-      Xx.includes(z.value) || z.remove();
+      Yx.includes(z.value) || z.remove();
     ve(), un.addEventListener("change", async () => {
       const z = Nt.setView(un.value);
       if (ve(), Ae(), Nt.last?.dataUrl && ue()) {
@@ -34010,7 +34012,7 @@ function No(n) {
   const e = Number(n);
   return Number.isFinite(e) ? e < 0 ? 0 : e > 1 ? 1 : e : 0;
 }
-function Qx(n) {
+function ev(n) {
   return Array.isArray(n) && n.length === $k && n.every((e) => Number.isFinite(Number(e)));
 }
 function yb(n, e = ca) {
@@ -34025,7 +34027,7 @@ function xm(n, e, t, i = null) {
   const r = i ?? [0, 0, 0, 1];
   return yb(n, ca), yb(e, xl), aa.set(ca[0], ca[1], ca[2], ca[3]), gb.set(xl[0], xl[1], xl[2], xl[3]), aa.slerp(gb, No(t)), r[0] = aa.x, r[1] = aa.y, r[2] = aa.z, r[3] = aa.w, r;
 }
-function ev(n, e, t, i = null) {
+function tv(n, e, t, i = null) {
   const r = Math.max(n?.length ?? 0, e?.length ?? 0), s = Number(t), o = Number.isFinite(s) ? s : 0, a = i ?? new Array(r);
   for (let l = 0; l < r; l++) a[l] = Ci(n?.[l]) + (Ci(e?.[l]) - Ci(n?.[l])) * o;
   return a;
@@ -34337,11 +34339,11 @@ function Wk(n, e, t = {}) {
   };
   return i.frame(Sr(e), a);
 }
-const Lu = 24, tv = 12, nv = 6, jk = 6, iv = 3, Il = 30, Iu = 0.5, rv = ["static", "orbitLeft", "orbitRight", "dollyIn", "dollyOut"], sv = ["linear", "easeIn", "easeOut", "easeInOut"], Xk = Object.fromEntries(rv.map((n) => [n.toLowerCase(), n])), Yk = Object.fromEntries(sv.map((n) => [n.toLowerCase(), n])), Gr = (n) => String(n ?? "").trim().toLowerCase(), Fs = (n, e, t, i) => {
+const Lu = 24, nv = 12, iv = 6, jk = 6, rv = 3, Il = 30, Iu = 0.5, sv = ["static", "orbitLeft", "orbitRight", "dollyIn", "dollyOut"], ov = ["linear", "easeIn", "easeOut", "easeInOut"], Xk = Object.fromEntries(sv.map((n) => [n.toLowerCase(), n])), Yk = Object.fromEntries(ov.map((n) => [n.toLowerCase(), n])), Gr = (n) => String(n ?? "").trim().toLowerCase(), Fs = (n, e, t, i) => {
   const r = Number(n);
   return Number.isFinite(r) ? Math.min(t, Math.max(e, r)) : i;
 };
-function ov(n, e) {
+function av(n, e) {
   return n ? Object.prototype.hasOwnProperty.call(n, e) ? e : Object.keys(n).find((t) => t.split("#")[0] === e) ?? null : null;
 }
 function _b(n) {
@@ -34357,12 +34359,12 @@ function qk(n) {
   const e = [];
   for (const t of n) {
     const i = Gr(t?.action);
-    av[i] && e.push({ joint: String(t?.joint ?? "").trim(), action: i, amount: Fs(t?.amount, 0, 1, 0.5) });
+    lv[i] && e.push({ joint: String(t?.joint ?? "").trim(), action: i, amount: Fs(t?.amount, 0, 1, 0.5) });
   }
   return e.slice(0, 6);
 }
 function Kk(n) {
-  const e = Array.isArray(n) ? n.slice(0, iv) : n && typeof n == "object" ? [n] : [], t = [];
+  const e = Array.isArray(n) ? n.slice(0, rv) : n && typeof n == "object" ? [n] : [], t = [];
   for (const i of e) {
     const r = String(i?.prop ?? i?.propKey ?? "").trim();
     if (!r) continue;
@@ -34391,7 +34393,7 @@ function Jk(n) {
   const e = n?.beats ?? n?.timeline ?? n?.segments;
   if (!Array.isArray(e) || !e.length) return { beats: [], dropped: [], seconds: 0 };
   const t = [], i = [];
-  for (const s of e.slice(0, tv)) {
+  for (const s of e.slice(0, nv)) {
     const o = String(s?.action ?? "").trim(), a = s?.source ?? s?.pose ?? s, l = _b(a);
     if (!l) {
       i.push({
@@ -34406,7 +34408,7 @@ function Jk(n) {
       blend: c && !((d) => d && d.kind === l.kind && (d.kind === "file" ? d.data === l.data : d.key === l.key))(c) ? { source: c, weight: Fs(s?.blend?.weight ?? s?.blendWeight, 0, 1, 0.5) } : null,
       modify: qk(s?.modify ?? s?.mods),
       prop: Kk(s?.prop ?? s?.props),
-      seconds: Fs(s?.seconds ?? s?.duration, 0.2, nv, 2),
+      seconds: Fs(s?.seconds ?? s?.duration, 0.2, iv, 2),
       easing: Yk[Gr(s?.easing)] ?? "easeOut",
       camera: Xk[Gr(s?.camera)] ?? "static",
       speed: Fs(s?.speed, 0.25, 3, 1),
@@ -34470,7 +34472,7 @@ const Qk = {
   ["腰", "spine"],
   ["身", "spine"],
   ["胸", "spine"]
-], av = {
+], lv = {
   raise: { part: "arm", axis: "Z", left: 1, right: -1, deg: 90 },
   lower: { part: "arm", axis: "Z", left: -1, right: 1, deg: 90 },
   forward: { part: "arm", axis: "Y", left: -1, right: 1, deg: 90 },
@@ -34500,30 +34502,30 @@ function Hd(n, e, t) {
   const i = Mu([1, 0, 0], vr(n)), r = Mu([0, 1, 0], vr(e)), s = Mu([0, 0, 1], vr(t));
   return vo(Lo(Lo(i, r), s));
 }
-function lv(n, e, t) {
+function cv(n, e, t) {
   const i = Array.isArray(n?.quaternion) && n.quaternion.length === 4 ? n.quaternion : [0, 0, 0, 1], r = t === "X" ? Hd(e, 0, 0) : t === "Y" ? Hd(0, e, 0) : Hd(0, 0, e);
   return { ...n, quaternion: vo(Lo(i, r)) };
 }
 function iD(n, e) {
   const t = Number(e);
   if (!Number.isFinite(t) || !t) return n;
-  const i = { ...n }, r = ov(n, "Hips");
-  return r && (i[r] = lv(n[r], t, "Y")), i;
+  const i = { ...n }, r = av(n, "Hips");
+  return r && (i[r] = cv(n[r], t, "Y")), i;
 }
 function rD(n, e) {
   if (!e?.length) return n;
   const t = { ...n };
   for (const i of e) {
-    const r = av[i?.action];
+    const r = lv[i?.action];
     if (!r) continue;
     const s = tD(i.joint) ?? r.part, o = nD(i.joint), a = No(i.amount ?? 0.5);
     for (const l of Qk[s] ?? []) {
       const c = l.startsWith("Left") ? "Left" : l.startsWith("Right") ? "Right" : "";
       if (c && !o.includes(c)) continue;
-      const u = ov(t, l);
+      const u = av(t, l);
       if (!u) continue;
       const h = c === "Right" ? r.right : r.left;
-      t[u] = lv(t[u], r.deg * a * h, r.axis);
+      t[u] = cv(t[u], r.deg * a * h, r.axis);
     }
   }
   return t;
@@ -34533,7 +34535,7 @@ function sD(n, e, t) {
   for (const o of r) {
     const a = n?.[o], l = e?.[o];
     !a && !l || (s[o] = {
-      position: ev(a?.position ?? l?.position ?? [0, 0, 0], l?.position ?? a?.position ?? [0, 0, 0], i),
+      position: tv(a?.position ?? l?.position ?? [0, 0, 0], l?.position ?? a?.position ?? [0, 0, 0], i),
       quaternion: xm(a?.quaternion ?? l?.quaternion ?? [0, 0, 0, 1], l?.quaternion ?? a?.quaternion ?? [0, 0, 0, 1], i)
     });
   }
@@ -34793,18 +34795,18 @@ function yD(n = {}) {
     /* 动作词表：宿主把 LLM 的中文动作词解析成 source 之前先拿这份，控件也只认这份 */
     "motion/list": () => ({
       motions: n.motions?.() ?? [],
-      cameras: rv,
-      easings: sv,
+      cameras: sv,
+      easings: ov,
       fps: Lu,
-      maxBeats: tv,
-      maxSeconds: nv,
+      maxBeats: nv,
+      maxSeconds: iv,
       /* 道具通道的词表：模型只写道具 key、骨骼名与飞行枚举，坐标与四元数一律不写 */
       props: n.getPropRuntime?.()?.options?.() ?? [],
       bones: n.getPropRuntime?.()?.boneListOf?.(n.getHips?.() ?? null) ?? [],
       flight: ym,
       /* 射程档位带米数给提示词用：模型只挑档位名，米数由姿势工程算 */
       ranges: Object.entries(cp).map(([o, a]) => ({ key: o, meters: a })),
-      maxPropsPerBeat: iv,
+      maxPropsPerBeat: rv,
       releaseAt: Iu,
       /* 根运动通道：模型只写目标坐标（米）与可选朝向（度），不写骨骼数值；
          不写 move 的拍原地做动作，写了的拍在拍内平移到目标 */
@@ -35124,7 +35126,7 @@ function TD(n) {
   const e = Ji(n);
   return e ? e.curve : [...ED.curve];
 }
-const cv = (n, e) => 1 - 3 * e + 3 * n, uv = (n, e) => 3 * e - 6 * n, hv = (n) => 3 * n, Nu = (n, e, t) => ((cv(e, t) * n + uv(e, t)) * n + hv(e)) * n, RD = (n, e, t) => 3 * cv(e, t) * n * n + 2 * uv(e, t) * n + hv(e), Sb = 1e-7, PD = 8, CD = 24;
+const uv = (n, e) => 1 - 3 * e + 3 * n, hv = (n, e) => 3 * e - 6 * n, dv = (n) => 3 * n, Nu = (n, e, t) => ((uv(e, t) * n + hv(e, t)) * n + dv(e)) * n, RD = (n, e, t) => 3 * uv(e, t) * n * n + 2 * hv(e, t) * n + dv(e), Sb = 1e-7, PD = 8, CD = 24;
 function LD(n, e, t) {
   let i = n;
   for (let o = 0; o < PD; o++) {
@@ -35158,7 +35160,7 @@ function ND(n) {
   const [e, t, i, r] = TD(n);
   return ID(e, t, i, r);
 }
-function dv(n, e) {
+function fv(n, e) {
   const t = Number(e), i = Number.isFinite(t) ? t < 0 ? 0 : t > 1 ? 1 : t : 0, s = ND(n)(i);
   return Number.isFinite(s) ? s < 0 ? 0 : s > 1 ? 1 : s : i;
 }
@@ -35166,7 +35168,7 @@ function vl(n) {
   const e = Ji(n);
   return e ? e.key === "custom" ? `自定义 ${e.curve.map((t) => +t.toFixed(2)).join(", ")}` : e.label : "默认";
 }
-const fv = ".clip.json", Sm = ["position", "quaternion"], hc = { position: 3, quaternion: 4 }, Ni = 30, eh = 5, Bo = 1e-9;
+const pv = ".clip.json", Sm = ["position", "quaternion"], hc = { position: 3, quaternion: 4 }, Ni = 30, eh = 5, Bo = 1e-9;
 function ko(n) {
   return String(n ?? "").replace(/^mixamorig\d*[:._\-]*/i, "").replace(/^mixamorig/i, "");
 }
@@ -35177,7 +35179,7 @@ function kD(n, e, t) {
   const r = Array.isArray(n.value) ? n.value : Array.isArray(n.values) ? n.values : null;
   if (!r || r.length !== e) return null;
   const s = r.map(Number);
-  return !s.every((o) => Number.isFinite(o)) || t === "quaternion" && !Qx(s) ? null : { time: i, value: s, easing: Ji(n.easing) };
+  return !s.every((o) => Number.isFinite(o)) || t === "quaternion" && !ev(s) ? null : { time: i, value: s, easing: Ji(n.easing) };
 }
 function wm(n, e = {}) {
   const t = e.strict === !0, i = ko(String(n?.bone ?? "")), r = n?.channel, s = hc[r];
@@ -35282,13 +35284,13 @@ function ic(n, e, t = null, i = {}) {
     const b = h + d >> 1;
     a[b].time <= c ? h = b : d = b;
   }
-  const f = a[h], g = a[d], y = g.time - f.time, m = y > Bo ? (c - f.time) / y : 0, p = dv(f.easing ?? l, m);
+  const f = a[h], g = a[d], y = g.time - f.time, m = y > Bo ? (c - f.time) / y : 0, p = fv(f.easing ?? l, m);
   if (r === "quaternion") return xm(f.value, g.value, p, o);
   for (let b = 0; b < s; b++)
     o[b] = (f.value[b] ?? 0) + ((g.value[b] ?? 0) - (f.value[b] ?? 0)) * p;
   return o;
 }
-function pv(n, e, t = {}) {
+function mv(n, e, t = {}) {
   const i = t.bones ? new Set(t.bones) : null, r = Pm(n, e, t);
   for (const s of n?.tracks ?? []) {
     if (i && !i.has(s.bone)) continue;
@@ -35297,8 +35299,8 @@ function pv(n, e, t = {}) {
   }
   return r;
 }
-const Tm = 1e-6, mv = 1e-6;
-function gv(n) {
+const Tm = 1e-6, gv = 1e-6;
+function yv(n) {
   if (!n || typeof n != "object") return null;
   const e = Number(n.time);
   if (!Number.isFinite(e)) return null;
@@ -35315,7 +35317,7 @@ function gv(n) {
     }
     if (Array.isArray(o.quaternion)) {
       const c = o.quaternion.map(Number);
-      Qx(c) && (l.quaternion = c);
+      ev(c) && (l.quaternion = c);
     }
     Object.keys(l).length && (i[a] = l);
   }
@@ -35327,7 +35329,7 @@ function gv(n) {
 function Rm(n) {
   const e = [];
   (Array.isArray(n) ? n : []).forEach((i, r) => {
-    const s = gv(i);
+    const s = yv(i);
     s && e.push({ ...s, _order: r });
   }), e.sort((i, r) => i.time - r.time || i._order - r._order);
   const t = [];
@@ -35341,7 +35343,7 @@ function Rm(n) {
   }
   return t;
 }
-function yv(n, e) {
+function bv(n, e) {
   const t = n?.poseKeys?.[Number(e)];
   if (!t) return null;
   const i = {};
@@ -35351,7 +35353,7 @@ function yv(n, e) {
   }
   return { time: t.time, pose: i, easing: t.easing };
 }
-function bv(n, e) {
+function _v(n, e) {
   let t = 0, i = 0, r = 0;
   for (const [s, o] of Object.entries(n ?? {})) {
     const a = e?.[s];
@@ -35359,9 +35361,9 @@ function bv(n, e) {
   }
   return { quat: t, pos: i, bones: r };
 }
-function _v(n, e) {
-  const t = bv(n, e);
-  return t.quat <= Tm && t.pos <= mv;
+function xv(n, e) {
+  const t = _v(n, e);
+  return t.quat <= Tm && t.pos <= gv;
 }
 function Pm(n, e, t = {}) {
   const i = n?.poseKeys ?? [], r = {};
@@ -35380,7 +35382,7 @@ function Pm(n, e, t = {}) {
       }
       a = i[h], l = i[d];
       const f = l.time - a.time;
-      c = dv(a.easing ?? t.easing ?? null, f > Bo ? (o - a.time) / f : 0);
+      c = fv(a.easing ?? t.easing ?? null, f > Bo ? (o - a.time) / f : 0);
     }
   }
   for (const u of /* @__PURE__ */ new Set([...Object.keys(a.pose), ...Object.keys(l?.pose ?? {})])) {
@@ -35388,32 +35390,32 @@ function Pm(n, e, t = {}) {
     const h = a.pose?.[u], d = l?.pose?.[u], f = {};
     h?.quaternion && d?.quaternion ? f.quaternion = xm(h.quaternion, d.quaternion, c) : h?.quaternion ? f.quaternion = [...h.quaternion] : d?.quaternion && (f.quaternion = [...d.quaternion]);
     const g = h?.position, y = d?.position;
-    g && y ? f.position = ev(g, y, c) : g ? f.position = [...g] : y && (f.position = [...y]), Object.keys(f).length && (r[u] = f);
+    g && y ? f.position = tv(g, y, c) : g ? f.position = [...g] : y && (f.position = [...y]), Object.keys(f).length && (r[u] = f);
   }
   return r;
 }
 function vp(n, e, t, i = {}) {
   if (!n) throw new Error("recordPoseKey: 缺少 clip");
-  const r = gv({ time: e, pose: t, easing: i.easing });
+  const r = yv({ time: e, pose: t, easing: i.easing });
   if (!r) return { clip: n, added: !1, reason: "姿势数据为空或不合法" };
   const s = Rm(n.poseKeys ?? []);
   if (i.force !== !0) {
     let o = s.findIndex((a) => a.time >= r.time);
     o < 0 && (o = s.length);
     for (const a of [s[o - 1], s[o]].filter(Boolean))
-      if (_v(a.pose, r.pose))
+      if (xv(a.pose, r.pose))
         return Math.abs(a.time - r.time) < Bo ? (a.pose = r.pose, i.easing !== void 0 && (a.easing = Ji(i.easing)), { clip: { ...n, poseKeys: s }, added: !0, reason: "已覆盖同刻的姿势关键帧" }) : { clip: n, added: !1, reason: "与相邻姿势关键帧相同，已跳过" };
   }
   return s.push(r), s.sort((o, a) => o.time - a.time), { clip: { ...n, poseKeys: s }, added: !0, reason: "" };
 }
-function xv(n, e) {
+function vv(n, e) {
   if (!n) throw new Error("removePoseKey: 缺少 clip");
   const t = (n.poseKeys ?? []).slice(), i = Number(e);
   if (!Number.isInteger(i) || i < 0 || i >= t.length)
     throw new Error(`removePoseKey: 索引越界 ${e}（只有 ${t.length} 个姿势关键帧）`);
   return t.splice(i, 1), { ...n, poseKeys: t };
 }
-function vv(n, e, t) {
+function Mv(n, e, t) {
   if (!n) throw new Error("poseKeySetEasing: 缺少 clip");
   const i = (n.poseKeys ?? []).slice(), r = Number(e);
   if (!Number.isInteger(r) || r < 0 || r >= i.length)
@@ -35425,12 +35427,12 @@ function nh(n, e) {
   const t = n.start || 0, i = n.speed || 1, r = (e - t) * i + (n.offset || 0);
   return r < 0 ? null : r;
 }
-function Mv(n, e, t) {
+function Sv(n, e, t) {
   if (!n || n.muted) return !1;
   const i = nh(n, e);
   return i === null ? !1 : n.loop ? !0 : i <= t + 1e-9;
 }
-function Sv({
+function wv({
   id: n,
   name: e = "泳道",
   clipId: t = null,
@@ -35452,31 +35454,31 @@ const DD = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   CHANNELS: Sm,
   CHANNEL_SIZE: hc,
-  CLIP_EXT: fv,
+  CLIP_EXT: pv,
   DEFAULT_ANIM_DURATION: eh,
   DEFAULT_FPS: Ni,
-  POSE_SAME_POS_DELTA: mv,
+  POSE_SAME_POS_DELTA: gv,
   POSE_SAME_QUAT_DELTA: Tm,
   TIME_EPS: Bo,
   clipContentEnd: Am,
   clipDuration: Yi,
   floorOf: Hs,
-  isSamePose: _v,
-  laneActiveAt: Mv,
+  isSamePose: xv,
+  laneActiveAt: Sv,
   laneTimeAt: nh,
-  makeLane: Sv,
+  makeLane: wv,
   makeTrack: th,
   migrateClip: ku,
   normalizePoseKeys: Rm,
   normalizeTrack: wm,
   poseAt: Pm,
-  poseKeyAt: yv,
-  poseKeySetEasing: vv,
-  poseRecordsDelta: bv,
+  poseKeyAt: bv,
+  poseKeySetEasing: Mv,
+  poseRecordsDelta: _v,
   quantizeToFrame: yr,
   recordPoseKey: vp,
-  removePoseKey: xv,
-  sampleClip: pv,
+  removePoseKey: vv,
+  sampleClip: mv,
   sampleTrack: ic,
   setClipMinDuration: xp,
   stripPrefix: ko,
@@ -35971,7 +35973,7 @@ function FD(n, e = {}) {
     const Ne = Ae();
     Ee.textContent = ae.isPlaying ? "⏸ 暂停" : "▶ 播放", q.textContent = ae.loop ? "↻ 循环：开" : "↻ 循环：关", On || (oe.max = String(Math.max(Ne, we)), oe.value = String(yr(Math.min(ae.time, Ne)))), Me.textContent = `${ve(ae.time)} / ${ve(Ne)}`, Me.title = `当前 ${ae.time.toFixed(3)}s ／ 总长 ${Ne.toFixed(3)}s（${Ni}fps）`, ie.value = String(ae.speed ?? 1), Le.textContent = G() ? "⚡ AutoKey：开" : "⚡ AutoKey：关", Le.classList.toggle("primary", G()), be(), It(ge?.clip);
     const je = Tt(), Ze = je >= 0 ? ge?.clip?.poseKeys?.[je] : null;
-    Dt.disabled = je < 0, Ze ? (et.textContent = `已选中姿势帧 #${je} @ ${ve(Ze.time)}`, et.classList.add("active")) : (et.textContent = "未选中姿势帧", et.classList.remove("active")), document.activeElement !== mt && (mt.value = Ji(E())?.key ?? Xl), Je.disabled = je < 0, document.activeElement !== Je && (Je.value = Ji(yv(ge?.clip, je))?.key ?? ""), ge && ee(), pe(ge), zo(), Cr(), Ke(Ne), H(), ur();
+    Dt.disabled = je < 0, Ze ? (et.textContent = `已选中姿势帧 #${je} @ ${ve(Ze.time)}`, et.classList.add("active")) : (et.textContent = "未选中姿势帧", et.classList.remove("active")), document.activeElement !== mt && (mt.value = Ji(E())?.key ?? Xl), Je.disabled = je < 0, document.activeElement !== Je && (Je.value = Ji(bv(ge?.clip, je))?.key ?? ""), ge && ee(), pe(ge), zo(), Cr(), Ke(Ne), H(), ur();
     const Pt = Math.max(0, Math.min(1, Ne > 0 ? ae.time / Ne : 0)), gt = [
       ...it.querySelectorAll(".tl-playhead-mark"),
       ...$.querySelectorAll(".tl-playhead-mark"),
@@ -36617,11 +36619,11 @@ function qD(n, e, t) {
     }
   return i;
 }
-function wv(n) {
+function Ev(n) {
   return Math.ceil(n / 4) * 4;
 }
 function Yd(n, e = 0) {
-  const t = wv(n.byteLength);
+  const t = Ev(n.byteLength);
   if (t !== n.byteLength) {
     const i = new Uint8Array(t);
     if (i.set(new Uint8Array(n)), e !== 0)
@@ -36863,7 +36865,7 @@ class KD {
     }
     let l = e.itemSize * a;
     s === jt.ARRAY_BUFFER && (l = Math.ceil(l / 4) * 4);
-    const c = wv(r * l), u = new DataView(new ArrayBuffer(c));
+    const c = Ev(r * l), u = new DataView(new ArrayBuffer(c));
     let h = 0;
     for (let g = i; g < i + r; g++) {
       for (let y = 0; y < e.itemSize; y++) {
@@ -37848,7 +37850,7 @@ function wF(n, e = {}) {
     return N.warnings.length && C?.toast?.show(N.warnings.join(" ｜ ")), N;
   }
   function Y(S, { pose: N = !1, snap: O = !1 } = {}) {
-    const W = new sx({
+    const W = new ox({
       scene: r,
       camera: s,
       renderer: o,
@@ -38016,7 +38018,7 @@ function wF(n, e = {}) {
     return Ve && qn(), E.holder.add(N.root), he(), A = Y(E, { pose: O, snap: W }), r.updateMatrixWorld(!0), C?.setModelSelect(S), C?.syncModeUI(), C?.syncPropUI?.(), C?.syncBodyShapeUI?.(), C?.syncHandUI?.(), C?.toast.show(`已切换素体：${N.cfg.label}${re ? ` · 摘下 ${re} 个物体（挂点随旧骨架销毁）` : ""}`), E.char;
   }
   function nt({ view: S = "front", size: N = 512 } = {}) {
-    return A ? dx({
+    return A ? fx({
       renderer: o,
       scene: r,
       camera: s,
@@ -38068,7 +38070,7 @@ function wF(n, e = {}) {
     presets: () => Object.entries(cs).map(([S, N]) => ({ key: S, label: N.label, group: N.group })),
     formats: tc,
     sizes: CL,
-    views: Object.keys(hx).map((S) => ({ key: S, label: ot[S] ?? S })),
+    views: Object.keys(dx).map((S) => ({ key: S, label: ot[S] ?? S })),
     looks: Object.entries(ai).map(([S, N]) => ({ key: S, label: N.label })),
     switchCharacter: (S) => Xe(S),
     addMember: (S) => me(S),
@@ -38108,7 +38110,7 @@ function wF(n, e = {}) {
     for (let wt = 0; wt <= ye; wt += 1) {
       const bt = W * wt / ye;
       Be.push(bt);
-      const Ht = pv(S, bt);
+      const Ht = mv(S, bt);
       for (const [Ut, Ct] of Object.entries(Ht)) {
         const hn = re.map[Ut];
         if (!hn) continue;
@@ -38128,7 +38130,7 @@ function wF(n, e = {}) {
       for (let Ct = 3; Ct < Ht.length; Ct += 1) Math.abs(Ht[Ct] - Ht[Ct - 3]) > 1e-6 && (Ut = !0);
       Ut && at.push(new Ro(`${wt}.position`, Be, Ht));
     }
-    return at.length ? new u_(S.name || "clip", W, at) : null;
+    return at.length ? new h_(S.name || "clip", W, at) : null;
   }
   function Je() {
     return new Promise((S, N) => {
@@ -38156,7 +38158,7 @@ function wF(n, e = {}) {
   }
   function mt({ meta: S = {}, view: N = null, withOpenPose: O = !0 } = {}) {
     const W = w.map(
-      (ye, Be) => ix({
+      (ye, Be) => rx({
         hips: ye.char.hips,
         bindPose: ye.bindPose,
         rig: {
@@ -38204,7 +38206,7 @@ function wF(n, e = {}) {
     });
   }
   async function Bt(S, { applyView: N = !0, addMissing: O = !0, replace: W = !0 } = {}) {
-    const re = $_(S);
+    const re = G_(S);
     if (!re.ok)
       return {
         ok: !1,
@@ -38227,7 +38229,7 @@ function wF(n, e = {}) {
     const ye = [...re.warnings], Be = [], Ve = Bl(S), at = w.filter((lt) => lt?.char?.hips).map((lt) => ({ key: lt.char?.cfg?.key ?? null, x: lt.holder.position.x, active: lt === E })).sort((lt, cn) => lt.x - cn.x || Number(cn.active) - Number(lt.active)).map((lt) => lt.key), wt = _C({
       subjects: Ve.slice().sort((lt, cn) => (Number(lt?.root?.position?.[0]) || 0) - (Number(cn?.root?.position?.[0]) || 0)),
       stageKeys: at
-    }), bt = wt.map((lt) => lt.subject), Ht = wt.map((lt) => ({ baseKey: lt.baseKey ?? null, source: lt.source })), Ut = B_(S), Ct = z_(S), hn = Math.min(bt.length, go), dn = [];
+    }), bt = wt.map((lt) => lt.subject), Ht = wt.map((lt) => ({ baseKey: lt.baseKey ?? null, source: lt.source })), Ut = z_(S), Ct = H_(S), hn = Math.min(bt.length, go), dn = [];
     let Bn = 0, Vi = 0;
     if (W) {
       Vi = b.count, b.clearAll();
@@ -38257,7 +38259,7 @@ function wF(n, e = {}) {
         Be.push(`${lt.label ?? lt.id}: 找不到目标素体`);
         continue;
       }
-      const tr = rx({
+      const tr = sx({
         hips: Vn.char.hips,
         bindPose: Vn.bindPose,
         subject: lt,
@@ -38299,7 +38301,7 @@ function wF(n, e = {}) {
     x.clear();
     const si = await x.applySubjects(Ct);
     ye.push(...si.warnings), Be.push(...si.errors.map((lt) => `参考图：${lt}`)), Ct.length > si.applied && ye.push(`参考图套上 ${si.applied} / ${Ct.length} 张`);
-    const Lr = H_(S);
+    const Lr = $_(S);
     let Ir = 0;
     for (const lt of Lr) {
       const cn = L.adopt(lt);
@@ -38642,7 +38644,7 @@ function wF(n, e = {}) {
     if (!E?.player?.clip) return !1;
     const N = E.player.clip;
     try {
-      N.poseKeys = xv(N, S).poseKeys;
+      N.poseKeys = vv(N, S).poseKeys;
     } catch (O) {
       return C?.toast.show(O.message), !1;
     }
@@ -38652,7 +38654,7 @@ function wF(n, e = {}) {
     if (!E?.player?.clip) return !1;
     const O = E.player.clip;
     try {
-      O.poseKeys = vv(O, S, N).poseKeys;
+      O.poseKeys = Mv(O, S, N).poseKeys;
     } catch (W) {
       return C?.toast.show(W.message), !1;
     }
@@ -38799,7 +38801,7 @@ function wF(n, e = {}) {
           b.flyProp(at, { hips: O, bone: Ve.bone, vector: null, travel: 0 });
           continue;
         }
-        Be ??= cx({ bowHand: St(O, re), nockHand: St(O, ye) }), b.flyProp(at, {
+        Be ??= ux({ bowHand: St(O, re), nockHand: St(O, ye) }), b.flyProp(at, {
           hips: O,
           /* 脱手点从握弓手算：箭尾留在弓上，而不是留在拉满的那只手 */
           bone: re,
@@ -38916,7 +38918,7 @@ function wF(n, e = {}) {
     const N = zo(S);
     if (!N || !E) return !1;
     const O = (E.clips ?? []).find((ye) => ye.id === (S ?? E.player?.clip?.id)), W = String(O?.name || O?.id || "animation").replace(/[\\/:*?"<>|]/g, "_"), re = document.createElement("a");
-    return re.href = URL.createObjectURL(new Blob([N], { type: "application/json" })), re.download = `${W}${fv}`, document.body.appendChild(re), re.click(), re.remove(), setTimeout(() => URL.revokeObjectURL(re.href), 2e3), !0;
+    return re.href = URL.createObjectURL(new Blob([N], { type: "application/json" })), re.download = `${W}${pv}`, document.body.appendChild(re), re.click(), re.remove(), setTimeout(() => URL.revokeObjectURL(re.href), 2e3), !0;
   }
   function qs(S, { samples: N = 12 } = {}) {
     if (!E || !A || !S?.length) return null;
@@ -39095,7 +39097,7 @@ function wF(n, e = {}) {
     if (!Be || !Be.player) return null;
     const Ve = Be.clips.find((wt) => wt.id === N) || Be.clips[0];
     if (!Ve) return null;
-    const at = Sv({
+    const at = wv({
       id: `lane-${le++}`,
       name: ye ?? `泳道 ${se.length + 1}`,
       instId: String(Be.id),
@@ -39159,7 +39161,7 @@ function wF(n, e = {}) {
         W.player.time = ye;
         continue;
       }
-      Mv(O, ne, re) && W.player.seek(ye);
+      Sv(O, ne, re) && W.player.seek(ye);
     }
   }
   function ge(S) {
@@ -39801,7 +39803,7 @@ function wF(n, e = {}) {
     handParams: (S = "Left") => A?.handParams?.(S) ?? null,
     /* 道具柄轴 vs 身体胶囊（E2E 断言「握进手里不穿模」：与 attachGrip 共用同一套胶囊口径）*/
     capsuleKeys: () => E?.char?.hips ? Ds(E.char.hips).capsules.map((S) => S.key) : [],
-    propProbe: (S, N = []) => E?.char?.hips ? wl([x_(S, "probe")], Ds(E.char.hips).capsules, { excludeKeys: N }) : null,
+    propProbe: (S, N = []) => E?.char?.hips ? wl([v_(S, "probe")], Ds(E.char.hips).capsules, { excludeKeys: N }) : null,
     /** 照参数落手骨（握姿：屈/展照柄半径量测的那份）。只写指骨，绝不碰腕骨 ——
         走 gestureBoneEulers 时手势表里的 palmTilt/palmRoll 缺省值是 0，会把腕骨欧拉写成 0，
         导出时两腕退化成绑定值被跳过，卡片再打开就没有腕姿态（手跟着前臂走，看着就没握住）。 */
@@ -39813,7 +39815,7 @@ function wF(n, e = {}) {
     },
     /** 一键手势落骨（不经 UI：只动手骨，身体姿态与走位照旧不动） */
     applyHandGesture: (S, N = "Left") => {
-      const O = q_(N, S);
+      const O = K_(N, S);
       if (!O) return { ok: !1, error: `没有这个手势：${S}` };
       const W = A?.applyHandPose(O, { history: !1, label: "手势" });
       return C?.syncHandUI?.(), W ?? { ok: !1, error: "当前角色还没有装载好" };

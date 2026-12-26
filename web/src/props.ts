@@ -105,6 +105,7 @@ export interface PropsPanel {
 export function createPropsPanel(
   stage: StageController,
   makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
+  hooks?: { onAdded?: () => void },
 ): PropsPanel {
   const modal = makeModal({ storageKey: "neo_studio_director_propmodal", scope: "director" });
 
@@ -271,6 +272,7 @@ export function createPropsPanel(
     paintGrid();
     await refresh();
     toast(tf("已放上道具：{0}", hit.label));
+    hooks?.onAdded?.();
   }
 
   /** 场上道具一行一件：落点写在行上（面板不猜坐标，舞台算完报回来） */

@@ -3,3 +3,5 @@ node_modules/
 *.tmp
 .kilo
 .playwright-mcp/
+scripts/blender/scenes/out/
+scripts/blender/scenes/__pycache__/

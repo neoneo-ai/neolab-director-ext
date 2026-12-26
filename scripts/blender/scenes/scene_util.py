@@ -1,0 +1,397 @@
+"""
+scene_util.py — Blender 程序化建景脚本的共用搭建/渲染/导出助手（build_interior / build_stage 用）。
+
+坐标系：Z-up、米；**表演地面 = z 0**（three.js 侧 y=0 即站立面，角色装进场景就落在地板/台面上）。
+每个场景脚本只做「建 + 渲 + 导出」：
+    blender -b -P build_xxx.py -- --out <dir> [--engine CYCLES] [--samples N] [--resx W --resy H]
+产物：<dir>/<scene>.png 预览帧 + <dir>/<scene>.glb 导演台布景（Y-up，含相机与灯光）。
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+
+def parse_args():
+    """blender -b -P x.py -- --key value … → dict（与 render_scene.py 同一约定）。"""
+    argv = sys.argv
+    cut = argv.index("--") + 1 if "--" in argv else len(argv)
+    rest = argv[cut:]
+    out = {}
+    i = 0
+    while i < len(rest):
+        token = rest[i]
+        if token.startswith("--"):
+            key = token[2:]
+            if i + 1 < len(rest) and not rest[i + 1].startswith("--"):
+                out[key] = rest[i + 1]
+                i += 2
+            else:
+                out[key] = True
+                i += 1
+        else:
+            i += 1
+    return out
+
+
+def reset_scene():
+    bpy.ops.wm.read_homefile(use_empty=True)
+
+
+def mat(name, color, roughness=0.6, metallic=0.0, emission=None, emission_strength=0.0,
+        transmission=0.0, sheen=None, alpha=1.0):
+    """Principled 材质快设：节点名随 UI 语言本地化（中文档叫「原理化 BSDF」），按 type 找；
+    插口名各版本有漂移且不吃本地化，逐个候选名尝试。"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        bsdf = m.node_tree.nodes.new("ShaderNodeBsdfPrincipled")
+
+    def put(names, value):
+        for cand in names:
+            if cand in bsdf.inputs:
+                bsdf.inputs[cand].default_value = value
+                return
+
+    put(("Base Color",), (*color, 1.0))
+    put(("Roughness",), roughness)
+    put(("Metallic",), metallic)
+    put(("Alpha",), alpha)
+    put(("Transmission Weight", "Transmission"), transmission)
+    if sheen is not None:
+        put(("Sheen Weight", "Sheen"), sheen)
+    if emission is not None:
+        put(("Emission Color", "Emission"), (*emission, 1.0))
+        put(("Emission Strength",), emission_strength)
+    return m
+
+
+def assign(obj, material):
+    obj.data.materials.clear()
+    obj.data.materials.append(material)
+    return obj
+
+
+def _link(obj):
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def box(name, size, loc, material=None, bevel=0.0, rot=(0.0, 0.0, 0.0)):
+    """轴对齐长方体（size=三边长）：直接建顶点，避开 ops/scale，bevel 宽度才均匀。"""
+    sx, sy, sz = size
+    verts = [(-sx / 2, -sy / 2, -sz / 2), (sx / 2, -sy / 2, -sz / 2),
+             (sx / 2, sy / 2, -sz / 2), (-sx / 2, sy / 2, -sz / 2),
+             (-sx / 2, -sy / 2, sz / 2), (sx / 2, -sy / 2, sz / 2),
+             (sx / 2, sy / 2, sz / 2), (-sx / 2, sy / 2, sz / 2)]
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = _link(bpy.data.objects.new(name, mesh))
+    obj.location = loc
+    obj.rotation_euler = rot
+    if bevel > 0:
+        b = obj.modifiers.new("Bevel", "BEVEL")
+        b.width = bevel
+        b.segments = 3
+    if material:
+        assign(obj, material)
+    return obj
+
+
+def cylinder(name, radius, depth, loc, material=None, rot=(0.0, 0.0, 0.0), verts=32):
+    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, vertices=verts,
+                                        location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    if material:
+        assign(obj, material)
+    return obj
+
+
+def cone(name, r1, r2, depth, loc, material=None, rot=(0.0, 0.0, 0.0), verts=32):
+    bpy.ops.mesh.primitive_cone_add(radius1=r1, radius2=r2, depth=depth, vertices=verts,
+                                    location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    if material:
+        assign(obj, material)
+    return obj
+
+
+def plane(name, size, loc, material=None, rot=(0.0, 0.0, 0.0)):
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = (size[0], size[1], 1.0)
+    if material:
+        assign(obj, material)
+    return obj
+
+
+def sphere(name, radius, loc, material=None, subdiv=2):
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=radius, subdivisions=subdiv, location=loc)
+    obj = bpy.context.active_object
+    obj.name = name
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    if material:
+        assign(obj, material)
+    return obj
+
+
+def curtain(name, width, height, pleats=10, amp=0.12, loc=(0, 0, 0), rot=(0, 0, 0), material=None):
+    """褶皱幕布：XZ 网格细分后按正弦沿 Y 位移（越靠顶部褶越深），Solidify 出厚度。"""
+    mesh = bpy.data.meshes.new(name)
+    obj = _link(bpy.data.objects.new(name, mesh))
+    sx = max(24, pleats * 6)
+    sy = 8
+    verts, faces = [], []
+    for j in range(sy + 1):
+        t = j / sy
+        for i in range(sx + 1):
+            x = -width / 2 + width * i / sx
+            y = amp * (0.35 + 0.65 * t) * math.sin(x / width * pleats * 2.0 * math.pi)
+            verts.append((x, y, height * t))
+    for j in range(sy):
+        for i in range(sx):
+            a = j * (sx + 1) + i
+            faces.append((a, a + 1, a + sx + 2, a + sx + 1))
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    obj.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.04
+    obj.location = loc
+    obj.rotation_euler = rot
+    if material:
+        assign(obj, material)
+    return obj
+
+
+def volume_scatter(name, density=0.02, color=(1, 1, 1), anisotropy=0.3):
+    """纯体积材质（无表面）：让聚光灯在 Cycles 里出可见光束。"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    try:
+        vol = nt.nodes.new("ShaderNodeVolumePrincipled")
+        vol.inputs["Color"].default_value = (*color, 1.0)
+        vol.inputs["Anisotropy"].default_value = anisotropy
+    except RuntimeError:
+        vol = nt.nodes.new("ShaderNodeVolumeScatter")
+        vol.inputs["Color"].default_value = (*color, 1.0)
+    vol.inputs["Density"].default_value = density
+    vol_out = vol.outputs.get("Volume") or vol.outputs[0]
+    nt.links.new(vol_out, out.inputs["Volume"])
+    return m
+
+
+def look_at(obj, target):
+    d = Vector(target) - obj.location
+    obj.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+
+
+def camera(name, loc, target, lens=35.0):
+    data = bpy.data.cameras.new(name)
+    data.lens = lens
+    cam = _link(bpy.data.objects.new(name, data))
+    cam.location = loc
+    look_at(cam, target)
+    bpy.context.scene.camera = cam
+    return cam
+
+
+def sun(name, direction, energy=4.0, angle=math.radians(2.0), color=(1.0, 0.96, 0.88)):
+    data = bpy.data.lights.new(name, "SUN")
+    data.energy = energy
+    data.angle = angle
+    data.color = color
+    obj = _link(bpy.data.objects.new(name, data))
+    obj.rotation_euler = Vector(direction).normalized().to_track_quat("-Z", "Y").to_euler()
+    return obj
+
+
+def area_light(name, loc, target, energy=100.0, size=1.0, color=(1, 1, 1)):
+    data = bpy.data.lights.new(name, "AREA")
+    data.energy = energy
+    data.size = size
+    data.color = color
+    obj = _link(bpy.data.objects.new(name, data))
+    obj.location = loc
+    look_at(obj, target)
+    return obj
+
+
+def spot(name, loc, target, energy=800.0, color=(1, 1, 1), size=math.radians(28),
+         blend=0.3, radius=0.08):
+    data = bpy.data.lights.new(name, "SPOT")
+    data.energy = energy
+    data.color = color
+    data.spot_size = size
+    data.spot_blend = blend
+    data.shadow_soft_size = radius
+    obj = _link(bpy.data.objects.new(name, data))
+    obj.location = loc
+    look_at(obj, target)
+    return obj
+
+
+def point_light(name, loc, energy=40.0, color=(1, 1, 1), radius=0.08):
+    data = bpy.data.lights.new(name, "POINT")
+    data.energy = energy
+    data.color = color
+    data.shadow_soft_size = radius
+    obj = _link(bpy.data.objects.new(name, data))
+    obj.location = loc
+    return obj
+
+
+def world_background(color, strength=1.0):
+    world = bpy.context.scene.world or bpy.data.worlds.new("World")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (*color, 1.0)
+    bg.inputs["Strength"].default_value = strength
+    nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
+    return world
+
+
+def emission_strength(material):
+    """Principled 的 Emission Strength 插口引用（动画逐帧改它 = 自发光闪烁）。"""
+    bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    return bsdf.inputs["Emission Strength"]
+
+
+def volume_density_socket(material):
+    """体积材质（Principled Volume / Volume Scatter）的 Density 插口引用。"""
+    node = next((n for n in material.node_tree.nodes
+                 if n.type in ("VOLUME_PRINCIPLED", "VOLUME_SCATTER")), None)
+    return node.inputs["Density"] if node else None
+
+
+def render_animation(out_dir, name, frames, fps, animate, resx=854, resy=480, samples=24, device="auto"):
+    """逐帧动画：animate(frame) 挂 render_pre，每帧渲染前回调一次改属性（确定性函数，无随机）。
+    一次过 FFMPEG 出 <name>.mp4；另落 25% / 75% 两张海报帧 PNG 供肉眼验收动势。"""
+    scene = _apply_engine("CYCLES", samples, device)
+    scene.frame_start = 1
+    scene.frame_end = max(2, frames)
+    scene.render.fps = fps
+
+    def _pre(*_args):
+        animate(scene.frame_current)
+
+    bpy.app.handlers.render_pre.append(_pre)
+    try:
+        scene.render.resolution_x = resx
+        scene.render.resolution_y = resy
+        # 5.2 起 file_format 的枚举按 media_type 门控：FFMPEG 只在 VIDEO 档下认。
+        scene.render.image_settings.media_type = "VIDEO"
+        scene.render.image_settings.file_format = "FFMPEG"
+        scene.render.ffmpeg.format = "MPEG4"
+        scene.render.ffmpeg.codec = "H264"
+        scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+        scene.render.filepath = os.path.join(out_dir, name + "_flip")
+        bpy.ops.render.render(animation=True)
+    finally:
+        bpy.app.handlers.render_pre.remove(_pre)
+    for f in os.listdir(out_dir):
+        if f.startswith(name + "_flip") and f.endswith(".mp4"):
+            os.replace(os.path.join(out_dir, f), os.path.join(out_dir, name + ".mp4"))
+    scene.render.image_settings.media_type = "IMAGE"
+    scene.render.image_settings.file_format = "PNG"
+    for tag, fr in (("a", max(1, round(scene.frame_end * 0.25))), ("b", round(scene.frame_end * 0.75))):
+        scene.frame_set(fr)
+        animate(fr)
+        scene.render.filepath = os.path.join(out_dir, "%s_%s" % (name, tag))
+        bpy.ops.render.render(write_still=True)
+    print("SCENE_ANIM_OK", os.path.join(out_dir, name + ".mp4"))
+
+
+def enable_gpu(device="auto"):
+    """Cycles 上 GPU：OPTIX 优先、CUDA / HIP / METAL / ONEAPI 兜底；一个都没有回 CPU。
+    同后端去重（CUDA+OPTIX 同 use 会重复计数），返回用的后端名给调用方记账。"""
+    if str(device).lower() == "cpu":
+        return "cpu"
+    addon = bpy.context.preferences.addons.get("cycles")
+    if addon is None:
+        return "cpu"
+    prefs = addon.preferences
+    for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        try:
+            prefs.get_devices()
+        except AttributeError:
+            prefs.refresh_devices()
+        if not any(d.type == kind for d in prefs.devices):
+            continue
+        for d in prefs.devices:
+            d.use = (d.type == kind)
+        return kind
+    return "cpu"
+
+
+def _apply_engine(engine="CYCLES", samples=48, device="auto"):
+    """渲染引擎 + 采样 + 设备一体设置：headless 无 GPU 时 enable_gpu 回 cpu 不报错。"""
+    scene = bpy.context.scene
+    table = {"workbench": "BLENDER_WORKBENCH", "wb": "BLENDER_WORKBENCH",
+             "eevee": "BLENDER_EEVEE", "cycles": "CYCLES"}
+    scene.render.engine = table.get(str(engine).lower(), str(engine))
+    if scene.render.engine == "CYCLES" and hasattr(scene, "cycles"):
+        scene.cycles.samples = max(1, samples)
+        scene.cycles.use_denoising = True
+        backend = enable_gpu(device)
+        scene.cycles.device = "GPU" if backend != "cpu" else "CPU"
+        print("SCENE_DEVICE", backend)
+    return scene
+
+
+def render(out_dir, name="preview", engine="CYCLES", samples=48, resx=1280, resy=720, device="auto"):
+    """出一张预览帧到 <out_dir>/<name>.png。headless 无 GPU：默认 CYCLES（CPU 采样封顶由调用方给）。"""
+    scene = _apply_engine(engine, samples, device)
+    scene.render.resolution_x = resx
+    scene.render.resolution_y = resy
+    scene.render.image_settings.file_format = "PNG"
+    os.makedirs(out_dir, exist_ok=True)
+    # filepath 给「不带扩展名的完整名」：write_still 落 <name>.png（给目录会落 blend 名、
+    # 给带扩展名的全名也认，唯独目录+分隔符这条会写成 未命名.png）。
+    scene.render.filepath = os.path.join(out_dir, name)
+    bpy.ops.render.render(write_still=True)
+    final = os.path.join(out_dir, "%s.png" % name)
+    print("SCENE_RENDER_OK", final if os.path.exists(final) else "MISSING " + final)
+
+
+def export_glb(path, skip_prefixes=()):
+    """场景 → .glb（导演台布景口径）：Z-up→Y-up 由导出器换算；灯光 / 相机 / 修改器全带上。
+    相机进 glb 就是「视角提示」——导演台装载布景时拿它当机位。
+    skip_prefixes：视口专用对象（如体积雾盒 Vol*——glTF 没有体积，进 three 会成一坨挡视线的实心盒）不进 glb。"""
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    use_selection = bool(skip_prefixes)
+    if use_selection:
+        bpy.ops.object.select_all(action="SELECT")
+        prefixes = tuple(skip_prefixes)
+        for o in bpy.context.scene.objects:
+            if o.name.startswith(prefixes):
+                o.select_set(False)
+    try:
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=use_selection,
+                                  export_lights=True, export_cameras=True, export_apply=True)
+    except TypeError:
+        # 版本参数名漂移：退最小参数，灯光 / 相机走导出器默认。
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB")
+    print("SCENE_GLB_OK", path)

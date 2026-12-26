@@ -12,7 +12,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { API, DIRECTOR_ERROR_CODES, bindEnv, dataDir, galleryDir } from './director-consts.js'
+import { API, DIRECTOR_ERROR_CODES, bindEnv, dataDir, extConfig, extDir, extLog, galleryDir } from './director-consts.js'
 
 export class DirectorError extends Error {
   readonly code: string
@@ -202,6 +202,79 @@ export function deleteShot(id: string): { success: true } {
   return { success: true }
 }
 
+/* ── 布景场景库（Blender 布景 → 导演台）：两处根合并，同名数据根优先 ────────────────
+ * ① <扩展目录>/scripts/blender/scenes/out/*.glb —— build_interior / build_stage 的出厂产物；
+ * ② <数据根>/director/scenes/*.glb —— 布景面板「上传 .glb」写的（用户自己的布景）。
+ * 列表两处合并（同名用户版覆盖出厂版）；读文件先认数据根。web/src/sets.ts 是消费方。 */
+
+function scenesShipDir(extDir: string): string {
+  return path.join(extDir, 'scripts', 'blender', 'scenes', 'out')
+}
+
+function scenesDir(): string {
+  const dir = path.join(directorDir(), 'scenes')
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+export interface SceneSummary {
+  name: string
+  size: number
+  source: 'builtin' | 'user'
+}
+
+export function listScenes(extDir: string): { scenes: SceneSummary[] } {
+  const found = new Map<string, SceneSummary>()
+  const scan = (dir: string, source: SceneSummary['source']) => {
+    if (!fs.existsSync(dir)) return
+    for (const name of fs.readdirSync(dir)) {
+      if (!name.toLowerCase().endsWith('.glb')) continue
+      try {
+        found.set(name, { name, size: fs.statSync(path.join(dir, name)).size, source })
+      } catch { /* 坏条目跳过 */ }
+    }
+  }
+  scan(scenesShipDir(extDir), 'builtin')
+  scan(scenesDir(), 'user')   // 后扫覆盖先扫：同名用户版赢
+  const scenes = [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+  return { scenes }
+}
+
+function scenePath(name: string, extDir: string): string {
+  const stem = path.basename(String(name ?? ''))
+  if (!stem.toLowerCase().endsWith('.glb')) throw new DirectorError('director_bad_request', '布景名要以 .glb 结尾')
+  for (const dir of [scenesDir(), scenesShipDir(extDir)]) {
+    const dest = path.join(dir, stem)
+    if (fs.existsSync(dest)) return dest
+  }
+  throw new DirectorError('director_not_found', `布景库里没有：${stem}`, 404)
+}
+
+export function readScene(name: string, extDir: string): Buffer {
+  return fs.readFileSync(scenePath(name, extDir))
+}
+
+/** base64 glb → <数据根>/director/scenes/<name>.glb（名字守门：禁字符剥掉、强制 .glb 后缀、同名加序号）。 */
+export function saveScene(name: string, glbBase64: string): { name: string } {
+  const raw = String(glbBase64 ?? '').trim()
+  const b64 = raw.startsWith('data:') ? raw.slice(raw.indexOf(',') + 1) : raw
+  if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 16) {
+    throw new DirectorError('director_export_invalid', 'glb 不是 base64（期望文件的 base64）')
+  }
+  let stem = path.basename(String(name ?? '')).replace(/[<>:"/\\|?*]/g, '').replace(/\.+$/, '').trim()
+  if (!stem) stem = 'set'
+  if (!/\.glb$/i.test(stem)) stem = `${stem.replace(/\.gltf$/i, '') || 'set'}.glb`
+  const dir = scenesDir()
+  let candidate = path.join(dir, stem)
+  let n = 1
+  while (fs.existsSync(candidate)) {
+    n += 1
+    candidate = path.join(dir, `${stem.replace(/\.glb$/i, '')}_${n}.glb`)
+  }
+  fs.writeFileSync(candidate, Buffer.from(b64, 'base64'))
+  return { name: path.basename(candidate) }
+}
+
 /* ── Blender 渲染腿（最小闭环的 host 侧）：glb → headless blender → 帧落 gallery ───────
    浏览器够不到 blender.exe，只能 host spawn。glb 由页面 stage.exportSceneGLB() 交出（base64），
    渲染脚本在扩展 scripts/blender/（render_scene.py + run_render.mjs）。帧复制进 gallery/Director/
@@ -219,6 +292,102 @@ function runRunner(runner: string, args: string[]): Promise<void> {
       else reject(new DirectorError('director_blender_failed', `Blender 渲染失败（exit ${code}）：${tail.slice(-500)}`, 500))
     })
   })
+}
+
+/* ── llm_window 协调（与生图 / 生视频同一本账）────────────────────────────────────
+ * 本地 LLM 驻显存，Cycles GPU 渲染跟它抢资源：渲染前开窗口（卸 LLM 驻留）、终态后恢复 ——
+ * 口径同 engine_proxy / providers。管理器是机器级单例（同一 ESM 实例），扩展侧按候选路径
+ * 动态 import studio dist 拿 sharedManager；拿不到就记一行、照渲染（不挡建景 / 渲染腿）。 */
+type LlmWindowMod = {
+  sharedManager?: { open(o: { mode: string }): Promise<unknown>; release(): Promise<unknown> }
+} | null
+let llmMod: LlmWindowMod = null
+let llmTried = false
+
+async function loadLlmWindow(): Promise<LlmWindowMod> {
+  if (llmTried) return llmMod
+  llmTried = true
+  const cands = [
+    '../../neolab/studio/host/dist/core/llm_window.js',
+    '../../../neolab/studio/host/dist/core/llm_window.js',
+  ]
+  for (const c of cands) {
+    try {
+      llmMod = (await import(c)) as LlmWindowMod
+      return llmMod
+    } catch { /* 下一候选 */ }
+  }
+  extLog()?.warn?.('llm_window：拿不到共享管理器（studio dist 不在候选路径），GPU 渲染照跑不协调')
+  return null
+}
+
+async function withLlmWindow<T>(fn: () => Promise<T>): Promise<T> {
+  const mode = String(extConfig().llm_window ?? 'auto')
+  if (mode === 'off') return fn()
+  const llm = await loadLlmWindow()
+  if (!llm?.sharedManager) return fn()
+  let opened = false
+  try {
+    opened = Boolean(await llm.sharedManager.open({ mode }))
+  } catch {
+    opened = false
+  }
+  if (opened) extLog()?.info?.(`llm_window 已开（${mode}）：GPU 渲染期间 LLM 驻留让位`)
+  try {
+    return await fn()
+  } finally {
+    if (opened) {
+      void llm.sharedManager.release().catch(() => undefined)
+      extLog()?.info?.('llm_window 已恢复')
+    }
+  }
+}
+
+/** 一句话建景（agent 工具 director_scene_build 的宿主腿）：声明式 spec → build_spec.py
+ *  headless Blender 建景 + 预览帧 + 导 glb 进布景库（<扩展目录>/scripts/blender/scenes/out/），
+ *  布景面板与 listScenes 直接认。spec 同落 <name>.spec.json 留档可复改。写闸在工具侧。 */
+export function buildScene(
+  name: string,
+  spec: unknown,
+  opts: { samples?: number; resx?: number; resy?: number; frames?: number; timeoutMs?: number } = {},
+): Promise<{ name: string; glb: string; png: string; glbBytes: number }> {
+  const stem = path.basename(String(name ?? '')).replace(/[<>:"/\\|?*]/g, '').replace(/\.+$/, '').trim() || 'scene'
+  const outDir = scenesShipDir(extDir())
+  fs.mkdirSync(outDir, { recursive: true })
+  const specPath = path.join(outDir, `${stem}.spec.json`)
+  fs.writeFileSync(specPath, JSON.stringify(spec ?? {}, null, 2))
+  const argv = [
+    path.join(extDir(), 'scripts', 'blender', 'run_scene.mjs'),
+    '--spec', specPath,
+    '--out', outDir,
+  ]
+  if (opts.samples) argv.push('--samples', String(opts.samples))
+  if (opts.resx) argv.push('--resx', String(opts.resx))
+  if (opts.resy) argv.push('--resy', String(opts.resy))
+  if (opts.frames && opts.frames > 1) argv.push('--frames', String(opts.frames))
+  const timeout = opts.timeoutMs ?? 300_000
+  return withLlmWindow(() => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, argv, { cwd: extDir(), stdio: ['ignore', 'pipe', 'pipe'] })
+    let tail = ''
+    const timer = setTimeout(() => { child.kill(); }, timeout)
+    child.stdout.on('data', (d) => { tail = (tail + String(d)).slice(-4000) })
+    child.stderr.on('data', (d) => { tail = (tail + String(d)).slice(-4000) })
+    child.on('error', (err) => { clearTimeout(timer); reject(new DirectorError('director_scene_build_failed', String(err), 500)) })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (code !== 0) {
+        reject(new DirectorError('director_scene_build_failed', `Blender 建景失败（exit ${code}）：${tail.slice(-400)}`, 500))
+        return
+      }
+      const glb = path.join(outDir, `${stem}.glb`)
+      const png = path.join(outDir, `${stem}.png`)
+      if (!fs.existsSync(glb)) {
+        reject(new DirectorError('director_scene_build_failed', `没产出 glb：${tail.slice(-400)}`, 500))
+        return
+      }
+      resolve({ name: `${stem}.glb`, glb, png, glbBytes: fs.statSync(glb).size })
+    })
+  }))
 }
 
 export async function renderBlender(
@@ -259,7 +428,7 @@ export async function renderBlender(
     fs.writeFileSync(hdriPath, Buffer.from(hdriB64, 'base64'))
     hdriArgs.push('--hdri', hdriPath)
   }
-  await runRunner(runner, [
+  await withLlmWindow(() => runRunner(runner, [
     '--glb', glbPath,
     '--out', out,
     '--frames', String(Math.max(1, Number(opts.frames) || 1)),
@@ -267,7 +436,7 @@ export async function renderBlender(
     '--engine', String(opts.engine || 'WORKBENCH'),
     ...lookArgs,
     ...hdriArgs,
-  ])
+  ]))
   const pngs = fs.readdirSync(out).filter((f) => f.endsWith('.png')).sort()
   if (!pngs.length) throw new DirectorError('director_blender_failed', 'Blender 跑完但没出帧', 500)
   const frames = pngs.map((f) => {

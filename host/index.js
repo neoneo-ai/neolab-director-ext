@@ -1,7 +1,7 @@
 /**
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
-import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listShots, readHdri, readShot, renderBlender, saveShot, statusPayload } from './director.js';
+import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, renderBlender, saveScene, saveShot, statusPayload } from './director.js';
 import { completeCommand, pollCommands } from './agent.js';
 import { API } from './director-consts.js';
 import { MODELS_PREFIX, serveModel } from './models.js';
@@ -125,6 +125,28 @@ export default {
                 }
                 throw exc;
             }
+        });
+        // 布景场景库（Blender 布景 → 导演台）：列表 / 文件伺服 / 上传落盘，消费方见 web/src/sets.ts。
+        api.http.get(`${API}/scenes`, (_req, reply) => {
+            respond(reply, () => listScenes(api.dir));
+        });
+        api.http.get(`${API}/scenes/file`, (req, reply) => {
+            const name = String(req.query?.name ?? '');
+            try {
+                // no-store：布景 glb 会被重导（改景 / 改光），页面侧别拿旧缓存挡视线。
+                reply.header('Cache-Control', 'no-store').type('model/gltf-binary').send(readScene(name, api.dir));
+            }
+            catch (exc) {
+                if (exc instanceof DirectorError) {
+                    fail(reply, exc.message, exc.status, exc.code);
+                    return;
+                }
+                throw exc;
+            }
+        });
+        api.http.post(`${API}/scenes/save`, (req, reply) => {
+            const body = jsonBody(req);
+            respond(reply, () => saveScene(String(body.name ?? ''), String(body.glb ?? '')), 201);
         });
         api.http.post(`${API}/shots/save`, (req, reply) => {
             const body = jsonBody(req);

@@ -18,6 +18,7 @@ import { createChrome } from "./chrome";
 import { createPropsPanel } from "./props";
 import { applyLibEntry, createPosePanel, loadPoseIndex } from "./pose";
 import { createShotsPanel } from "./shots";
+import { createSetsPanel } from "./sets";
 import { createAnimationPanel } from "./animation";
 import {
   ASPECT_OPTIONS, SCALE_OPTIONS, applyPose, frameShot, readNamedCameras, readPose, recropShot, writeNamedCameras,
@@ -56,6 +57,8 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     autoStart: true,
     assetBase: "/director-models/",
   });
+  // 调试 / e2e 句柄：harness 与宿主工具按名取舞台（机位 / 布景层 / hostCommands）。
+  (window as unknown as Record<string, unknown>).__DIRECTOR_STAGE__ = stage;
 
   // 状态行不占工具条：它是诊断信息，不是控件，落在左条最前一颗淡字上。
   const status = el("span", { class: "ns-director-status", text: t("读取导演台状态…") });
@@ -181,6 +184,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       stage.hdri.useHdri();
       syncSubjectsBtn();
       toast(tf("已载入全景背景：{0}", r.label));
+      if (sets.currentSet()) sets.clear(t("HDRI 接管：布景已清除"));
     } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
   })();
   /* HDRI 选择：库下拉（<数据根>/director/hdri 的 symlink 目标，host 直读零上传）优先；
@@ -200,6 +204,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       stage.hdri.useHdri();
       syncSubjectsBtn();
       toast(tf("已载入全景背景：{0}", r.label));
+      if (sets.currentSet()) sets.clear(t("HDRI 接管：布景已清除"));
     } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
   }
   hdriSel.onchange = () => void applyHdriSel();
@@ -219,6 +224,17 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     const buf = await lastHdriFile.arrayBuffer();
     return { hdri: abToB64(buf), hdriName: lastHdriFile.name };
   };
+
+  /* 与布景互斥（2026-12-26 用户口径）：HDRI 与布景仅保留一个，以最后加载为准。
+     布景上台时把 HDRI 收回纯色并忘掉文件——送 Blender 渲染不再带环境光过去打架。 */
+  function clearHdriForSet(): void {
+    if (!selectedHdri && !lastHdriFile) return;
+    stage.hdri.useColor();
+    selectedHdri = "";
+    lastHdriFile = null;
+    hdriSel.value = "";
+    syncSubjectsBtn();
+  }
 
   // 人物显隐：库进全景档默认把素人关掉（灰模+实拍同框不搭），导演台 ui:false 没工具栏钮，这里补一个。
   const subjectsBtn = btn(t("人物隐"), "", () => {
@@ -479,7 +495,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   chrome.dockAction("right", { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() });
 
   // ── 道具：摆物件归导演台（姿势页管摆人）。动作走 stage.hostCommands 的 prop/* ──
-  const props = createPropsPanel(stage, chrome.makeModal);
+  const props = createPropsPanel(stage, chrome.makeModal, { onAdded: () => sets.reground() });
   let propsChip: HTMLButtonElement | null = null;
   propsChip = chrome.dockAction("left", {
     label: t("道具"),
@@ -505,7 +521,9 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     currentShot = loaded;
     refreshCount();
     void props.refresh();
-  });
+    // 镜头存档里的布景摆位：套回舞台（布景名不对会先装载那套布景）。
+    void sets.applyLayout((loaded.file as Record<string, unknown> | undefined)?.sets).then(() => sets.reground());
+  }, () => sets.serializeLayout());
   let shotsChip: HTMLButtonElement | null = null;
   shotsChip = chrome.dockAction("left", {
     label: t("镜头"),
@@ -513,6 +531,16 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     action: () => { shots.open(); if (shotsChip) chrome.paintDockModal(shotsChip, shots.modal); },
   });
   host.appendChild(shots.modalEl);
+
+  // ── 布景：Blender 场景库的 glb 装进舞台当静态布景层（sets.ts）；布景相机接管机位。 ──
+  const sets = createSetsPanel(stage, chrome.makeModal, { onSetLoaded: () => clearHdriForSet() });
+  let setsChip: HTMLButtonElement | null = null;
+  setsChip = chrome.dockAction("left", {
+    label: t("布景"),
+    iconKey: "folder",
+    action: () => { sets.open(); if (setsChip) chrome.paintDockModal(setsChip, sets.modal); },
+  });
+  host.appendChild(sets.modalEl);
 
   // 深链（#/director?shot=<id>）：从画布节点「在导演台打开」过来时按镜头存档复原场面，
   // 并把 currentShot 记上 —— 之后「送到画布」就带着这条链回去。
@@ -529,9 +557,13 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
         currentShot = { id: deepShot, label: String(rec.label ?? deepShot) };
         refreshCount();
         void props.refresh();
+        void sets.applyLayout((rec.file as Record<string, unknown>).sets).then(() => sets.reground());
       } catch { /* 读不到就留默认布景 */ }
     });
   }
+
+  // ── 默认布景：开页即装 neon 巷（2026-12-26 用户口径）；深链镜头自带布景时由 applyLayout 覆盖。 ──
+  if (!deepShot) void sets.load("neon.glb").catch(() => undefined);
 
   // ── 页级动作（hostCommands 词表之外的：机位 / 走位 / HDRI / 材质 / 人物显隐）──
   //    与页上按钮同源：camera/frame 就是景别 · 角度钮那支 frameShot，member/move 就是走位钮，
@@ -648,6 +680,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       selectedHdri = name;
       hdriSel.value = name;
       syncSubjectsBtn();
+      if (sets.currentSet()) sets.clear(t("HDRI 接管：布景已清除"));
       return { mode: "hdri", label: r.label };
     },
     'materials/set': async (args) => {
@@ -798,6 +831,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     props.close();
     pose.close();
     shots.close();
+    sets.close();
     anim.close();
     stopFlip();
     blenderModal.close();

@@ -10,16 +10,33 @@ export const DIRECTOR_ERROR_CODES = {
     bad_request: 'director_bad_request',
     export_invalid: 'director_export_invalid',
     not_found: 'director_not_found',
+    scene_build_failed: 'director_scene_build_failed',
 };
-// bindEnv：apply 时把 api.paths capturing 进模块级变量。
+// bindEnv：apply 时把 api.paths capturing 进模块级变量；api 本体也留着 ——
+// 工具表（tools.js）的 buildScene 要拿扩展目录跑 Blender runner。
 let P = null;
+let A = null;
 export function bindEnv(api) {
     P = api.paths;
+    A = api;
 }
 export function dataDir() {
     if (!P)
         throw new Error('bindEnv not called');
     return P.dataDir();
+}
+export function extDir() {
+    if (!A)
+        throw new Error('bindEnv not called');
+    return A.dir;
+}
+/** 扩展侧读宿主配置（llm_window 档位等）：bindEnv 之后可用；api 没带 config 回空壳不炸。 */
+export function extConfig() {
+    return A && A.config ? A.config : {};
+}
+/** 扩展侧日志口（llm_window 协调记账用）：bindEnv 之后可用；api 没带 log 回 null 不炸。 */
+export function extLog() {
+    return A && A.log ? A.log : null;
 }
 export function galleryDir() {
     if (!P)
