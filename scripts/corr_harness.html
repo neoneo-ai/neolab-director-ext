@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>corr A/B harness</title>
+<div id="s" style="width:760px;height:760px"></div>
+<script type="module">
+  import { createStage } from '../web/stage.js';
+  window.__stage = createStage(document.getElementById('s'), {
+    debug: true,
+    assetBase: '/lib/public/',
+  });
+</script>

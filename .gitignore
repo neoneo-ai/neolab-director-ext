@@ -5,3 +5,4 @@ node_modules/
 .playwright-mcp/
 scripts/blender/scenes/out/
 scripts/blender/scenes/__pycache__/
+scripts/blender/out/
