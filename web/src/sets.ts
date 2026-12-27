@@ -10,7 +10,7 @@
  */
 import { el, t, tf, toast } from "./ext";
 import type { StageController } from "3d-pose-art";
-import { Plane, Raycaster, Vector2, Vector3 } from "three";
+import { AgXToneMapping, Box3, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const API = "/director";
@@ -29,6 +29,69 @@ interface SceneSummary { name: string; size: number; source: string }
 const SET_SUN_SCALE = 0.003;      // 太阳 683 → ≈2.0（与 look 的主光同档）
 const SET_PUNCTUAL_SCALE = 0.002; // 聚光 12万 → ≈240cd、脚灯 978 → ≈2cd、台灯 1630 → ≈3cd
 const LIB_LIGHT_KEEP = 0.45;
+/** 色调映射：舞台常驻 ACES，Blender 布景是 Cycles 出的（默认视图变换 AgX）——
+ *  同一份 glb 上台不换映射就是两档色（AgX 抬中间调脱饱和、ACES 对比饱和更重）。
+ *  布景装载期间切 AgX 对齐出帧口径，摘布景还原。 */
+let toneSave: number | null = null;
+
+/** 布景装载后素体若落在布景实心足迹里 → 挪到最近空位：舞台装布景不重置角色
+ *  位置，上一次会话留的位置会跟桌子/边柜穿模（bkscene 的茶几实测压身上）。
+ *  平片（z 向 ≤ 0.15：地毯/地板）不算——素体站地毯上不叫穿模。 */
+function nudgeCastOutOfSet(setRoot: any, stage: StageController | null): void {
+  const cast = stage?.scene?.getObjectByName("characterRoot");
+  if (!cast) return;
+  const solids: Box3[] = [];
+  setRoot.traverse((o: any) => {
+    if (!o.isMesh) return;
+    const bb = new Box3().setFromObject(o);
+    if (bb.max.y - bb.min.y > 0.15) solids.push(bb);
+  });
+  if (!solids.length) return;
+  const inside = (x: number, z: number) =>
+    solids.some(b => x >= b.min.x - 0.35 && x <= b.max.x + 0.35 &&
+                     z >= b.min.z - 0.35 && z <= b.max.z + 0.35);
+  // 还得在屋里：实心件总 bbox 缩 1.2 —— spiral 只查「没进足迹」会选到墙边
+  // （单面墙背面剔除 / 脚跟抵墙都显怪）；缩 0.6 实测仍贴墙边，1.2 留出走位余量。
+  const room = new Box3();
+  for (const b of solids) room.union(b);
+  room.expandByScalar(-1.2);
+  const inRoom = (x: number, z: number) =>
+    x >= room.min.x && x <= room.max.x && z >= room.min.z && z <= room.max.z;
+  const cx = cast.position.x, cz = cast.position.z;
+  // 触发条件二选一：穿进实心足迹，或根本不在屋里（墙后/场外）
+  if (inRoom(cx, cz) && !inside(cx, cz)) return;
+  for (let r = 0.5; r <= 3.001; r += 0.5) {
+    for (let a = 0; a < 8; a++) {
+      const t = (a / 8) * Math.PI * 2;
+      const nx = cx + Math.cos(t) * r, nz = cz + Math.sin(t) * r;
+      if (inRoom(nx, nz) && !inside(nx, nz)) {
+        cast.position.x = nx;
+        cast.position.z = nz;
+        toast(`布景已装载 · 素体挪到空位 (${nx.toFixed(1)}, ${nz.toFixed(1)})`);
+        return;
+      }
+    }
+  }
+}
+
+function setToneAgx(stage: StageController | null, on: boolean): void {
+  const r = stage?.renderer;
+  if (!r) return;
+  if (on) {
+    if (toneSave === null) toneSave = r.toneMapping;
+    r.toneMapping = AgXToneMapping;
+  } else if (toneSave !== null) {
+    r.toneMapping = toneSave;
+    toneSave = null;
+  } else {
+    return;
+  }
+  // three 的 program 缓存按 toneMapping 编 key：运行时改映射要全场 needsUpdate 才重编。
+  stage?.scene?.traverse((o: any) => {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) if (m) m.needsUpdate = true;
+  });
+}
 
 function lightsOf(root: any, kind: (o: any) => boolean): any[] {
   const out: any[] = [];
@@ -147,6 +210,7 @@ export function createSetsPanel(
     if (stage.orbit) stage.orbit.enabled = true;
     applyLibraryFloor(false);
     restoreLibraryLights();
+    setToneAgx(stage, false);  // 摘布景：回舞台常驻映射（ACES）
     ungroundAll();
     stopOcclusionLoop();
     occluders.length = 0;
@@ -555,6 +619,8 @@ export function createSetsPanel(
     stage.scene.add(root);
     for (const d of lightsOf(root, (o) => o.isDirectionalLight)) d.intensity *= SET_SUN_SCALE;
     for (const p of lightsOf(root, (o) => o.isPointLight || o.isSpotLight)) p.intensity *= SET_PUNCTUAL_SCALE;
+    setToneAgx(stage, true);   // 布景上台期间对齐 Blender 出帧的视图变换（AgX）
+    nudgeCastOutOfSet(root, stage);   // 素体出生/遗留位置别跟布景实心件穿模
     // 透射玻璃在 three 里没有 env 可折射 → 一片黑：降级成半透明片（窗还是窗，不再吸光）。
     root.traverse((o: any) => {
       const mats = Array.isArray(o.material) ? o.material : [o.material];

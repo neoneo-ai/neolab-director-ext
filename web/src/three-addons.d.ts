@@ -25,6 +25,13 @@ declare module "three" {
     normal: { set(x: number, y: number, z: number): any };
     constant: number;
   }
+  export class Box3 {
+    min: Vector3;
+    max: Vector3;
+    setFromObject(obj: any): this;
+    expandByScalar(s: number): this;
+    union(b: Box3): this;
+  }
   export class Raycaster {
     ray: any;
     near: number;
@@ -33,6 +40,10 @@ declare module "three" {
     setFromCamera(coords: any, camera: any): this;
     intersectObjects(objects: any[], recursive?: boolean): any[];
   }
+  /** 色调映射常量（renderer.toneMapping 用；值与 three src/constants.js 同源）。 */
+  export const NoToneMapping: number;
+  export const ACESFilmicToneMapping: number;
+  export const AgXToneMapping: number;
 }
 
 declare module "three/addons/loaders/GLTFLoader.js" {

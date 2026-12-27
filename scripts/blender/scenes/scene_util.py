@@ -393,13 +393,139 @@ def render(out_dir, name="preview", engine="CYCLES", samples=48, resx=1280, resy
     print("SCENE_RENDER_OK", final if os.path.exists(final) else "MISSING " + final)
 
 
+def compact_images(max_px: int = 512):
+    """超 max_px 的贴图就内存里缩到 max_px：BlenderKit 素材带 2K/4K 贴图、PNG 直进
+    glb 是 living/bkdemo 二百多 MB 的大头；舞台是几米外看的，喂视频生成更不需要
+    高清——1K 砍到 512（像素 1/4）。带 alpha 的（叶抠图）也吃 WEBP——WEBP 有 alpha，
+    JPEG 没有。"""
+    n = 0
+    for img in bpy.data.images:
+        # 文件贴图的 source 是 FILE（不是 IMAGE——写错这过滤全跳过）；VIEWER /
+        # GENERATED 不碰。
+        if img.source != "FILE":
+            continue
+        # 懒加载：append 进来的贴图 has_data 可能还是 False（size 量不到），
+        # 先 reload 把像素读进来再量再缩。
+        if not img.has_data:
+            try:
+                img.reload()
+            except Exception:
+                continue
+        w, h = img.size
+        if max(w, h) > max_px:
+            img.scale(max_px, max_px)
+            n += 1
+    print("GLB_IMG_SHRUNK", n)
+
+
+def fix_webp_textures(path):
+    """three r170 的 GLTFLoader 不认 EXT_texture_webp：texture 只有
+    extensions.EXT_texture_webp.source、没有顶层 source → loader 读
+    images[undefined].uri 直接炸（「Cannot read properties of undefined」）。
+    导出器写 WEBP 必带这扩展；把 source 提顶层、删扩展——mime 仍是 webp，
+    浏览器 ImageBitmap 原生解，r170 也认。"""
+    import json as _json
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    js = _json.loads(data[20:20 + jlen].decode("utf-8"))
+    n = 0
+    for t in js.get("textures", []):
+        ext = (t.get("extensions") or {}).get("EXT_texture_webp")
+        if ext and t.get("source") is None:
+            t["source"] = ext["source"]
+            del t["extensions"]["EXT_texture_webp"]
+            if not t["extensions"]:
+                del t["extensions"]
+            n += 1
+    # 空 texture（导出器 webp 编码失败的件，texture 条目没 source）：被材质引用
+    # 就炸 loader——引用槽删掉（含 extensions 里的 specular/sheen/... 槽；沙发
+    # Cloth 的 normalTexture 实测中招）。引用判定看 texture.source 有没有，
+    # 不是拿 texture 索引比 image 数——比错字段就漏（texture 25 < images 32 溜过）。
+    def dangling_paths(obj, prefix, out):
+        for k, v in list(obj.items()):
+            if isinstance(v, dict) and isinstance(v.get("index"), int):
+                t = js["textures"][v["index"]] if v["index"] < len(js["textures"]) else None
+                if t is None or t.get("source") is None:
+                    out.append(prefix + [k])
+            elif isinstance(v, dict):
+                dangling_paths(v, prefix + [k], out)
+
+    m = 0
+    for mat in js.get("materials", []):
+        paths_ = []
+        dangling_paths(mat, [], paths_)
+        for p in paths_:
+            node = mat
+            for k in p[:-1]:
+                node = node[k]
+            del node[p[-1]]
+            m += 1
+    # 导出器把素材节点图解错槽：实测 Peru 沙发 cushion 的 baseColor ← Roughness 图、
+    # pillow 的 baseColor ← Dark Wood_Normal（法线图的蓝紫直接显出来 = 斑驳藏青）。
+    #  donor 取第一个 base color 槽名字干净的材质（_Normal / Roughness 开头的不算），
+    #  把这些错槽指过去（gallery 里垫/枕与框同布）。注意 bt["index"] 是 texture 索引，
+    #  图名要经 textures[i]["source"] 再取 images——直接当 image 索引会越界。
+    def _img_name(ti):
+        src = js["textures"][ti].get("source") if ti is not None and ti < len(js["textures"]) else None
+        if src is None or src >= len(js["images"]):
+            return ""
+        return (js["images"][src].get("name") or "").lower()
+
+    donor = None
+    for mm in js.get("materials", []):
+        bt = (mm.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
+        if not bt:
+            continue
+        nm = _img_name(bt["index"])
+        if nm and not (nm.endswith("_normal") or nm.startswith("roughness")):
+            donor = bt["index"]
+            break
+    k = 0
+    if donor is not None:
+        for mm in js.get("materials", []):
+            bt = (mm.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
+            if not bt or bt["index"] == donor:
+                continue
+            nm = _img_name(bt["index"])
+            if nm.endswith("_normal") or nm.startswith("roughness"):
+                bt["index"] = donor
+                k += 1
+    if not n and not m and not k:
+        print("GLB_WEBP_FIX 0 0 0")
+        return
+    new_json = _json.dumps(js, separators=(",", ":")).encode("utf-8")
+    pad = (4 - len(new_json) % 4) % 4
+    new_json += b" " * pad
+    tail = data[20 + jlen:]  # BIN chunk（长度/类型/数据）原样搬
+    total = 12 + (8 + len(new_json)) + (len(data) - (20 + jlen))
+    with open(path, "wb") as f:
+        f.write(data[0:8])                          # 0-7   magic glTF + version
+        f.write(struct.pack("<I", total))           # 8-11  总长
+        f.write(struct.pack("<I", len(new_json)))   # 12-15 chunk0 长
+        f.write(data[16:20])                        # 16-19 chunk0 类型 JSON
+        f.write(new_json)
+        f.write(tail)
+    print("GLB_WEBP_FIX", n, m, k)
+
+
 def export_glb(path, skip_prefixes=()):
     """场景 → .glb（导演台布景口径）：Z-up→Y-up 由导出器换算；灯光 / 相机 / 修改器全带上。
     相机进 glb 就是「视角提示」——导演台装载布景时拿它当机位。
-    skip_prefixes：视口专用对象（如体积雾盒 Vol*——glTF 没有体积，进 three 会成一坨挡视线的实心盒）不进 glb。"""
+    skip_prefixes：视口专用对象（如体积雾盒 Vol*——glTF 没有体积，进 three 会成一坨挡视线的实心盒）不进 glb。
+    贴图先 compact_images 缩到 1K 再 WEBP 编码：工厂场景贴图本就小是 no-op，
+    BlenderKit 素材场景从几百 MB 砍到几十 MB。"""
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
+    # SoftenBevel 是预览帧的边高光；export_apply 会把它烘进 glb 且面数翻几倍
+    # （bkscene 2.5M 面烘成 6M）——出 glb 前摘掉：布景喂视频生成，不吃这档高光。
+    for o in bpy.data.objects:
+        for md in list(o.modifiers):
+            if md.name == "SoftenBevel":
+                o.modifiers.remove(md)
+    compact_images()
     use_selection = bool(skip_prefixes)
     if use_selection:
         bpy.ops.object.select_all(action="SELECT")
@@ -409,8 +535,10 @@ def export_glb(path, skip_prefixes=()):
                 o.select_set(False)
     try:
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=use_selection,
-                                  export_lights=True, export_cameras=True, export_apply=True)
+                                  export_lights=True, export_cameras=True, export_apply=True,
+                                  export_image_format="WEBP", export_image_quality=80)
     except TypeError:
         # 版本参数名漂移：退最小参数，灯光 / 相机走导出器默认。
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB")
-    print("SCENE_GLB_OK", path)
+    fix_webp_textures(path)
+    print("SCENE_GLB_OK", path, "%.1fMB" % (os.path.getsize(path) / 1e6))

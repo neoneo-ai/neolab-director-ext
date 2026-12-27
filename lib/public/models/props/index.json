@@ -311,6 +311,28 @@
       "file": "prop-zz-unittest-box.glb",
       "label": "单测箱体",
       "scale": 0.75
+    },
+    {
+      "file": "bow_bone.glb",
+      "label": "骨弓（Stylized）",
+      "scale": 1.7044,
+      "realLongM": 1.7044,
+      "source": "blenderkit",
+      "assetBaseId": "4e410267-4558-4356-bbd3-19af1c10a400",
+      "license": "royalty_free",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-12-27",
+      "grab": 0.5,
+      "handleR": 0.02,
+      "handleRm": 0.02,
+      "standing": false,
+      "longAxisLocal": [
+        0,
+        1,
+        0
+      ],
+      "preview": "preview/bow_bone.png",
+      "replaces": "builtin:bow"
     }
   ]
 }
