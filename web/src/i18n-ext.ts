@@ -18,7 +18,7 @@ export const DIRECTOR_EN: Record<string, string> = {
   "确定": "OK",
 
   /* ---- 画布外壳（照姿势页：两条透明工具条 + 弹层） ---- */
-  "角色与外观": "Cast & look",
+  "角色": "Cast",
   "素体": "Base body",
   "视角": "View",
   "fov": "FOV",

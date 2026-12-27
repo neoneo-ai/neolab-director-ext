@@ -123,3 +123,55 @@ export function recropShot(dataUrl: string, aspect: number | null, scale: number
     img.src = dataUrl;
   });
 }
+
+/**
+ * 均匀采样到 ≤k（含首尾）：下标 = round(i·(n-1)/(k-1))，与宿主 /director/anim/export
+ * 的采样同口径 —— 页面先采一遍，出窗的只有要落盘的那几枚（宿主侧仍留同款闸兜别家调用）。
+ */
+export function sampleEvenly<T>(items: T[], k: number): T[] {
+  const n = items.length;
+  if (n <= k || k < 2) return items;
+  const picked: T[] = [];
+  for (let i = 0; i < k; i++) {
+    const item = items[Math.round((i * (n - 1)) / (k - 1))];
+    if (!picked.includes(item)) picked.push(item);
+  }
+  return picked;
+}
+
+/** dataURL 缩到最长边 ≤maxEdge（离屏 canvas，与 recropShot 同一套；读不到原样返回）。 */
+export function shrinkDataUrl(dataUrl: string, maxEdge: number): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      if (!w || !h) { resolve(dataUrl); return; }
+      const scale = Math.min(1, maxEdge / Math.max(w, h));
+      if (scale >= 1) { resolve(dataUrl); return; }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { resolve(dataUrl); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+/** 参考帧出窗预处理（动画 → 参考帧闭环专用）：均匀采样到 ≤9（含首尾）+ 每张缩到
+ *  最长边 ≤1024。全幅帧过不了宿主 64MB 的请求体上限（一帧全幅 dataURL ~2MB，
+ *  49 帧就超），采样 + 缩边后 9 枚 ~4MB 稳过；1024 与 HOST_EXPORT_MAX_SIZE 同纪律。 */
+export async function prepRefFrames(
+  shots: Array<{ time: number; data: string }>,
+  max = 9,
+  maxEdge = 1024,
+): Promise<Array<{ time: number; data: string }>> {
+  const picked = sampleEvenly(shots, max);
+  return Promise.all(
+    picked.map(async (s) => ({ time: s.time, data: await shrinkDataUrl(s.data, maxEdge) })),
+  );
+}

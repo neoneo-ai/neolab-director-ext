@@ -6,10 +6,11 @@
  * 场上其他人清掉，用不得。所以这里的套用是：取库条目场景文件里的**第一副 rig 主体**，
  * 经 `stage.applySubject` 只套到**当前素体**，不动别人。
  *
- * 姿势库 = 同步进数据根的 `/pose-lib/`（sync_pose_lib.ps1）；没同步时弹窗出指引，不报错。
+ * 姿势库 = 同步进数据根的 `/pose-lib/`（sync_pose_lib.ps1）；没同步时面板出指引，不报错。
  * 预览图取 clay 档（写实渲染那张），缺了依次退 skeleton / silhouette / depth。
  */
 import { el, t, tf, toast } from "./ext";
+import { onPopShow } from "./widgets";
 import type { StageController } from "3d-pose-art";
 
 /** 随包姿势库前缀（宿主伺服 <数据根>/pose/lib）。 */
@@ -85,19 +86,11 @@ export async function applyLibEntry(stage: StageController, e: LibEntry): Promis
 }
 
 export interface PosePanel {
-  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗 */
-  modal: LibraryModal;
-  modalEl: HTMLElement;
-  open(): void;
-  close(): void;
-  isOpen(): boolean;
+  /** 侧弹层本体（chrome.popPanel 的产物）：page.ts 把它挂进版面；开关归 chrome */
+  popEl: HTMLElement;
 }
 
-export function createPosePanel(
-  stage: StageController,
-  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
-): PosePanel {
-  const modal = makeModal({ storageKey: "neo_studio_director_posedmodal", scope: "director" });
+export function createPosePanel(stage: StageController, pop: HTMLElement): PosePanel {
 
   let entries: LibEntry[] = [];
   let pageIdx = 0;
@@ -117,14 +110,15 @@ export function createPosePanel(
   const modeBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   modeBtn.textContent = t("姿势模式：关");
 
-  modal.setContent(el("div", { class: "ns-director-proppane" }, [
+  /* 搜索框原先钉在弹窗标题栏右侧（setTitlebarExtra）—— 侧弹层没有加塞位，进内容首行。 */
+  pop.append(
+    search,
     el("div", { class: "ns-director-prop-tools" }, [modeBtn]),
     chips,
     meta,
     grid,
     pager,
-  ]));
-  modal.setTitlebarExtra(search);
+  );
 
   async function action(name: string, args: Record<string, unknown> = {}): Promise<Record<string, any>> {
     const res = await stage.hostCommands.dispatch(name, args);
@@ -253,24 +247,15 @@ export function createPosePanel(
   });
   search.oninput = () => { pageIdx = 0; paintGrid(); };
 
-  function open(): void {
-    if (modal.isOpen()) { modal.close(); return; }
-    syncMode();
-    paintGrid();
-    modal.open(t("姿势"));
-    void loadIndex();
-  }
-
-  /** 库索引一次读全：没同步 / 坏索引落空，弹窗出指引 */
+  /** 库索引一次读全：没同步 / 坏索引落空，面板出指引 */
   async function loadIndex(): Promise<void> {
     const idx = await loadPoseIndex();
     entries = idx.entries;
     paintGrid();
   }
 
-  return {
-    modal, modalEl: modal.el, open,
-    close: () => modal.close(),
-    isOpen: () => modal.isOpen(),
-  };
+  /** 开侧弹层：先对一次模式真值、重画一页、再读库索引（与旧弹窗 open() 同语义） */
+  onPopShow(pop, () => { syncMode(); paintGrid(); void loadIndex(); });
+
+  return { popEl: pop };
 }

@@ -20,7 +20,7 @@ import { createShotsPanel } from "./shots";
 import { createSetsPanel } from "./sets";
 import { createAnimationPanel } from "./animation";
 import {
-  ASPECT_OPTIONS, SCALE_OPTIONS, applyPose, frameShot, readNamedCameras, readPose, recropShot, writeNamedCameras,
+  ASPECT_OPTIONS, SCALE_OPTIONS, applyPose, frameShot, prepRefFrames, readNamedCameras, readPose, recropShot, writeNamedCameras,
 } from "./camera";
 import { createStage } from "3d-pose-art";
 
@@ -168,67 +168,6 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     subjectsBtn.textContent = stage.subjectsVisible ? t("人物隐") : t("人物显");
   }
 
-  // HDRI 全景：选 .exr/.hdr 载成环境并切到全景档；「回纯色」切回 look 的纯色底。
-  const hdriFile = el("input", { attrs: { type: "file", accept: ".exr,.hdr" } }) as HTMLInputElement;
-  // 留一份选中的 HDRI File：送 Blender 渲染时随请求上传，Blender 侧当环境光（IBL）。
-  let lastHdriFile: File | null = null;
-  const hdriColorBtn = btn(t("回纯色"), "", () => { stage.hdri.useColor(); syncSubjectsBtn(); });
-  hdriFile.onchange = () => void (async () => {
-    const f = hdriFile.files?.[0];
-    hdriFile.value = "";
-    if (!f) return;
-    lastHdriFile = f;
-    try {
-      const r = await stage.hdri.loadFromFile(f);
-      stage.hdri.useHdri();
-      syncSubjectsBtn();
-      toast(tf("已载入全景背景：{0}", r.label));
-      if (sets.currentSet()) sets.clear(t("HDRI 接管：布景已清除"));
-    } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
-  })();
-  /* HDRI 选择：库下拉（<数据根>/director/hdri 的 symlink 目标，host 直读零上传）优先；
-     本地文件上传兜底；都没选回 null（渲染不加环境光）。 */
-  let selectedHdri = "";
-  const hdriSel = el("select", { class: "ns-director-select", attrs: { title: t("HDRI 库") } }) as HTMLSelectElement;
-  /* 下拉选中 = 一处选择两边同光：three.js 从 host 伺服 URL 载同一份 HDRI，Blender 走盘名。 */
-  async function applyHdriSel(): Promise<void> {
-    selectedHdri = hdriSel.value;
-    if (!selectedHdri) return;
-    try {
-      const res = await fetch(`/director/hdri/file?name=${encodeURIComponent(selectedHdri)}`);
-      if (!res.ok) throw new Error(`http_${res.status}`);
-      const blob = await res.blob();
-      const f = new File([blob], selectedHdri);
-      const r = await stage.hdri.loadFromFile(f);
-      stage.hdri.useHdri();
-      syncSubjectsBtn();
-      toast(tf("已载入全景背景：{0}", r.label));
-      if (sets.currentSet()) sets.clear(t("HDRI 接管：布景已清除"));
-    } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
-  }
-  hdriSel.onchange = () => void applyHdriSel();
-  void (async () => {
-    try {
-      const r = await directorFetch<{ hdris: Array<{ name: string; size: number }> }>("/director/hdri");
-      const opts = [el("option", { attrs: { value: "" }, text: t("本地文件") })];
-      for (const h of r.hdris ?? []) {
-        opts.push(el("option", { attrs: { value: h.name }, text: `${h.name}（${(h.size / 1e6).toFixed(1)}MB）` }));
-      }
-      hdriSel.replaceChildren(...opts);
-    } catch { /* 库不在：留空选项 */ }
-  })();
-
-  /* 与布景互斥（2026-12-26 用户口径）：HDRI 与布景仅保留一个，以最后加载为准。
-     布景上台时把 HDRI 收回纯色并忘掉文件——送 Blender 渲染不再带环境光过去打架。 */
-  function clearHdriForSet(): void {
-    if (!selectedHdri && !lastHdriFile) return;
-    stage.hdri.useColor();
-    selectedHdri = "";
-    lastHdriFile = null;
-    hdriSel.value = "";
-    syncSubjectsBtn();
-  }
-
   // 人物显隐：库进全景档默认把素人关掉（灰模+实拍同框不搭），导演台 ui:false 没工具栏钮，这里补一个。
   const subjectsBtn = btn(t("人物隐"), "", () => {
     stage.setSubjectsVisible(!stage.subjectsVisible);
@@ -241,10 +180,19 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     matBtn.textContent = src ? t("黏土") : t("源材质");
   });
 
-  const popCast = chrome.popPanel({ key: "cast", label: t("角色与外观"), iconKey: "user", side: "left" });
+  // ── 布景：Blender 场景库的 glb 装进舞台当静态布景层（sets.ts）；布景相机接管机位。 ──
+  //    dock 钮顺序 = popPanel 创建顺序：布景排第一（2026-12-27 用户口径）。
+  const setsPop = chrome.popPanel({ key: "sets", label: t("布景"), iconKey: "folder", side: "left" });
+  host.append(setsPop);
+  const sets = createSetsPanel(stage, setsPop, {
+    closeSelf: () => chrome.closePop("sets"),
+    onEnvChange: syncSubjectsBtn,
+  });
+
+  const popCast = chrome.popPanel({ key: "cast", label: t("角色"), iconKey: "user", side: "left" });
   popCast.append(
     group(t("素体"), row(castSel), row(addBtn, removeBtn), row(countEl, subjectsBtn)),
-    group(t("外观"), row(lookSel, matBtn), row(hdriSel), row(hdriFile, hdriColorBtn)),
+    group(t("外观"), row(lookSel, matBtn)),
     group(t("走位"), moveRow),
     group(t("参考图"), refFile, row(refClearBtn, refCount)),
     group(t("编辑"), row(undoBtn, redoBtn)),
@@ -405,53 +353,31 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   chrome.dockAction("right", { label: t("送生成"), iconKey: "send", action: () => void sendToGen() });
   chrome.dockAction("right", { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() });
 
-  // ── 道具：摆物件归导演台（姿势页管摆人）。动作走 stage.hostCommands 的 prop/* ──
-  const props = createPropsPanel(stage, chrome.makeModal, { onAdded: () => sets.reground() });
-  let propsChip: HTMLButtonElement | null = null;
-  propsChip = chrome.dockAction("left", {
-    label: t("道具"),
-    iconKey: "cube",
-    action: () => { props.open(); if (propsChip) chrome.paintDockModal(propsChip, props.modal); },
-  });
-  host.appendChild(props.modalEl);
-
   // ── 姿势：摆姿势归导演台这边也配一份（只套当前素体，不动场上其他人）──
-  const pose = createPosePanel(stage, chrome.makeModal);
-  let poseChip: HTMLButtonElement | null = null;
-  poseChip = chrome.dockAction("left", {
-    label: t("姿势"),
-    iconKey: "pose",
-    action: () => { pose.open(); if (poseChip) chrome.paintDockModal(poseChip, pose.modal); },
-  });
-  host.appendChild(pose.modalEl);
+  //    dock 钮顺序 = popPanel 创建顺序：姿势紧跟角色（2026-12-27 用户口径）。
+  const posePop = chrome.popPanel({ key: "pose", label: t("姿势"), iconKey: "pose", side: "left" });
+  host.append(posePop);
+  const pose = createPosePanel(stage, posePop);
+
+  // ── 道具：摆物件归导演台（姿势页管摆人）。动作走 stage.hostCommands 的 prop/* ──
+  //    四扇面板一律侧弹层（chrome.popPanel）：340px 贴边、一次只开一扇、Esc / 点外关。
+  const propsPop = chrome.popPanel({ key: "props", label: t("道具"), iconKey: "cube", side: "left" });
+  host.append(propsPop);
+  const props = createPropsPanel(stage, propsPop, { onAdded: () => sets.reground() });
 
   // ── 镜头：把当前场面（机位+姿势+道具）存成一条镜头、列表里载入切场。 ──
+  //    存 / 取的东西，归右条（出口钮那一路）：2026-12-27 用户口径。
   //    currentShot 记「现在场上是哪条镜头」：送到画布时把它的 id/label 带进节点，做互链。
   let currentShot: { id: string; label: string } | null = null;
-  const shots = createShotsPanel(stage, chrome.makeModal, (loaded) => {
+  const shotsPop = chrome.popPanel({ key: "shots", label: t("镜头"), iconKey: "film", side: "right" });
+  host.append(shotsPop);
+  const shots = createShotsPanel(stage, shotsPop, (loaded) => {
     currentShot = loaded;
     refreshCount();
     void props.refresh();
     // 镜头存档里的布景摆位：套回舞台（布景名不对会先装载那套布景）。
     void sets.applyLayout((loaded.file as Record<string, unknown> | undefined)?.sets).then(() => sets.reground());
   }, () => sets.serializeLayout());
-  let shotsChip: HTMLButtonElement | null = null;
-  shotsChip = chrome.dockAction("left", {
-    label: t("镜头"),
-    iconKey: "film",
-    action: () => { shots.open(); if (shotsChip) chrome.paintDockModal(shotsChip, shots.modal); },
-  });
-  host.appendChild(shots.modalEl);
-
-  // ── 布景：Blender 场景库的 glb 装进舞台当静态布景层（sets.ts）；布景相机接管机位。 ──
-  const sets = createSetsPanel(stage, chrome.makeModal, { onSetLoaded: () => clearHdriForSet() });
-  let setsChip: HTMLButtonElement | null = null;
-  setsChip = chrome.dockAction("left", {
-    label: t("布景"),
-    iconKey: "folder",
-    action: () => { sets.open(); if (setsChip) chrome.paintDockModal(setsChip, sets.modal); },
-  });
-  host.appendChild(sets.modalEl);
 
   // 深链（#/director?shot=<id>）：从画布节点「在导演台打开」过来时按镜头存档复原场面，
   // 并把 currentShot 记上 —— 之后「送到画布」就带着这条链回去。
@@ -478,7 +404,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
 
   // ── 页级动作（hostCommands 词表之外的：机位 / 走位 / HDRI / 材质 / 人物显隐）──
   //    与页上按钮同源：camera/frame 就是景别 · 角度钮那支 frameShot，member/move 就是走位钮，
-  //    hdri/set 就是 HDRI 下拉。其余动作走库命令通道（hostCommands.dispatch）——
+  //    hdri/set 就是布景面板里的 HDRI 下拉。其余动作走库命令通道（hostCommands.dispatch）——
   //    词表住库，页面不复刻；agent 先 action="actions" 自述全清单。
   const PAGE_ACTIONS: Record<string, (args: Record<string, unknown>) => Promise<Record<string, unknown>>> = {
     actions: async () => ({
@@ -574,24 +500,14 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       return { fov };
     },
     'hdri/set': async (args) => {
+      // HDRI 住布景面板（sets.ts）：agent 这条路与下拉同一条路（applyHdri / clearHdri）。
       if (args.clear === true) {
-        stage.hdri.useColor();
-        selectedHdri = "";
-        hdriSel.value = "";
-        syncSubjectsBtn();
+        sets.clearHdri();
         return { mode: "color" };
       }
       const name = String(args.name ?? "").trim();
       if (!name) throw new Error("hdri/set 要 name（HDRI 库里的名字）或 clear");
-      const res = await fetch(`/director/hdri/file?name=${encodeURIComponent(name)}`);
-      if (!res.ok) throw new Error(`http_${res.status}`);
-      const blob = await res.blob();
-      const r = await stage.hdri.loadFromFile(new File([blob], name));
-      stage.hdri.useHdri();
-      selectedHdri = name;
-      hdriSel.value = name;
-      syncSubjectsBtn();
-      if (sets.currentSet()) sets.clear(t("HDRI 接管：布景已清除"));
+      const r = await sets.applyHdri(name);
       return { mode: "hdri", label: r.label };
     },
     'materials/set': async (args) => {
@@ -604,6 +520,37 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       stage.setSubjectsVisible(on);
       syncSubjectsBtn();
       return { subjectsVisible: stage.subjectsVisible };
+    },
+    /* 参考帧导出（动画 → 参考帧 → 生视频闭环，与动画面板按钮同一条链）：
+       anim/frames 对当前脚本 clip 逐帧取画布 → /director/anim/export 落
+       gallery/Director/<name>/（采样 ≤9 含首尾）→ 同写 director 交接口（frames 载荷）。
+       回包只带媒体坐标 —— 144 张 dataURL 不进工具结果（TOOL_RESULT 预算）。 */
+    'anim/export': async (args) => {
+      const framesRes = await stage.hostCommands.dispatch("anim/frames");
+      if (!framesRes.ok) throw new Error(framesRes.error || "anim/frames 失败");
+      const d = framesRes.data as { shots?: Array<{ time: number; data: string }>; fps?: number; seconds?: number } | undefined;
+      const shots = d?.shots ?? [];
+      if (!shots.length) throw new Error("没有可导出的帧");
+      /* 出窗预处理：均匀采样 ≤9（含首尾）+ 缩到 ≤1024 —— 全幅帧过不了宿主 64MB 请求体上限。 */
+      const prepped = await prepRefFrames(shots);
+      const name = String(args.name ?? "").trim() || "anim";
+      const label = String(args.label ?? "").trim() || name;
+      const note = String(args.note ?? "").trim();
+      const res = await directorFetch<{ dir: string; ids: string[]; fps: number; seconds: number; sampled: boolean }>(
+        "/director/anim/export",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            fps: Number(d?.fps) || 24,
+            seconds: Number(d?.seconds) || 0,
+            frames: prepped,
+          }),
+        },
+      );
+      EXT.handoff.set("director", { label, note, frames: res.ids });
+      return { dir: res.dir, ids: res.ids, fps: res.fps, seconds: res.seconds, sampled: res.sampled };
     },
   };
 
@@ -653,15 +600,11 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     },
   });
 
-  // ── 动画：自然语言 → LLM 写节拍脚本 → timeline/script 展开播放（带 move 的拍角色真的挪位）。 ──
-  const anim = createAnimationPanel(stage, chrome.makeModal);
-  let animChip: HTMLButtonElement | null = null;
-  animChip = chrome.dockAction("left", {
-    label: t("动画"),
-    iconKey: "sparkles",
-    action: () => { anim.open(); if (animChip) chrome.paintDockModal(animChip, anim.modal); },
-  });
-  host.appendChild(anim.modalEl);
+  // ── 动画：自然语言 → LLM 写节拍脚本 → timeline/script 展开播放（带 move 的拍角色真的挪位）。
+  //    侧弹层（不是居中大弹窗）：340px 贴左边不挡画布；dock 钮 / Esc / 点外关闭归 chrome.popPanel。 ──
+  const animPop = chrome.popPanel({ key: "anim", label: t("动画"), iconKey: "sparkles", side: "left" });
+  host.append(animPop);
+  createAnimationPanel(stage, animPop);
 
   // ── 默认布景：素体开场是绑定姿势（T 字），看着怪 —— 套库里的「自然站姿」。
   //    preset/apply 只打当前素体（rig() 就是活动控制器），所以默认是一个人站在这个场面里；
@@ -730,17 +673,13 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   };
   document.addEventListener("keydown", onKey);
 
-  // 离页：停轮询 + 摘全局监听 + 收弹窗 + 销毁舞台（停渲染循环 + 释放 renderer，否则 rAF 泄漏）。
+  // 离页：停轮询 + 摘全局监听 + 销毁舞台（停渲染循环 + 释放 renderer，否则 rAF 泄漏）。
+  // 侧弹层是 host 的孩子，随页面一起没；各面板的 open 钩子（onPopShow）不用收。
   onPageLeave(() => {
     window.clearInterval(poll);
     bridge.stop();
     document.removeEventListener("keydown", onKey);
     chrome.detach();
-    props.close();
-    pose.close();
-    shots.close();
-    sets.close();
-    anim.close();
     stage.destroy();
   });
 }

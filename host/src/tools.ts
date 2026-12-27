@@ -134,7 +134,10 @@ export default [
       'member/add（cast）→ 姿势二选：库条目 pose/list（q / group / gender 检索）+ pose/apply（id，只打当前素体）' +
       '或程序化预设 preset/list + preset/apply（key）→ member/move（走位 x/z/rotationY 或 dx/dz/dRot）' +
       '→ prop/add（道具）→ camera/frame（景别 factor / 俯仰 elev）→ director_screenshot 出图；' +
-      '环境 look/set、hdri/set（库名）；动画 timeline/script + playback/set。' +
+      '环境 look/set、hdri/set（库名）；动画 timeline/script + playback/set；' +
+      '动画参考帧 anim/export（当前脚本 clip 逐帧 → gallery/Director/<name>/ 采样 ≤9 含首尾；' +
+      'args：name 目录名 / label / note；回 {dir, ids, fps, seconds, sampled} —— 像素不进回包，' +
+      '同写 director 交接口，生视频页自动进全参考）。' +
       '只读动作（actions / meta/list / state / motion/list / preset/list / prop/list / playback/state / ' +
       'pose/list / member/list / camera/read）不受写闸。',
     inputSchema: {

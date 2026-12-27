@@ -2,7 +2,7 @@
  * props.ts — 道具面板（导演台）。
  *
  * UI 直接照姿势页那一套搬过来（卡片网格 + 分类 chip + 页码条 + 场上道具清单）：
- * 两个扩展共用一个弹窗外壳与同一套视觉，导演台不另发明一套。
+ * 两个扩展共用同一套卡片视觉；外壳是 chrome.popPanel 的侧弹层（不是居中大弹窗）。
  * 分工是定的：**姿势页管摆「人」**，**导演台管摆「镜头与物件」** —— 道具属于「场上摆了什么」，归这边。
  *
  * 与姿势页那版的差别只在 plumbing：那边控件经 ctx 打给 iframe 里的桥，
@@ -14,6 +14,7 @@
  * 经 `stage.assetUrl()` 拼到宿主伺服的资源基上（/director-models/ → 库 public/）。
  */
 import { el, t, tf, toast } from "./ext";
+import { onPopShow } from "./widgets";
 import type { StageController, StageMetaRow } from "3d-pose-art";
 
 /**
@@ -91,23 +92,17 @@ export function propPage<T>(items: T[], page: number, pageSize = PROP_PAGE_SIZE)
 }
 
 export interface PropsPanel {
-  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗（paintDockModal） */
-  modal: LibraryModal;
-  /** 弹窗外壳的 DOM：由 page.ts 挂进版面（不挂上 open() 什么都看不见） */
-  modalEl: HTMLElement;
-  open(): void;
-  close(): void;
-  isOpen(): boolean;
+  /** 侧弹层本体（chrome.popPanel 的产物）：page.ts 把它挂进版面；开关归 chrome */
+  popEl: HTMLElement;
   /** 道具变动则重问一次 prop/list */
   refresh(): Promise<void>;
 }
 
 export function createPropsPanel(
   stage: StageController,
-  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
+  pop: HTMLElement,
   hooks?: { onAdded?: () => void },
 ): PropsPanel {
-  const modal = makeModal({ storageKey: "neo_studio_director_propmodal", scope: "director" });
 
   let choices: PropOption[] = [];
   let pageIdx = 0;
@@ -135,8 +130,10 @@ export function createPropsPanel(
   const removeBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   removeBtn.textContent = t("删道具");
 
-  /* 行序照姿势页：名字行、分类 chip 行、数量行、一页卡片、页码条、动作行、场上道具清单 */
-  modal.setContent(el("div", { class: "ns-director-proppane" }, [
+  /* 行序照姿势页：搜索、名字行、分类 chip 行、数量行、一页卡片、页码条、动作行、场上道具清单。
+     搜索框原先钉在弹窗标题栏右侧（setTitlebarExtra）—— 侧弹层没有标题栏加塞位，进内容首行。 */
+  pop.append(
+    search,
     el("div", { class: "ns-director-prop-tools" }, [propName]),
     chips,
     meta,
@@ -147,8 +144,7 @@ export function createPropsPanel(
       el("div", { class: "ns-director-head", text: t("场上道具") }),
       onStage,
     ]),
-  ]));
-  modal.setTitlebarExtra(search);
+  );
 
   /** 一次动作：hostCommands 的 {ok:false, error} 在这变成异常，调用处只写成功路径 */
   async function action(name: string, args: Record<string, unknown> = {}): Promise<Record<string, any>> {
@@ -299,13 +295,8 @@ export function createPropsPanel(
   const refresh = (): Promise<void> => action("prop/list").then(paintOnStage)
     .catch((e: Error) => toast(tf("道具列表失败：{0}", e.message)));
 
-  /** 开道具弹窗：先按当前清单重画一页再开壳；同一条钮再点一次就是关 */
-  function open(): void {
-    if (modal.isOpen()) { modal.close(); return; }
-    paintGrid();
-    modal.open(t("道具"));
-    void refresh();
-  }
+  /** 开侧弹层：先按当前清单重画一页再露出来（与旧弹窗 open() 同语义）；开关归 chrome.popPanel */
+  onPopShow(pop, () => { paintGrid(); void refresh(); });
 
   search.oninput = () => { pageIdx = 0; paintGrid(); };
   /* 回车即添加（不点任何按钮）：搜索框回车加筛出来的第一件，道具名框回车按名字解析 */
@@ -342,9 +333,7 @@ export function createPropsPanel(
   });
 
   return {
-    modal, modalEl: modal.el, open,
-    close: () => modal.close(),
-    isOpen: () => modal.isOpen(),
+    popEl: pop,
     /** 道具表来自 meta/list：面板不复刻定义，开页时问一次就够 */
     refresh: async () => {
       const m = await action("meta/list");

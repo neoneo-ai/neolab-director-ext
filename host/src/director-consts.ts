@@ -10,6 +10,7 @@ export const API = '/director'
 export const DIRECTOR_ERROR_CODES = {
   bad_request: 'director_bad_request',
   export_invalid: 'director_export_invalid',
+  anim_invalid: 'director_anim_invalid',
   not_found: 'director_not_found',
   scene_build_failed: 'director_scene_build_failed',
 } as const

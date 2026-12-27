@@ -106,6 +106,92 @@ function uniquePath(dir: string, stem: string, ext: string): string {
   return candidate
 }
 
+/* ── 动画参考帧导出（anim-ref-loop）：一条动画一个目录 ────────────────────────
+ * 页面逐帧取画布（anim/frames）→ 本路由落盘 gallery/Director/<name>/frame_%04d.png。
+ * 采样：>9 枚均匀取 9（含首尾）—— 引擎 ref_images 上限 9（REF_LIMITS），超出明账不静默截。 */
+
+/** 参考帧上限：与引擎 REF_LIMITS.ref_images 同数（schema.py），超了引擎也吃不下。 */
+export const MAX_REF_FRAMES = 9
+
+/** 目录名守门：basename + 剥 Windows 禁字符 + 点号收尾不认（safeShotName 同口径），空回落 anim。 */
+function safeAnimDirName(raw: string): string {
+  const base = path.basename(String(raw ?? '')).replace(/[<>:"/\\|?*]/g, '').replace(/\.+$/, '').trim()
+  return base || 'anim'
+}
+
+/** 唯一目录名：同名追加序号（与 uniquePath 同口径）。 */
+function uniqueDirName(parent: string, stem: string): string {
+  let candidate = path.join(parent, stem)
+  let n = 1
+  while (fs.existsSync(candidate)) {
+    n += 1
+    candidate = path.join(parent, `${stem}_${n}`)
+  }
+  return candidate
+}
+
+export interface AnimFrame {
+  time: number
+  data: string
+}
+
+/**
+ * 动画参考帧落盘：frames 按 time 升序，>MAX_REF_FRAMES 均匀采样（含首尾），
+ * 每枚解码成 png 写进 <name>/frame_%04d.png。回 {dir, ids, fps, seconds, sampled} ——
+ * 只回媒体坐标不回像素（工具结果预算）。空帧 / 坏 dataURL 显式拒 director_anim_invalid。
+ */
+export function exportAnimFrames(
+  name: string,
+  fps: number,
+  seconds: number,
+  frames: AnimFrame[],
+): Record<string, unknown> {
+  const list = Array.isArray(frames) ? frames : []
+  if (!list.length) throw new DirectorError('director_anim_invalid', '帧序列为空（anim/frames 没取到帧）')
+  const sorted = [...list]
+    .map((f, i) => ({
+      time: Number.isFinite(Number(f?.time)) ? Number(f.time) : i,
+      data: String(f?.data ?? ''),
+    }))
+    .sort((a, b) => a.time - b.time)
+  const dataUrl = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/
+  for (let i = 0; i < sorted.length; i++) {
+    if (!dataUrl.test(sorted[i].data.trim())) {
+      throw new DirectorError('director_anim_invalid', `第 ${i} 帧不是 dataURL（期望 data:image/png;base64,…）`)
+    }
+  }
+  const n = sorted.length
+  const sampled = n > MAX_REF_FRAMES
+  const picked: number[] = []
+  if (sampled) {
+    for (let i = 0; i < MAX_REF_FRAMES; i++) {
+      const idx = Math.round((i * (n - 1)) / (MAX_REF_FRAMES - 1))
+      if (!picked.includes(idx)) picked.push(idx)
+    }
+  } else {
+    for (let i = 0; i < n; i++) picked.push(i)
+  }
+  const parent = exportDir()
+  const dirName = uniqueDirName(parent, safeAnimDirName(name))
+  fs.mkdirSync(dirName, { recursive: true })
+  const ids: string[] = []
+  for (let i = 0; i < picked.length; i++) {
+    const m = dataUrl.exec(sorted[picked[i]].data.trim()) as RegExpExecArray
+    const file = `frame_${String(i).padStart(4, '0')}.png`
+    fs.writeFileSync(path.join(dirName, file), Buffer.from(m[2], 'base64'))
+    ids.push(`gallery/Director/${path.basename(dirName)}/${file}`)
+  }
+  const fpsNum = Number.isFinite(fps) && fps > 0 ? fps : 24
+  const secondsNum = Number.isFinite(seconds) && seconds > 0 ? seconds : n / fpsNum
+  return {
+    dir: `gallery/Director/${path.basename(dirName)}`,
+    ids,
+    fps: fpsNum,
+    seconds: secondsNum,
+    sampled,
+  }
+}
+
 /* ── 镜头存档（<数据根>/director/shots/）────────────────────────────────────
    一条镜头 = { id, label, updatedAt, meta, file }，file 即 stage.exportSceneFile({})
    的 3dpose.scene/1（素体 + 姿势 + 道具 + 机位都在里面）。id 由 label 归一去重，

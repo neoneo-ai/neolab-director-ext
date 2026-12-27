@@ -1,5 +1,8 @@
 /**
- * sets.ts — 布景面板（导演台）：Blender 场景库的 .glb → 装进舞台的静态布景层。
+ * sets.ts — 布景面板（导演台）：环境层这一扇 —— Blender 场景库的 .glb 静态布景层 + HDRI 全景。
+ *
+ * HDRI 也是一种布景方式（2026-12-27 用户口径）：与场景库互斥、以最后加载为准 ——
+ * HDRI 接管清布景，布景上台把 HDRI 收回纯色；互斥在面板内部自理，不靠页上钩子。
  *
  * 来源：host /director/scenes 扫的两处根 —— <数据根>/director/scenes/（面板上传的）
  * 与 <扩展目录>/scripts/blender/scenes/out/（build_interior / build_stage 的出厂产物）。
@@ -9,6 +12,7 @@
  * 布景若带相机（建景脚本必摆一台），它的位置朝向接管导演台机位（视角提示）。
  */
 import { el, t, tf, toast } from "./ext";
+import { btn, onPopShow } from "./widgets";
 import type { StageController } from "3d-pose-art";
 import { AgXToneMapping, Box3, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -127,12 +131,8 @@ async function readFileBase64(file: File): Promise<string> {
 }
 
 export interface SetsPanel {
-  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗 */
-  modal: LibraryModal;
-  modalEl: HTMLElement;
-  open(): void;
-  close(): void;
-  isOpen(): boolean;
+  /** 侧弹层本体（chrome.popPanel 的产物）：page.ts 把它挂进版面；开关归 chrome */
+  popEl: HTMLElement;
   currentSet(): string;
   /** 当前布景摆位（含旋转）序列化进镜头存档；没装布景回 null。 */
   serializeLayout(): Record<string, unknown> | null;
@@ -145,15 +145,19 @@ export interface SetsPanel {
   clear(note?: string): void;
   /** 镜头套场换过素体 / 加过道具后补贴地（不记新基值）。 */
   reground(): void;
+  /** agent hdri/set：按库名载一枚 HDRI（与下拉同一条路）；失败抛错。 */
+  applyHdri(name: string): Promise<{ label: string }>;
+  /** agent hdri/set clear：HDRI 回纯色。 */
+  clearHdri(): void;
 }
 
 export function createSetsPanel(
   stage: StageController,
-  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
-  hooks?: { onSetLoaded?: (name: string) => void },
+  pop: HTMLElement,
+  hooks?: { closeSelf?: () => void; onEnvChange?: () => void },
 ): SetsPanel {
-  const modal = makeModal({ storageKey: "neo_studio_director_setsmodal", scope: "director" });
   const list = el("div", { class: "ns-director-list" });
+  const hdriList = el("div", { class: "ns-director-list" });
   const capEl = el("div", { class: "ns-director-status", text: t("未装载布景") });
   const fileInput = el("input", { attrs: { type: "file", accept: ".glb" } }) as HTMLInputElement;
   const upBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
@@ -162,18 +166,134 @@ export function createSetsPanel(
   resetBtn.textContent = t("复位布景");
   const clearBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   clearBtn.textContent = t("清除布景");
+  /* HDRI 也是一种布景方式（与场景库互斥、以最后加载为准）—— 挂在这扇面板，不挂「角色」。
+     库条目直接列行（场景库同款），不再套一层下拉：tab 里展开就是选，省一步（2026-12-27 用户口径）。 */
+  const hdriFile = el("input", { attrs: { type: "file", accept: ".exr,.hdr" } }) as HTMLInputElement;
+  const hdriColorBtn = btn(t("回纯色"), "", () => clearHdriState());
 
-  modal.setContent(el("div", { class: "ns-director-proppane" }, [
+  /* 两节 tab：布景与 HDRI 是互斥的两路环境源，各占一节侧条 —— 堆一列会顶高面板、
+     把 HDRI 埋进场景库列表底下（2026-12-27 用户口径：放最下面或单独 tab，取 tab）。 */
+  const tabSet = el("button", {
+    class: "ns-director-chip ns-director-chip-on",
+    attrs: { type: "button", "aria-pressed": "true" },
+    text: t("布景"),
+  }) as HTMLButtonElement;
+  const tabHdri = el("button", {
+    class: "ns-director-chip",
+    attrs: { type: "button", "aria-pressed": "false" },
+    text: t("HDRI"),
+  }) as HTMLButtonElement;
+  const boxSet = el("div", { class: "ns-director-setbox" });
+  const boxHdri = el("div", { class: "ns-director-setbox" });
+  boxHdri.hidden = true;
+  const pickTab = (which: "set" | "hdri"): void => {
+    const onSet = which === "set";
+    tabSet.classList.toggle("ns-director-chip-on", onSet);
+    tabSet.setAttribute("aria-pressed", String(onSet));
+    tabHdri.classList.toggle("ns-director-chip-on", !onSet);
+    tabHdri.setAttribute("aria-pressed", String(!onSet));
+    boxSet.hidden = !onSet;
+    boxHdri.hidden = onSet;
+  };
+  tabSet.onclick = () => pickTab("set");
+  tabHdri.onclick = () => pickTab("hdri");
+
+  pop.append(el("div", { class: "ns-director-row" }, [tabSet, tabHdri]), boxSet, boxHdri);
+  boxSet.append(
     el("div", { class: "ns-director-prop-tools" }, [fileInput, upBtn, resetBtn, clearBtn]),
     el("div", { class: "ns-director-head", text: t("场景库（Blender 产物）") }),
     list,
     capEl,
-  ]));
+  );
+  boxHdri.append(
+    el("div", { class: "ns-director-head", text: t("HDRI 库") }),
+    hdriList,
+    el("div", { class: "ns-director-prop-tools" }, [hdriFile, hdriColorBtn]),
+    el("p", { class: "ns-director-anim-hint", text: t("与布景互斥：以最后加载为准；HDRI 接管会清布景。") }),
+  );
 
   let current = "";
   let setRoot: any = null;
   let entries: SceneSummary[] = [];
   let lightSave: Array<{ light: any; prev: number }> = [];
+  /* HDRI 层状态：selectedHdri = 库名字；lastHdriFile = 本地上传那份（互斥判定与忘掉用）；
+     hdriOn = 全景档在台上（库地面 / 网格跟布景同一条藏匿闸）。 */
+  let selectedHdri = "";
+  let lastHdriFile: File | null = null;
+  let hdriOn = false;
+  let hdriEntries: Array<{ name: string; size: number }> = [];
+
+  /** 按库名载一枚 HDRI 并切全景档（下拉与 agent hdri/set 共用一条路）。 */
+  async function loadHdriByName(name: string): Promise<{ label: string }> {
+    const res = await fetch(`${API}/hdri/file?name=${encodeURIComponent(name)}`);
+    if (!res.ok) throw new Error(`http_${res.status}`);
+    const blob = await res.blob();
+    const r = await stage.hdri.loadFromFile(new File([blob], name));
+    stage.hdri.useHdri();
+    hdriOn = true;
+    selectedHdri = name;
+    paintHdriList();
+    hooks?.onEnvChange?.();
+    if (current) clearSet(t("HDRI 接管：布景已清除"));
+    syncLibraryFloor();
+    return r;
+  }
+
+  /** HDRI 库一行一件：点装载 = applyHdri；台上那件选中框（场景库列表同款样式）。 */
+  function paintHdriList(): void {
+    hdriList.replaceChildren(...(hdriEntries.length
+      ? hdriEntries.map((h) => {
+        const loadBtn = el("button", { class: "ns-director-btn", attrs: { type: "button", title: t("载这枚 HDRI") } }) as HTMLButtonElement;
+        loadBtn.textContent = t("装载");
+        loadBtn.onclick = () => void loadHdriByName(h.name).catch((e: Error) => toast(tf("HDRI 载入失败：{0}", e.message)));
+        return el("div", {
+          class: "ns-director-prop-item" + (selectedHdri === h.name ? " ns-director-prop-item-on" : ""),
+          attrs: { title: h.name },
+        }, [
+          el("span", { text: `${h.name} · ${(h.size / 1e6).toFixed(1)}MB` }),
+          loadBtn,
+        ]);
+      })
+      : [el("div", { class: "ns-director-prop-blank", text: t("HDRI 库是空的：往 <数据根>/director/hdri 放 .exr/.hdr，或用下面的本地文件") })]));
+  }
+
+  hdriFile.onchange = () => void (async () => {
+    const f = hdriFile.files?.[0];
+    hdriFile.value = "";
+    if (!f) return;
+    lastHdriFile = f;
+    try {
+      const r = await stage.hdri.loadFromFile(f);
+      stage.hdri.useHdri();
+      hdriOn = true;
+      hooks?.onEnvChange?.();
+      toast(tf("已载入全景背景：{0}", r.label));
+      if (current) clearSet(t("HDRI 接管：布景已清除"));
+      syncLibraryFloor();
+    } catch (e) { toast(tf("HDRI 载入失败：{0}", (e as Error).message)); }
+  })();
+  /* 库条目：host /director/hdri 直读（<数据根>/director/hdri 的 symlink 目标，零上传）；
+     库不在列空行，本地文件上传仍兜底。 */
+  void (async () => {
+    try {
+      const r = await reqJson<{ hdris: Array<{ name: string; size: number }> }>("/hdri");
+      hdriEntries = r.hdris ?? [];
+    } catch { hdriEntries = []; }
+    paintHdriList();
+  })();
+
+  /* 与布景互斥（2026-12-26 用户口径）：HDRI 与布景仅保留一个，以最后加载为准。
+     HDRI 关的三个出口（回纯色 / 布景上台 / agent clear）共用这一条：回纯色、
+     忘掉库名与本地文件、清选中框、地面闸按「布景还在不在」重算。 */
+  function clearHdriState(): void {
+    stage.hdri.useColor();
+    selectedHdri = "";
+    lastHdriFile = null;
+    hdriOn = false;
+    paintHdriList();
+    syncLibraryFloor();
+    hooks?.onEnvChange?.();
+  }
 
   function dimLibraryLights(): void {
     if (!stage.scene || lightSave.length) return;
@@ -199,6 +319,12 @@ export function createSetsPanel(
     }
   }
 
+  /* 库地面 / 网格的可见性 = 任一层环境在台上就藏（布景或 HDRI，2026-12-27 用户口径：
+     加载 HDRI 后网格线还在——全景地上压着 previz 网格不像话）；两层都摘才回台面。 */
+  function syncLibraryFloor(): void {
+    applyLibraryFloor(Boolean(setRoot) || hdriOn);
+  }
+
   /** 房间壳件（墙 / 地板·底部）：世界包围盒判——地板 = 薄的大平面；墙 = 薄一片且竖直高。
    *  它们不登记进 dragTargets → 拖不动（房间壳固定）；家具（桌 / 椅 / 板）才挪。
    *  2026-12-27 用户口径：墙和底部不能挪动，其他（课桌椅子）可以。 */
@@ -222,7 +348,7 @@ export function createSetsPanel(
     drag = null;
     clearSelect();
     if (stage.orbit) stage.orbit.enabled = true;
-    applyLibraryFloor(false);
+    syncLibraryFloor();
     restoreLibraryLights();
     setToneAgx(stage, false);  // 摘布景：回舞台常驻映射（ACES）
     ungroundAll();
@@ -732,7 +858,7 @@ export function createSetsPanel(
       origPos.set(o, o.position.clone());
     });
     groupOf = buildGroups(dragTargets);   // 桌 / 椅等整件分组（抓一片带整件走）
-    applyLibraryFloor(true);
+    syncLibraryFloor();
     groundAll();
     collectOccluders(root);
     startOcclusionLoop();
@@ -750,8 +876,10 @@ export function createSetsPanel(
     }
     toast(tf("布景已装载：{0}", name));
     // 2026-12-26 用户口径：装载完弹层直接关——面板/上传/套镜头/默认装载都算，不再让用户补一次关闭。
-    if (modal.isOpen()) modal.close();
-    hooks?.onSetLoaded?.(name);
+    // 侧弹层口径同旧弹窗 isOpen() 闸：只收布景自己那扇（closePop("sets")），手边别扇不陪葬。
+    hooks?.closeSelf?.();
+    // 互斥（面板内部自理，不再经 page.ts 钩子）：布景上台把 HDRI 收回纯色。
+    clearHdriState();
   }
 
   function row(s: SceneSummary): HTMLElement {
@@ -811,16 +939,11 @@ export function createSetsPanel(
     toast(note ?? t("布景已清除"));
   }
 
-  function open(): void {
-    if (modal.isOpen()) { modal.close(); return; }
-    modal.open(t("布景"));
-    void refresh();
-  }
+  /** 开侧弹层即重问一遍场景库（与旧弹窗 open() 同语义）；开关归 chrome.popPanel */
+  onPopShow(pop, () => { void refresh(); });
 
   return {
-    modal, modalEl: modal.el, open,
-    close: () => modal.close(),
-    isOpen: () => modal.isOpen(),
+    popEl: pop,
     currentSet: () => current,
     serializeLayout,
     applyLayout,
@@ -828,5 +951,7 @@ export function createSetsPanel(
     load: (name: string) => loadSet(name),
     clear: (note?: string) => clearSet(note),
     reground: () => groundAll(),
+    applyHdri: (name: string) => loadHdriByName(name),
+    clearHdri: () => clearHdriState(),
   };
 }

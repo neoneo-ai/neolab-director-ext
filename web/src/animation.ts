@@ -12,8 +12,9 @@
  * 根运动（move）：库侧 rootTrackAt 是旁路通道（与道具轨同纪律），这里只负责把带 move 的脚本
  * 送到 timeline/script；角色真的挪位由 stage.js 的 syncScriptRoot 跟播放头做。
  */
-import { el, onPageLeave, t, tf, toast } from "./ext";
-import { btn, group, row, sel } from "./widgets";
+import { EXT, el, onPageLeave, t, tf, toast } from "./ext";
+import { btn, group, onPopShow, row, sel } from "./widgets";
+import { prepRefFrames } from "./camera";
 import type { StageController } from "3d-pose-art";
 
 /* ── 纯逻辑：词表 → 系统提示；模型回文 → beats 数组 ── */
@@ -160,15 +161,12 @@ export async function streamLlmScript(
   return collected;
 }
 
-/* ── 面板（照 shots.ts 的 modal 范式） ── */
+/* ── 面板（侧弹层：chrome.popPanel 的一扇，不再是居中大弹窗） ── */
 
 export interface AnimationPanel {
-  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗 */
-  modal: LibraryModal;
-  modalEl: HTMLElement;
-  open(): void;
-  close(): void;
-  isOpen(): boolean;
+  /** 侧弹层本体（chrome.popPanel 的产物）：page.ts 把它挂进版面；
+   *  dock 钮、Esc / 点外关闭、一次只开一扇都归 chrome，这里只铺控件。 */
+  popEl: HTMLElement;
 }
 
 interface ScriptResult {
@@ -178,11 +176,7 @@ interface ScriptResult {
   playing?: boolean;
 }
 
-export function createAnimationPanel(
-  stage: StageController,
-  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
-): AnimationPanel {
-  const modal = makeModal({ storageKey: "neo_studio_director_animmodal", scope: "director" });
+export function createAnimationPanel(stage: StageController, pop: HTMLElement): AnimationPanel {
 
   const hint = el("div", { class: "ns-director-anim-hint", text: t("读取 LLM 配置…") });
   const input = el("textarea", {
@@ -195,6 +189,8 @@ export function createAnimationPanel(
   }) as HTMLTextAreaElement;
   const genBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   genBtn.textContent = t("生成动画");
+  const exportBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
+  exportBtn.textContent = t("导出参考帧");
   const out = el("div", { class: "ns-director-anim-out" });
 
   /* ── 动作片段：原语 → 可复用片段挂到当前角色（不必经 LLM；agent 走 motion/clip 同款）。
@@ -292,20 +288,27 @@ export function createAnimationPanel(
     } catch { /* 无播放通道：保持上一帧 */ }
   }
 
-  modal.setContent(el("div", { class: "ns-director-anim-pane" }, [
+  /* 内容直接进侧弹层：壳（标题 + 关闭钮 + Esc / 点外）归 chrome.popPanel，这里只铺控件。
+     播放档把倍率与读数并一行（340px 的侧条里省一列高度）。 */
+  pop.append(
     hint,
     input,
-    el("div", { class: "ns-director-row" }, [genBtn]),
+    row(genBtn, exportBtn),
     out,
-    group(t("播放"), row(playBtn, loopBtn), row(speedSel), row(timeScrub), row(timeRead)),
+    group(t("播放"), row(playBtn, loopBtn), row(speedSel, timeRead), row(timeScrub)),
     group(t("动作片段"), row(clipSel), row(secInput, spdInput, loopChk), row(clipBtn), clipOut),
-  ]));
+  );
+
+  /* 开面板时读一眼 LLM 配置，给条提示（不硬挡：本机 LM Studio / Ollama 免密钥，真正的闸在 stream 的 409）。 */
+  onPopShow(pop, () => { void checkLlm(); });
 
   /* 播放头对账：scrub / 播放键 / 读数跟 playback/state 同步（拖拽时不抢滑杆）。离页停表。 */
   const playbackPoll = window.setInterval(() => void syncPlayback(), 400);
   onPageLeave(() => window.clearInterval(playbackPoll));
 
   let busy = false;
+  /** 生成成功的那条提示词原文：导出参考帧时拿它当交接 label / note（预填生视频提示框）。 */
+  let lastPrompt = "";
 
   const line = (text: string, cls: string): HTMLElement => el("div", { class: cls, text });
 
@@ -349,6 +352,7 @@ export function createAnimationPanel(
       out.replaceChildren(line(t("套用脚本…"), "ns-director-anim-line"));
       const res = await stage.hostCommands.dispatch("timeline/script", { script: { beats }, name: t("AI 动画") });
       if (!res.ok) throw new Error(res.error || t("脚本套用失败"));
+      lastPrompt = prompt;
       const d = (res.data ?? {}) as ScriptResult;
       const rows: HTMLElement[] = [
         line(tf("已生成 {0} 秒 · {1} 个关键帧", d.seconds ?? 0, d.keys ?? 0), "ns-director-anim-line"),
@@ -377,15 +381,55 @@ export function createAnimationPanel(
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void generate(); }
   };
 
-  function open(): void {
-    if (modal.isOpen()) { modal.close(); return; }
-    modal.open(t("动画"));
-    void checkLlm();
+  /* ── 导出参考帧（动画 → 参考帧 → 生视频闭环）：anim/frames 对当前脚本 clip 逐帧取画布
+     → /director/anim/export 落 gallery/Director/<name>/（宿主采样 ≤9 含首尾）
+     → 写 director 交接口（frames 载荷）。生视频页取交接：有 frames 整批进参考图槽（ref2va），
+     note（提示词原文）预填提示框。无脚本 clip 时 anim/frames 显式拒（与生成按钮同一提示路）。 ── */
+  async function exportRefs(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    exportBtn.disabled = true;
+    out.replaceChildren(line(t("取帧并导出参考帧…"), "ns-director-anim-line"));
+    try {
+      await stage.ready;
+      const res = await stage.hostCommands.dispatch("anim/frames");
+      if (!res.ok) throw new Error(res.error || t("取帧失败"));
+      const d = res.data as { shots?: Array<{ time: number; data: string }>; fps?: number; seconds?: number } | undefined;
+      const shots = d?.shots ?? [];
+      if (!shots.length) throw new Error(t("没有可导出的帧"));
+      /* 出窗预处理：均匀采样 ≤9（含首尾）+ 缩到 ≤1024 —— 全幅帧过不了宿主 64MB 请求体上限。 */
+      const prepped = await prepRefFrames(shots);
+      const prompt = (lastPrompt || input.value.trim()).trim();
+      const label = prompt ? (prompt.length > 20 ? `${prompt.slice(0, 20)}…` : prompt) : t("导演台动画");
+      const exp = await fetch("/director/anim/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: label,
+          fps: Number(d?.fps) || 24,
+          seconds: Number(d?.seconds) || 0,
+          frames: prepped,
+        }),
+      });
+      const body = (await exp.json()) as {
+        success?: boolean; error?: string; dir?: string; ids?: string[]; sampled?: boolean;
+      };
+      if (!exp.ok || body.success === false) throw new Error(body.error || `http_${exp.status}`);
+      const ids = body.ids ?? [];
+      EXT.handoff.set("director", { label, note: prompt, frames: ids });
+      const sampleNote = prepped.length < shots.length ? tf("（{0} 帧取 {1}）", shots.length, prepped.length) : "";
+      out.replaceChildren(line(tf("已导出 {0} 帧参考 → {1}{2}{3}", ids.length, body.dir ?? "", body.sampled ? t("（宿主再采样 ≤9）") : "", sampleNote), "ns-director-anim-line"));
+      toast(tf("已导出 {0} 帧参考", ids.length));
+    } catch (e) {
+      const msg = String(e instanceof Error ? e.message : e);
+      out.replaceChildren(line(tf("导出失败：{0}", msg), "ns-director-anim-err"));
+      toast(tf("导出参考帧失败：{0}", msg));
+    } finally {
+      busy = false;
+      exportBtn.disabled = false;
+    }
   }
+  exportBtn.onclick = () => void exportRefs();
 
-  return {
-    modal, modalEl: modal.el, open,
-    close: () => modal.close(),
-    isOpen: () => modal.isOpen(),
-  };
+  return { popEl: pop };
 }

@@ -8,6 +8,7 @@
  * 这是导演台从「单 live 舞台」走向「多条镜头可组织」的第一步（见 docs/director-plan.md 阶段 1）。
  */
 import { el, t, tf, toast } from "./ext";
+import { onPopShow } from "./widgets";
 import type { StageController } from "3d-pose-art";
 
 const API = "/director";
@@ -44,22 +45,17 @@ function post(path: string, body: Record<string, unknown>): Promise<Record<strin
 }
 
 export interface ShotsPanel {
-  /** 弹窗外壳本体：page.ts 拿它给工具条钮点亮暗 */
-  modal: LibraryModal;
-  modalEl: HTMLElement;
-  open(): void;
-  close(): void;
-  isOpen(): boolean;
+  /** 侧弹层本体（chrome.popPanel 的产物）：page.ts 把它挂进版面；开关归 chrome */
+  popEl: HTMLElement;
 }
 
 export function createShotsPanel(
   stage: StageController,
-  makeModal: (opts: { storageKey: string; scope: string }) => LibraryModal,
+  pop: HTMLElement,
   onLoaded: (loaded: { id: string; label: string; file: Record<string, unknown> }) => void,
   /** 布景摆位缝（sets.ts）：存镜头时把当前布景的逐件位置 / 旋转并进 file.sets，载入时原样套回。 */
   getLayout?: () => Record<string, unknown> | null,
 ): ShotsPanel {
-  const modal = makeModal({ storageKey: "neo_studio_director_shotsmodal", scope: "director" });
 
   const nameInput = el("input", {
     class: "ns-director-prop-name",
@@ -73,11 +69,11 @@ export function createShotsPanel(
   saveBtn.textContent = t("存为镜头");
   const list = el("div", { class: "ns-director-list" });
 
-  modal.setContent(el("div", { class: "ns-director-proppane" }, [
+  pop.append(
     el("div", { class: "ns-director-prop-tools" }, [nameInput, noteInput, saveBtn]),
     el("div", { class: "ns-director-head", text: t("已存镜头") }),
     list,
-  ]));
+  );
 
   async function run(fn: () => Promise<unknown>): Promise<void> {
     const gates: Array<HTMLButtonElement | HTMLInputElement> = [nameInput, noteInput, saveBtn];
@@ -144,15 +140,8 @@ export function createShotsPanel(
     if (e.key === "Enter") { e.preventDefault(); saveBtn.click(); }
   };
 
-  function open(): void {
-    if (modal.isOpen()) { modal.close(); return; }
-    modal.open(t("镜头"));
-    void refresh();
-  }
+  /** 开侧弹层即重问一遍镜头表（与旧弹窗 open() 同语义）；开关归 chrome.popPanel */
+  onPopShow(pop, () => { void refresh(); });
 
-  return {
-    modal, modalEl: modal.el, open,
-    close: () => modal.close(),
-    isOpen: () => modal.isOpen(),
-  };
+  return { popEl: pop };
 }

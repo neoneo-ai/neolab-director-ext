@@ -8,23 +8,21 @@
  * 直渲之后画布与控件同属一份文档：在画布里拖动素体**会**冒到文档上，所以 onDocClick
  * 必须认得 .ns-director-dock / .ns-director-pop，否则拖完角色弹层就关了。
  */
-import { createLibraryModal, el, icon, setIconLabel, t } from "./ext";
+import { el, icon, setIconLabel, t } from "./ext";
 
 export interface Chrome {
   dockL: HTMLElement;
   dockR: HTMLElement;
   /** 一扇弹层 = 工具条上一颗钮 + 挂在顶栏下方的一块面板 */
   popPanel(o: { key: string; label: string; iconKey: string; side: "left" | "right" }): HTMLElement;
-  /** 工具条上直接干一件事的钮（道具就是开那扇弹窗） */
+  /** 工具条上直接干一件事的钮（视角 / 截图导出 / 送生成 / 送到画布） */
   dockAction(side: "left" | "right", o: { label: string; iconKey: string; action: () => void }): HTMLButtonElement;
   closePop(): void;
+  /** 只关钉了 key 的那一扇（没开就什么都不做）：装载完自动收自己那扇、别误关手边这扇 */
+  closePop(key: string): void;
   openPop(key: string): void;
-  /** 弹窗开着时那颗工具条钮亮着：「再点一次就是关」这件事要在钮上看得见 */
-  paintDockModal(chip: HTMLButtonElement, modal: LibraryModal): void;
   /** 舞台未就绪时两条工具条整条收起、弹层全关 */
   setChrome(on: boolean): void;
-  /** 共用弹窗外壳：由 page.ts 挂进版面 */
-  makeModal(opts: { storageKey: string; scope: string }): LibraryModal;
   /** 卸页时摘掉两条全局监听 */
   detach(): void;
 }
@@ -35,7 +33,8 @@ export function createChrome(host: HTMLElement): Chrome {
   const popBoxes: { key: string; box: HTMLElement; chip: HTMLButtonElement }[] = [];
   let openKey = "";
 
-  function closePop(): void {
+  function closePop(key?: string): void {
+    if (key && openKey !== key) return;   // 钉了 key：那一扇没开就不动，手边这扇照旧开着
     openKey = "";
     for (const { box, chip } of popBoxes) {
       box.hidden = true;
@@ -89,10 +88,6 @@ export function createChrome(host: HTMLElement): Chrome {
     (side === "left" ? dockL : dockR).append(chip);
     return chip;
   }
-  function paintDockModal(chip: HTMLButtonElement, modal: LibraryModal): void {
-    chip.classList.toggle("ns-director-dock-btn-on", modal.isOpen());
-    chip.setAttribute("aria-expanded", String(modal.isOpen()));
-  }
   function setChrome(on: boolean): void {
     dockL.hidden = !on;
     dockR.hidden = !on;
@@ -115,8 +110,7 @@ export function createChrome(host: HTMLElement): Chrome {
   host.append(dockL, dockR);
 
   return {
-    dockL, dockR, popPanel, dockAction, closePop, openPop, paintDockModal, setChrome,
-    makeModal: (opts) => createLibraryModal({ storageKey: opts.storageKey, scope: opts.scope }),
+    dockL, dockR, popPanel, dockAction, closePop, openPop, setChrome,
     detach: () => {
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("click", onDocClick);

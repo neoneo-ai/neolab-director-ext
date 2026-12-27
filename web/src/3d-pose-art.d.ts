@@ -208,6 +208,9 @@ declare module "3d-pose-art" {
     setPlayback(opts: { playing?: boolean; loop?: boolean; time?: number }): StagePlaybackState;
     scriptApply(script: unknown, opts?: Record<string, any>): Promise<Record<string, any> | null>;
     applySceneFrame(time: number, view: Record<string, any>): void;
+    /** 当前脚本动画（anim/frames 的输入）：播放头绑定的 clip 是脚本展开产物时回
+     *  {clipId, beats, seconds}；换了 clip / 换了角色回 null（命令层显式拒）。 */
+    scriptAnim(): { clipId: string; beats: Array<Record<string, any>>; seconds: number } | null;
 
     /* ---- 杂项 ---- */
     getController(): any;

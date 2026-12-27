@@ -58,3 +58,13 @@ export function imgEl(src: string, alt: string): HTMLImageElement {
 export function list(className: string): HTMLElement {
   return el("div", { class: `ns-director-list ${className}` });
 }
+
+/**
+ * 侧弹层打开那一刻（pop 的 hidden 翻成 false）跑一次 fn：旧弹窗 open() 里的钩子，
+ * 搬到观察器上 —— 开关在 chrome.popPanel 手里（dock 钮 / Esc / 点外），观察器只接住那一刻。
+ * pop 随页面一起死，观察器不必显式 disconnect。
+ */
+export function onPopShow(pop: HTMLElement, fn: () => void): void {
+  new MutationObserver(() => { if (!pop.hidden) fn(); })
+    .observe(pop, { attributes: true, attributeFilter: ["hidden"] });
+}

@@ -1,7 +1,7 @@
 /**
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
-import { DirectorError, bindEnv, deleteShot, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, saveScene, saveShot, statusPayload } from './director.js';
+import { DirectorError, bindEnv, deleteShot, exportAnimFrames, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, saveScene, saveShot, statusPayload } from './director.js';
 import { completeCommand, pollCommands } from './agent.js';
 import { API } from './director-consts.js';
 import { MODELS_PREFIX, serveModel } from './models.js';
@@ -80,6 +80,26 @@ export default {
             try {
                 const body = jsonBody(req);
                 const res = exportScreenshot(String(body.data ?? ''), String(body.name ?? ''));
+                sendJson(reply, { success: true, ...res }, 201);
+            }
+            catch (exc) {
+                if (exc instanceof DirectorError) {
+                    fail(reply, exc.message, exc.status, exc.code);
+                    return;
+                }
+                throw exc;
+            }
+        });
+        // 动画参考帧导出（anim-ref-loop）：页把 anim/frames 的逐帧 dataURL 整批交来，
+        // 落 gallery/Director/<name>/frame_%04d.png（>9 均匀采样含首尾），回媒体坐标。
+        api.http.post(`${API}/anim/export`, (req, reply) => {
+            try {
+                const body = jsonBody(req);
+                const frames = (Array.isArray(body.frames) ? body.frames : []).map((f) => {
+                    const row = (f ?? {});
+                    return { time: Number(row.time), data: String(row.data ?? '') };
+                });
+                const res = exportAnimFrames(String(body.name ?? ''), Number(body.fps), Number(body.seconds), frames);
                 sendJson(reply, { success: true, ...res }, 201);
             }
             catch (exc) {

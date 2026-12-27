@@ -123,6 +123,90 @@ test('POST /director/export-screenshot：dataURL 解码落 gallery/Director/，�
   assert.equal(body2.code, 'director_export_invalid')
 })
 
+/* ── 动画参考帧导出（anim-ref-loop）：/director/anim/export ─────────────────── */
+
+/** 可区分的 dataURL：base64 尾段编帧号，落盘后读回可对账（base64 往返稳定）。 */
+function mkFrameData(i) {
+  return `data:image/png;base64,AAAAAAAA${String(i).padStart(4, '0')}`
+}
+
+test('POST /director/anim/export：路由在账；落盘 <name>/frame_*.png + ids 回包（≤9 全写、sampled=false）', () => {
+  ext.apply(ctx.api)
+  assert.ok(ctx.routes.post.has('/director/anim/export'))
+  const handler = ctx.routes.post.get('/director/anim/export')
+  const frames = [0, 1, 2].map((i) => ({ time: i, data: mkFrameData(i) }))
+  const reply = makeReply()
+  handler({ body: Buffer.from(JSON.stringify({ name: '挥手', fps: 24, seconds: 2, frames })) }, reply)
+  const body = reply._sent[0].payload
+  assert.equal(body.success, true)
+  assert.equal(body.dir, 'gallery/Director/挥手')
+  assert.equal(body.sampled, false)
+  assert.equal(body.fps, 24)
+  assert.equal(body.seconds, 2)
+  assert.deepEqual(body.ids, [
+    'gallery/Director/挥手/frame_0000.png',
+    'gallery/Director/挥手/frame_0001.png',
+    'gallery/Director/挥手/frame_0002.png',
+  ])
+  const dirAbs = path.join(ctx.tmp, 'data', 'gallery', 'Director', '挥手')
+  assert.ok(fs.existsSync(path.join(dirAbs, 'frame_0000.png')))
+  assert.ok(fs.existsSync(path.join(dirAbs, 'frame_0002.png')))
+  assert.equal(fs.readFileSync(path.join(dirAbs, 'frame_0001.png')).toString('base64'), 'AAAAAAAA0001')
+})
+
+test('POST /director/anim/export：>9 帧均匀采样到 9（含首尾），sampled=true', () => {
+  ext.apply(ctx.api)
+  const handler = ctx.routes.post.get('/director/anim/export')
+  const frames = Array.from({ length: 20 }, (_, i) => ({ time: i / 24, data: mkFrameData(i) }))
+  const reply = makeReply()
+  handler({ body: Buffer.from(JSON.stringify({ name: '走一圈', fps: 24, seconds: 20 / 24, frames })) }, reply)
+  const body = reply._sent[0].payload
+  assert.equal(body.success, true)
+  assert.equal(body.sampled, true)
+  assert.equal(body.ids.length, 9)
+  const dirAbs = path.join(ctx.tmp, 'data', 'gallery', 'Director', '走一圈')
+  // 首尾帧必在：frame_0000 = time 0 那张，frame_0008 = time 19/24 那张
+  assert.equal(fs.readFileSync(path.join(dirAbs, 'frame_0000.png')).toString('base64'), 'AAAAAAAA0000')
+  assert.equal(fs.readFileSync(path.join(dirAbs, 'frame_0008.png')).toString('base64'), 'AAAAAAAA0019')
+  // 乱序进也按 time 升序采样；同名目录加序号（与 uniquePath / saveShot 同口径：首撞后缀 _2）
+  const shuffled = [...frames].reverse()
+  const reply2 = makeReply()
+  handler({ body: Buffer.from(JSON.stringify({ name: '走一圈', fps: 24, seconds: 1, frames: shuffled })) }, reply2)
+  assert.equal(reply2._sent[0].payload.ids[0], 'gallery/Director/走一圈_2/frame_0000.png')
+  assert.equal(fs.readFileSync(path.join(ctx.tmp, 'data', 'gallery', 'Director', '走一圈_2', 'frame_0000.png')).toString('base64'), 'AAAAAAAA0000')
+})
+
+test('POST /director/anim/export：name 守门（禁字符剥掉 / 空名回落 anim）+ 同名目录加序号', () => {
+  ext.apply(ctx.api)
+  const handler = ctx.routes.post.get('/director/anim/export')
+  const one = (name) => {
+    const reply = makeReply()
+    handler({ body: Buffer.from(JSON.stringify({ name, frames: [{ time: 0, data: mkFrameData(0) }] })) }, reply)
+    return reply._sent[0].payload
+  }
+  assert.equal(one('a<b>c:d').dir, 'gallery/Director/abcd')
+  assert.equal(one('..').dir, 'gallery/Director/anim')      // 点号收尾不认 → 空回落 anim
+  assert.equal(one('   ').dir, 'gallery/Director/anim_2')   // 空名同回落 → 同名目录加序号（首撞 _2，同 uniquePath 口径）
+  assert.equal(one('dup').dir, 'gallery/Director/dup')
+  assert.equal(one('dup').dir, 'gallery/Director/dup_2')    // 同名目录加序号
+})
+
+test('POST /director/anim/export：空 frames / 坏 dataURL 显式拒 director_anim_invalid', () => {
+  ext.apply(ctx.api)
+  const handler = ctx.routes.post.get('/director/anim/export')
+  const reply1 = makeReply()
+  handler({ body: Buffer.from(JSON.stringify({ name: 'x', frames: [] })) }, reply1)
+  assert.equal(reply1._sent[0].payload.success, false)
+  assert.equal(reply1._sent[0].payload.code, 'director_anim_invalid')
+  const reply2 = makeReply()
+  handler({ body: Buffer.from(JSON.stringify({ name: 'x' })) }, reply2)   // frames 缺省 = 空
+  assert.equal(reply2._sent[0].payload.code, 'director_anim_invalid')
+  const reply3 = makeReply()
+  handler({ body: Buffer.from(JSON.stringify({ name: 'x', frames: [{ time: 0, data: 'nope' }] })) }, reply3)
+  assert.equal(reply3._sent[0].payload.success, false)
+  assert.equal(reply3._sent[0].payload.code, 'director_anim_invalid')
+})
+
 test('GET /director/status：不再带 dist 字段（库化后场景打进 page.js）', () => {
   ext.apply(ctx.api)
   const handler = ctx.routes.get.get('/director/status')
