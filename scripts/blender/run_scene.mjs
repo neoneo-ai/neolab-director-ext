@@ -2,7 +2,8 @@
 /**
  * run_scene.mjs — node 侧 runner：把程序化建景脚本交给 Blender headless（建景 + 出预览帧 + 导 glb）。
  *
- * 用法：node run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living|bkdemo|bkscene [--out dir] [--engine E] [--samples N]
+ * 用法：node run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living|meeting|ktv|bkdemo|bkscene
+ *                         [--out dir] [--engine E] [--samples N]
  *                          [--resx W] [--resy H] [--blender exe] [--frames N] [--fps F] [--device auto|cpu|gpu]
  * 产物落 --out（默认 scenes/out/）：<scene>.png + <scene>.glb；
  * 给 --frames N（>1）则另出 <scene>.mp4 逐帧动画 + 两张海报帧 <scene>_a/_b.png。
@@ -24,6 +25,8 @@ const SCENES = {
   bedroom: "build_bedroom.py",
   classroom: "build_classroom.py",
   living: "build_living.py",
+  meeting: "build_meeting.py",
+  ktv: "build_ktv.py",
   bkdemo: "build_bkdemo.py",
   bkscene: "build_bkscene.py",
 };

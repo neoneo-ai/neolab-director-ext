@@ -897,7 +897,7 @@ export function createSetsPanel(
   function paintList(): void {
     list.replaceChildren(...(entries.length
       ? entries.map(row)
-      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living") })]));
+      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living|meeting|ktv") })]));
   }
 
   async function refresh(): Promise<void> {
