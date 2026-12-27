@@ -333,6 +333,42 @@
       ],
       "preview": "preview/bow_bone.png",
       "replaces": "builtin:bow"
+    },
+    {
+      "file": "car_terzo.glb",
+      "label": "Terzo Millennio 超跑",
+      "scale": 0.9788,
+      "realLongM": 4.6355,
+      "source": "blenderkit",
+      "assetBaseId": "ccbf6934-0f7b-43a4-9cd5-beba6494ca00",
+      "license": "royalty_free",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-12-27",
+      "standing": false,
+      "longAxisLocal": [
+        1,
+        0,
+        0
+      ],
+      "preview": "preview/car_terzo.png"
+    },
+    {
+      "file": "corvette_c7.glb",
+      "label": "Corvette C7 Stingray",
+      "scale": 1.3012,
+      "realLongM": 4.6,
+      "source": "blenderkit",
+      "assetBaseId": "a6abe2f6-80d5-46e7-a4f8-24909109637f",
+      "license": "royalty_free",
+      "sourceFormat": "blenderkit-glb-cleaned",
+      "importedAt": "2026-12-27",
+      "standing": false,
+      "longAxisLocal": [
+        0,
+        0,
+        1
+      ],
+      "preview": "preview/corvette_c7.png"
     }
   ]
 }

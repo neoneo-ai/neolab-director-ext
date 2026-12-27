@@ -510,6 +510,151 @@ def fix_webp_textures(path):
     print("GLB_WEBP_FIX", n, m, k)
 
 
+def cap_emissive_strength(path, cap: float = 4.0):
+    """KHR_materials_emissive_strength 封顶：Blender 素材的灯条 / 车灯常挂 ×27 / ×60
+    的强度（Cycles + AgX 下只是「亮」），进导演台走 three 的 ACES 就clip成粉白——
+    红尾灯实测 (1,0.01,0.01)×27 在 ACES 里出 (0.95,0.58,0.58) = 白里透红。
+    强度折到 cap 以内：颜色回到饱和端，亮度仍够「发光」档。glb JSON 切片手术同
+    fix_webp_textures（BIN chunk 原样搬）。"""
+    import json as _json
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    js = _json.loads(data[20:20 + jlen].decode("utf-8"))
+    n = 0
+    for mm in js.get("materials", []):
+        e = (mm.get("extensions") or {}).get("KHR_materials_emissive_strength")
+        if not e:
+            continue
+        s = e.get("emissiveStrength", 1.0)
+        if s > cap:
+            e["emissiveStrength"] = cap
+            n += 1
+    if not n:
+        print("GLB_EMISSIVE_CAP 0")
+        return
+    new_json = _json.dumps(js, separators=(",", ":")).encode("utf-8")
+    pad = (4 - len(new_json) % 4) % 4
+    new_json += b" " * pad
+    tail = data[20 + jlen:]
+    total = 12 + (8 + len(new_json)) + (len(data) - (20 + jlen))
+    with open(path, "wb") as f:
+        f.write(data[0:8])
+        f.write(struct.pack("<I", total))
+        f.write(struct.pack("<I", len(new_json)))
+        f.write(data[16:20])
+        f.write(new_json)
+        f.write(tail)
+    print("GLB_EMISSIVE_CAP", n)
+
+
+def bake_car_glass(path):
+    """车灯 / 车窗 / glass 烘成玻璃口径（glb JSON 切片手术，同 cap_emissive_strength）。
+    BlenderKit 车的灯常是不透明自发光（frontLight 黑底白发光、backLights 红发光——
+    导演台里读作「塑料壳」不是灯罩玻璃），车窗近黑不透明，还有个空 glass 材质
+    （导出器丢光 → three 按白金属哑光读 = 磨砂白块）。统一烘成透波玻璃：
+    灯罩 transmission + 温和自发光（仍读作点亮的灯）、车窗深色透波、glass 补清玻璃。"""
+    import json as _json
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    js = _json.loads(data[20:20 + jlen].decode("utf-8"))
+    used = set(js.get("extensionsUsed") or [])
+    patches = {
+        "frontLight": dict(base=[0.85, 0.87, 0.9, 1], metal=0, rough=0.06,
+                           emissive=[1, 1, 1], emit=2, tr=0.85, ior=1.5),
+        "backLights": dict(base=[0.75, 0.02, 0.02, 1], rough=0.06,
+                           emissive=[1, 0.04, 0.04], emit=2, tr=0.85, ior=1.5),
+        "Windows": dict(base=[0.1, 0.1, 0.12, 1], metal=0, rough=0.05, tr=0.85, ior=1.5),
+        "glass": dict(base=[1, 1, 1, 1], metal=0, rough=0.03, tr=1.0, ior=1.45),
+    }
+    n = 0
+    for mm in js.get("materials", []):
+        p = patches.get(mm.get("name"))
+        if not p:
+            continue
+        pbr = mm.setdefault("pbrMetallicRoughness", {})
+        pbr["baseColorFactor"] = p["base"]
+        if "metal" in p:
+            pbr["metallicFactor"] = p["metal"]
+        pbr["roughnessFactor"] = p["rough"]
+        if "emissive" in p:
+            mm["emissiveFactor"] = p["emissive"]
+        ext = mm.setdefault("extensions", {})
+        ext["KHR_materials_transmission"] = {"transmissionFactor": p["tr"]}
+        ext["KHR_materials_ior"] = {"ior": p["ior"]}
+        used.add("KHR_materials_transmission")
+        used.add("KHR_materials_ior")
+        if "emit" in p:
+            ext["KHR_materials_emissive_strength"] = {"emissiveStrength": p["emit"]}
+            used.add("KHR_materials_emissive_strength")
+        n += 1
+    if not n:
+        print("GLB_CAR_GLASS 0")
+        return
+    js["extensionsUsed"] = sorted(used)
+    new_json = _json.dumps(js, separators=(",", ":")).encode("utf-8")
+    pad = (4 - len(new_json) % 4) % 4
+    new_json += b" " * pad
+    tail = data[20 + jlen:]
+    total = 12 + (8 + len(new_json)) + (len(data) - (20 + jlen))
+    with open(path, "wb") as f:
+        f.write(data[0:8])
+        f.write(struct.pack("<I", total))
+        f.write(struct.pack("<I", len(new_json)))
+        f.write(data[16:20])
+        f.write(new_json)
+        f.write(tail)
+    print("GLB_CAR_GLASS", n)
+
+
+def bake_glass_alpha(path, alpha_map):
+    """玻璃材质改 alpha 透波口径（glb JSON 切片手术）。导演台（three r170）里
+    KHR_materials_transmission 出奶白不透明壳（车灯读作磨砂塑料、车窗不透），
+    alphaMode BLEND + baseColorFactor alpha 才出透波。alpha_map：材质名 → alpha
+    （越小越透）。transmission 归零避免奶白，透波走 alpha。"""
+    import json as _json
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    jlen = struct.unpack_from("<I", data, 12)[0]
+    js = _json.loads(data[20:20 + jlen].decode("utf-8"))
+    n = 0
+    for mm in js.get("materials", []):
+        spec = alpha_map.get(mm.get("name"))
+        if spec is None:
+            continue
+        a, white = spec if isinstance(spec, (list, tuple)) else (spec, False)
+        mm["alphaMode"] = "BLEND"
+        pbr = mm.setdefault("pbrMetallicRoughness", {})
+        bc = pbr.setdefault("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        if white:
+            bc[0] = bc[1] = bc[2] = 1.0
+        bc[3] = a
+        tr = (mm.get("extensions") or {}).get("KHR_materials_transmission")
+        if tr:
+            tr["transmissionFactor"] = 0.0
+        n += 1
+    if not n:
+        print("GLB_GLASS_ALPHA 0")
+        return
+    new_json = _json.dumps(js, separators=(",", ":")).encode("utf-8")
+    pad = (4 - len(new_json) % 4) % 4
+    new_json += b" " * pad
+    tail = data[20 + jlen:]
+    total = 12 + (8 + len(new_json)) + (len(data) - (20 + jlen))
+    with open(path, "wb") as f:
+        f.write(data[0:8])
+        f.write(struct.pack("<I", total))
+        f.write(struct.pack("<I", len(new_json)))
+        f.write(data[16:20])
+        f.write(new_json)
+        f.write(tail)
+    print("GLB_GLASS_ALPHA", n)
+
+
 def export_glb(path, skip_prefixes=()):
     """场景 → .glb（导演台布景口径）：Z-up→Y-up 由导出器换算；灯光 / 相机 / 修改器全带上。
     相机进 glb 就是「视角提示」——导演台装载布景时拿它当机位。

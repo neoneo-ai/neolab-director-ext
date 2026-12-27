@@ -199,6 +199,20 @@ export function createSetsPanel(
     }
   }
 
+  /** 房间壳件（墙 / 地板·底部）：世界包围盒判——地板 = 薄的大平面；墙 = 薄一片且竖直高。
+   *  它们不登记进 dragTargets → 拖不动（房间壳固定）；家具（桌 / 椅 / 板）才挪。
+   *  2026-12-27 用户口径：墙和底部不能挪动，其他（课桌椅子）可以。 */
+  function isFixedSetPiece(o: any): boolean {
+    if (!o.geometry) return false;
+    const bb = new Box3().setFromObject(o);
+    const s = bb.max.clone().sub(bb.min);
+    const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
+    if (s.y < 0.2 && s.x > 2 && s.z > 2) return true;                       // 地板 / 底部大平面
+    if (/floor|ground|bottom|base/i.test(o.name) && s.x > 2 && s.z > 2) return true;
+    if (dims[0] < 0.5 && s.y > 1.0) return true;                            // 墙：薄一片竖直高
+    return false;
+  }
+
   function removeSet(): void {
     if (setRoot && stage.scene) stage.scene.remove(setRoot);
     setRoot = null;
@@ -400,11 +414,45 @@ export function createSetsPanel(
   const caster = new Raycaster();
   const ndc = new Vector2();
   const dragPlane = new Plane();
+  const camPlane = new Plane();
   const hit = new Vector3();
   const tmp = new Vector3();
-  let drag: { obj: any; offset: Vector3 } | null = null;
+  let drag: { obj: any; offset: Vector3; grab: Vector3; mode: string; group: any[]; objPrevLocal: Vector3 } | null = null;
   let dragTargets: any[] = [];
+  let groupOf = new Map<any, any[]>();
   const origPos = new Map<any, any>();
+
+  /** 整件分组：布景里一件家具是多个网格（桌面 + 桌腿 / 椅面 + 椅背 + 椅腿），
+   *  世界包围盒相交的网格并查集连成一件（2026-12-27 用户口径：课桌椅子不是整体挪动，而是一片）。
+   *  拖任意一片 → 同组全部一起走。 */
+  function buildGroups(targets: any[]): Map<any, any[]> {
+    const map = new Map<any, any[]>();
+    const boxes: any[] = targets.map((o) => {
+      o.updateWorldMatrix(true, false);
+      return new Box3().setFromObject(o);
+    });
+    const parent = targets.map((_, i) => i);
+    const find = (i: number): number => {
+      while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+      return i;
+    };
+    for (let i = 0; i < targets.length; i++) {
+      for (let j = i + 1; j < targets.length; j++) {
+        const a = boxes[i].clone(); a.expandByScalar(0.05);
+        const b = boxes[j].clone(); b.expandByScalar(0.05);
+        if (a.intersectsBox(b)) { const ra = find(i), rb = find(j); if (ra !== rb) parent[ra] = rb; }
+      }
+    }
+    const byRoot = new Map<number, any[]>();
+    for (let i = 0; i < targets.length; i++) {
+      const r = find(i);
+      const list = byRoot.get(r) ?? [];
+      list.push(targets[i]);
+      byRoot.set(r, list);
+    }
+    for (const list of byRoot.values()) for (const o of list) map.set(o, list);
+    return map;
+  }
 
   function ndcAt(clientX: number, clientY: number): boolean {
     const cv = stage.renderer?.domElement as HTMLCanvasElement | undefined;
@@ -434,7 +482,19 @@ export function createSetsPanel(
     dragPlane.constant = -hit.y;
     const objWorld = new Vector3();
     obj.getWorldPosition(objWorld);
-    drag = { obj, offset: hit.clone().sub(objWorld) };
+    /* 墙类（薄一片、竖直高）走「相机朝向面」拖：平视时相机射线与水平拖拽面平行，
+     * intersectPlane 出 null → 墙拖不动（2026-12-27 用户口径：墙/地板拖不动、课桌椅子能拖）。
+     * 地板 / 桌 / 椅走水平面（贴地滑）。 */
+    const wbb = new Box3().setFromObject(obj);
+    const sz = wbb.max.clone().sub(wbb.min);
+    const dims = [sz.x, sz.y, sz.z].sort((a, b) => a - b);
+    const wallLike = dims[0] < 0.5 && sz.y > 1.0;
+    drag = {
+      obj, offset: hit.clone().sub(objWorld), grab: objWorld.clone(),
+      mode: wallLike ? "cam" : "ground",
+      group: groupOf.get(obj) || [obj],
+      objPrevLocal: obj.position.clone(),
+    };
     if (stage.orbit) stage.orbit.enabled = false;
     ev.stopPropagation();
     ev.preventDefault();
@@ -444,10 +504,26 @@ export function createSetsPanel(
     if (drag) {
       if (!ndcFrom(ev)) return;
       caster.setFromCamera(ndc, stage.camera);
-      const p = caster.ray.intersectPlane(dragPlane, hit);
+      let p: Vector3 | null = null;
+      if (drag.mode === "ground") p = caster.ray.intersectPlane(dragPlane, hit);
+      if (!p) {
+        // 墙类 / 水平面平行：相机朝向面过抓取点，拖拽在屏幕面内走
+        const cam: any = stage.camera;
+        const n: any = new (tmp.constructor as any)();
+        if (typeof cam.getWorldDirection === "function") cam.getWorldDirection(n);
+        else n.set(0, 0, -1);
+        const plane: any = camPlane;
+        plane.normal = n;
+        plane.constant = -(n as any).dot(drag.grab);
+        p = caster.ray.intersectPlane(plane, hit);
+      }
       if (!p) return;
       tmp.copy(p).sub(drag.offset);
-      drag.obj.position.copy(drag.obj.parent.worldToLocal(tmp));
+      const newLocal = drag.obj.parent.worldToLocal(tmp);
+      /* 整件挪：把 obj 的增量应用到同组全部成员（桌 / 椅是一片网格拼的，抓一片带整件走）。 */
+      const delta = newLocal.clone().sub(drag.objPrevLocal);
+      for (const m of drag.group) m.position.add(delta);
+      drag.objPrevLocal.copy(newLocal);
       return;
     }
     const cv = stage.renderer?.domElement as HTMLCanvasElement | undefined;
@@ -561,6 +637,18 @@ export function createSetsPanel(
   // 调试 / e2e 句柄：拖拽态、候选网格数与摆位 API（harness 验拖拽 / 存镜头用）。
   (window as unknown as Record<string, unknown>).__DIRECTOR_SETS__ = {
     dragging: () => drag !== null,
+    dragName: () => (drag ? String(drag.obj.name) : ""),
+    groups: () => {
+      const seen = new Set<any>();
+      const out: string[][] = [];
+      for (const o of dragTargets) {
+        if (seen.has(o)) continue;
+        const g = groupOf.get(o) || [o];
+        g.forEach((m) => seen.add(m));
+        out.push(g.map((m) => String(m.name)));
+      }
+      return out;
+    },
     targets: () => dragTargets.length,
     selectedName: () => (selected ? String(selected.name) : ""),
     serialize: () => serializeLayout(),
@@ -638,11 +726,12 @@ export function createSetsPanel(
     dragTargets = [];
     origPos.clear();
     root.traverse((o: any) => {
-      if (o.geometry) {
-        dragTargets.push(o);
-        origPos.set(o, o.position.clone());
-      }
+      if (!o.geometry) return;
+      if (isFixedSetPiece(o)) return;   // 墙 / 地板固定，不登记可拖
+      dragTargets.push(o);
+      origPos.set(o, o.position.clone());
     });
+    groupOf = buildGroups(dragTargets);   // 桌 / 椅等整件分组（抓一片带整件走）
     applyLibraryFloor(true);
     groundAll();
     collectOccluders(root);
