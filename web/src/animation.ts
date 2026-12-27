@@ -197,6 +197,53 @@ export function createAnimationPanel(
   genBtn.textContent = t("生成动画");
   const out = el("div", { class: "ns-director-anim-out" });
 
+  /* ── 动作片段：原语 → 可复用片段挂到当前角色（不必经 LLM；agent 走 motion/clip 同款）。
+     周期原语默认循环（整周期无缝）；时长 / 速度可调。 ── */
+  const clipSel = el("select", { class: "ns-director-sel" }) as HTMLSelectElement;
+  const secInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.2", max: "12", step: "0.1", value: "1.1" } }) as HTMLInputElement;
+  const spdInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.25", max: "3", step: "0.05", value: "1" } }) as HTMLInputElement;
+  const loopChk = el("input", { class: "ns-director-chk", attrs: { type: "checkbox", checked: "" } }) as HTMLInputElement;
+  const clipBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
+  clipBtn.textContent = t("挂到当前角色");
+  const clipOut = el("div", { class: "ns-director-anim-out" });
+  async function loadMotionVocab(): Promise<void> {
+    try {
+      const res = await stage.hostCommands.dispatch("motion/list");
+      const v = res.data as { motions?: Array<{ key: string; label: string; cycle?: boolean }> } | undefined;
+      if (!Array.isArray(v?.motions) || !v.motions.length) return;
+      clipSel.replaceChildren(...v.motions.map((m) => {
+        const o = document.createElement("option");
+        o.value = m.key;
+        o.textContent = m.cycle ? `${m.label}（循环）` : m.label;
+        return o;
+      }));
+    } catch { /* 词表读不到：下拉留空 */ }
+  }
+  async function addClip(): Promise<void> {
+    const key = clipSel.value;
+    if (!key) { toast(t("先选一个动作")); return; }
+    clipBtn.disabled = true;
+    try {
+      const res = await stage.hostCommands.dispatch("motion/clip", {
+        key,
+        seconds: Number(secInput.value) || undefined,
+        speed: Number(spdInput.value) || undefined,
+        loop: loopChk.checked,
+      });
+      const d = res.data as { name?: string; duration?: number; loop?: boolean } | undefined;
+      if (res.ok && d) {
+        clipOut.replaceChildren(line(tf("已挂片段：{0} · {1}s · {2}", d.name ?? "", (Number(d.duration) || 0).toFixed(2), d.loop ? t("循环") : t("单次")), "ns-director-anim-line"));
+      } else {
+        clipOut.replaceChildren(line(res.error || t("挂片段失败"), "ns-director-anim-line"));
+      }
+      void syncPlayback();
+    } finally {
+      clipBtn.disabled = false;
+    }
+  }
+  clipBtn.addEventListener("click", () => void addClip());
+  void loadMotionVocab();
+
   /* ── 播放控制：角色动画的全局时钟（播放 / 暂停 / 循环 / 速度 / scrub / 读数）。
      从导演台「视角」弹层挪进动画面板 —— 播放服务的是动画，不该混在机位控件里。
      读写走 playback/set / playback/state；库侧状态字段是 isPlaying（读成 playing 会把
@@ -251,6 +298,7 @@ export function createAnimationPanel(
     el("div", { class: "ns-director-row" }, [genBtn]),
     out,
     group(t("播放"), row(playBtn, loopBtn), row(speedSel), row(timeScrub), row(timeRead)),
+    group(t("动作片段"), row(clipSel), row(secInput, spdInput, loopChk), row(clipBtn), clipOut),
   ]));
 
   /* 播放头对账：scrub / 播放键 / 读数跟 playback/state 同步（拖拽时不抢滑杆）。离页停表。 */
