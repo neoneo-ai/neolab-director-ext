@@ -23,7 +23,8 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene_bk
 from scene_util import (box, camera, curtain, export_glb, mat, parse_args,
-                        plane, point_light, render, reset_scene, world_background)
+                        plane, point_light, render, reset_scene, seat, world_background,
+                        write_seats)
 
 NAME = "living"
 
@@ -61,8 +62,17 @@ def build():
     if sofa is None or not scene_bk.place(sofa, (0.0, D / 2 - 0.75, 0.0)):
         scene_bk.place_first("Teak Sofa by Arne Wahl Iversen", (0.0, D / 2 - 0.75, 0.0))
     flat_fabric()
-    # 茶几挪沙发前：stage 素体出生在 (0,0)，放 (0,-0.3) 会跟人穿模；地毯跟着让位
-    scene_bk.place_first("coffee table", (0.0, 0.75, 0.0))
+    # 座位锚点：沙发靠后墙（y=1.75）、正面朝 -y 对电视 → 人朝 -y，three rotY=0
+    # （blender -y → three +z）。锚点 = 座面中心（holder≈髋，不要再加偏移）；
+    # x 均分沙发两翼。
+    for sx in (-0.55, 0.55):
+        seat(sx, -1.75, 0.0, label="living-sofa")
+    # 茶几换程序化简单款（替 BlenderKit 素材）：台面 + 四腿，落在沙发前地毯上。
+    tx, ty = 0.0, 0.75
+    box("CoffeeTop", (1.1, 0.6, 0.05), (tx, ty, 0.42), wood)
+    for i, (lx, ly) in enumerate(((tx - 0.48, ty - 0.24), (tx + 0.48, ty - 0.24),
+                                  (tx - 0.48, ty + 0.24), (tx + 0.48, ty + 0.24))):
+        box("CoffeeLeg%d" % i, (0.05, 0.05, 0.40), (lx, ly, 0.20), wood)
     # 电视墙：柜留程序化盒，"tv" 搜出来是电视柜素材落柜顶；屏试真素材 smart tv
     # （Sony X950G 55"——television 搜出来是台小 CRT，太玩具；落场就撤自发光板，
     # 冷光靠 TvGlow 点光撑）。素材 origin 不在几何中心（实测偏柜左）：落场后
@@ -154,6 +164,7 @@ def main():
     render(out, NAME, engine=str(a.get("engine", "CYCLES")), samples=int(a.get("samples", 48)),
            resx=int(a.get("resx", 1280)), resy=int(a.get("resy", 720)), device=str(a.get("device", "auto")))
     export_glb(os.path.join(out, NAME + ".glb"), skip_prefixes=("Vol",))
+    write_seats(out, NAME)
 
 
 main()

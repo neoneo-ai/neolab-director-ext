@@ -36,8 +36,40 @@ def parse_args():
     return out
 
 
+# ── 座位锚点（seat anchors）：建景收尾时随 glb 出 <name>.seats.json 侧车 ──
+# 导演台装载布景、开「带人物」且这套没存过 cast 时，自动把人放上这些座位
+# 套坐姿（比一排站着的素体像戏）。坐标用导演台 three.js 口径的地面 (x, z)：
+# Blender Z-up 导 glb 时 y → -z，所以写座位时传 z = -blender_y。
+SEATS = []
+
+
 def reset_scene():
+    # 座位表随场景清：模块是单例，不清会把上一套景的座位带进下一套的侧车。
+    SEATS.clear()
     bpy.ops.wm.read_homefile(use_empty=True)
+
+
+def seat(x, z, rot_y=0.0, off=0.0, pose="sitChair", label=""):
+    """记一个座位锚点。(x, z) = 座面中心的 three.js 地面坐标（z = -blender_y）；
+    rot_y = 人的朝向弧度（背对椅背、面朝桌 / 屏）；off = 脚落点朝向前方的偏移
+    （sitChair 的髋在脚后 off；默认 0 = 脚落座心，椅深小的场景给 0.34~0.42）；
+    pose 用 lib/pose/presets.js 的预设 key。偏移逐场景显式给，改一处不波及别家。"""
+    import math as _m
+    SEATS.append({"x": round(x + off * _m.sin(rot_y), 3),
+                  "z": round(z + off * _m.cos(rot_y), 3),
+                  "rotY": rot_y, "pose": pose, "label": label})
+
+
+def write_seats(out_dir, name):
+    """出 <out_dir>/<name>.seats.json = {"seats": SEATS}：导演台 loadSet 用读 cast
+    的同一条 reqJson 取它（host /scenes/file 路由认 out 目录里的任何文件名）。
+    没记座位也照出空表——消费方按「空 = 不自动落座」处理，不必猜文件在不在。"""
+    import json as _json
+    os.makedirs(out_dir, exist_ok=True)
+    dest = os.path.join(out_dir, name + ".seats.json")
+    with open(dest, "w", encoding="utf-8") as f:
+        _json.dump({"seats": SEATS}, f, ensure_ascii=False, indent=2)
+    print("SCENE_SEATS_OK", dest, len(SEATS))
 
 
 def mat(name, color, roughness=0.6, metallic=0.0, emission=None, emission_strength=0.0,

@@ -21,7 +21,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene_util import (box, camera, cylinder, export_glb, mat, parse_args, plane,
-                        point_light, render, reset_scene, sphere, world_background)
+                        point_light, render, reset_scene, seat, sphere, world_background, write_seats)
 
 NAME = "meeting"
 
@@ -80,12 +80,17 @@ def build():
     cylinder("MicStem", 0.008, 0.22, (0, ty, 0.9), chair_met, verts=8)
 
     # ── 椅子 ×8：长边两侧各三 + 两端各一（转椅：五爪 + 脚轮 + 气压杆）──
-    def chair(cx, cy, back_dy):
-        """back_dy：椅背相对座心的 y 偏移（朝桌坐 = 椅背在外侧）。
+    def chair(cx, cy, back_dy=0.0, back_dx=0.0):
+        """椅背偏移 (back_dx, back_dy) 相对座心：长边两侧椅子面向桌心 → 椅背在 ±x
+        （back_dx=∓0.20）；桌头桌尾椅子面向 ±y → 椅背在 ±y（back_dy=∓0.20）。
         椅脚 = 五根辐射爪：Z 转到幅向再抬头尾俯仰，爪尖挂脚轮（轮轴沿幅向）。"""
         box("ChairSeat", (0.46, 0.44, 0.06), (cx, cy, 0.46), chair_fab)
-        box("ChairBack", (0.46, 0.06, 0.5), (cx, cy + back_dy, 0.74), chair_fab)
-        cylinder("ChairPost", 0.026, 0.42, (cx, cy, 0.30), chair_met, verts=12)  # 气压杆
+        if back_dx:
+            box("ChairBack", (0.06, 0.44, 0.5), (cx + back_dx, cy, 0.74), chair_fab)
+        else:
+            box("ChairBack", (0.46, 0.06, 0.5), (cx, cy + back_dy, 0.74), chair_fab)
+        # 气压杆立在五爪中心枢纽（爪 z 带 0.061..0.089）之上，杆底别插穿爪片；杆顶藏进座垫。
+        cylinder("ChairPost", 0.026, 0.36, (cx, cy, 0.27), chair_met, verts=12)
         for a in range(5):
             th = a / 5 * 2 * math.pi
             tilt = math.radians(9)   # 爪尾高爪尖低，落地点才在地板上
@@ -99,10 +104,20 @@ def build():
 
     for i in range(3):
         cy = ty - 1.2 + i * 1.2
-        chair(-1.25, cy, -0.20)  # 长边两侧：椅背朝外，人朝桌
-        chair(1.25, cy, 0.20)
-    chair(0, ty - TL / 2 - 0.55, -0.20)  # 桌尾（背对外）
-    chair(0, ty + TL / 2 + 0.55, 0.20)   # 桌头靠大屏（主持位，朝桌）
+        chair(-1.25, cy, back_dx=-0.20)  # 长边左侧：椅背靠外侧墙方向，人朝桌
+        chair(1.25, cy, back_dx=0.20)    # 长边右侧
+    chair(0, ty - TL / 2 - 0.55, back_dy=-0.20)  # 桌尾（背对外）
+    chair(0, ty + TL / 2 + 0.55, back_dy=0.20)   # 桌头靠大屏（主持位，朝桌）
+
+    # ── 座位锚点（three 口径：z = -blender_y；锚点 = 椅座中心，holder≈髋）──
+    # 朝向按椅子朝哪：两侧朝桌心（±x），桌尾朝 +y（rotY=π），桌头朝 -y（rotY=0）。
+    for i in range(3):
+        cy = ty - 1.2 + i * 1.2
+        # 长边两侧椅子朝桌心（±x）：左列朝 +x → rotY=π/2；右列朝 -x → rotY=-π/2
+        seat(-1.25, -cy, math.pi / 2, label="meeting-left")
+        seat(1.25, -cy, -math.pi / 2, label="meeting-right")
+    seat(0, -(ty - TL / 2 - 0.55), math.pi, label="meeting-foot")   # 桌尾：椅背 -y → 朝 +y
+    seat(0, -(ty + TL / 2 + 0.55), 0.0, label="meeting-host")       # 桌头大屏位：朝 -y
 
     # ── 大屏投影（后墙中线）：黑框 + 自发光屏面 + 屏前补光 ──
     box("ScreenFrame", (3.4, 0.08, 1.9), (0, D / 2 - 0.02, 1.7), frame_dark)
@@ -126,6 +141,12 @@ def build():
     cylinder("Clock", 0.16, 0.04, (-W / 2 + 1.2, D / 2 - 0.04, 2.35), frame_dark,
              rot=(math.pi / 2, 0, 0), verts=32)
 
+    # ── 会议室门（右墙前段、白板之外）：门框 + 门板 + 金属把手 ──
+    box("DoorFrame", (0.08, 1.02, 2.10), (W / 2 - 0.04, -1.6, 1.05), frame_dark)
+    box("DoorSlab", (0.05, 0.88, 1.98), (W / 2 - 0.06, -1.6, 0.99),
+        mat("door", (0.32, 0.24, 0.17), roughness=0.5))
+    sphere("DoorKnob", 0.028, (W / 2 - 0.10, -1.94, 1.0), chair_met)
+
     # ── 环境 + 相机：前左角斜看——正对桌轴的机位会把「椅背朝外」读成方向反 ──
     world_background((0.35, 0.42, 0.55), strength=0.25)
     camera("Cam", (-2.9, -2.3, 1.9), (0.9, 1.6, 0.9), lens=20)
@@ -138,6 +159,7 @@ def main():
     render(out, NAME, engine=str(a.get("engine", "CYCLES")), samples=int(a.get("samples", 48)),
            resx=int(a.get("resx", 1280)), resy=int(a.get("resy", 720)), device=str(a.get("device", "auto")))
     export_glb(os.path.join(out, NAME + ".glb"), skip_prefixes=("Vol",))
+    write_seats(out, NAME)
 
 
 main()

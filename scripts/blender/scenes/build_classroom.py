@@ -20,7 +20,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene_util import (box, camera, export_glb, mat, parse_args, plane, point_light,
-                        render, reset_scene, world_background)
+                        render, reset_scene, seat, world_background, write_seats)
 
 NAME = "classroom"
 
@@ -47,16 +47,16 @@ def build():
     plane("Blackboard", (4.0, 1.4), (0, D / 2 - 0.02, 1.6), board, rot=(math.pi / 2, 0, 0))
     box("ChalkTray", (2.0, 0.12, 0.06), (0, D / 2 - 0.1, 0.85), desk_metal)
 
-    # ── 讲台（前墙偏右）──
-    box("TeacherDesk", (1.4, 0.6, 0.75), (1.6, D / 2 - 0.8, 0.375), desk_top)
+    # ── 讲台（前墙左段，避开右列课桌；原先靠右跟右列桌挤成一团）──
+    box("TeacherDesk", (1.4, 0.6, 0.75), (-2.4, D / 2 - 0.8, 0.375), desk_top)
     # 面板前面原与箱体前面同在 y=1.90 —— 共面 z-fighting 一直闪；前移错开 0.04。
-    box("TeacherDeskPanel", (1.3, 0.04, 0.6), (1.6, D / 2 - 1.14, 0.35), desk_metal)
+    box("TeacherDeskPanel", (1.3, 0.04, 0.6), (-2.4, D / 2 - 1.14, 0.35), desk_metal)
 
-    # ── 三排九套课桌 + 椅（朝前墙）──
+    # ── 三排九套课桌 + 椅（朝前墙）：列距 2.0 / 排距 1.5，居中对称 ──
     for row in range(3):
-        ry = 1.2 - row * 1.5
+        ry = 1.4 - row * 1.5
         for col in range(3):
-            cx = -2.2 + col * 2.2
+            cx = -2.0 + col * 2.0
             box("Desk%d%d" % (row, col), (1.2, 0.6, 0.06), (cx, ry, 0.72), desk_top)
             for sx in (-0.55, 0.55):
                 box("DeskLeg%d%d%s" % (row, col, "L" if sx < 0 else "R"), (0.05, 0.5, 0.72),
@@ -67,6 +67,9 @@ def build():
                 for sy in (-0.18, 0.18):
                     box("ChairLeg%d%d%s%s" % (row, col, "L" if sx < 0 else "R", "L" if sy < 0 else "R"),
                         (0.03, 0.03, 0.44), (cx + sx, ry - 0.75 + sy, 0.22), desk_metal)
+            # 座位锚点：椅背在 -y 侧（ry-0.95）→ 人朝 +y 看黑板 → rotY=π；
+            # three 口径 z = -blender_y。
+            seat(cx, -(ry - 0.75), math.pi, label="classroom-desk")
 
     # ── 左墙三扇窗：自发光窗面 + 冷色点光（日光从侧墙进来）──
     for wy in (-1.8, 0.0, 1.8):
@@ -85,6 +88,7 @@ def main():
     render(out, NAME, engine=str(a.get("engine", "CYCLES")), samples=int(a.get("samples", 48)),
            resx=int(a.get("resx", 1280)), resy=int(a.get("resy", 720)), device=str(a.get("device", "auto")))
     export_glb(os.path.join(out, NAME + ".glb"), skip_prefixes=("Vol",))
+    write_seats(out, NAME)
 
 
 main()

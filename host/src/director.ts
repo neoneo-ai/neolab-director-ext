@@ -328,7 +328,12 @@ export function listScenes(extDir: string): { scenes: SceneSummary[] } {
 
 function scenePath(name: string, extDir: string): string {
   const stem = path.basename(String(name ?? ''))
-  if (!stem.toLowerCase().endsWith('.glb')) throw new DirectorError('director_bad_request', '布景名要以 .glb 结尾')
+  // .seats.json 是布景的座位锚点侧车（scene_util.write_seats 出）：与 glb 同一条
+  // 路由伺服 —— 页面侧 loadSet 用读 cast 的同一份 reqJson 取它。
+  const low = stem.toLowerCase()
+  if (!low.endsWith('.glb') && !low.endsWith('.seats.json')) {
+    throw new DirectorError('director_bad_request', '布景名要以 .glb（或侧车 .seats.json）结尾')
+  }
   for (const dir of [scenesDir(), scenesShipDir(extDir)]) {
     const dest = path.join(dir, stem)
     if (fs.existsSync(dest)) return dest
@@ -359,6 +364,33 @@ export function saveScene(name: string, glbBase64: string): { name: string } {
   }
   fs.writeFileSync(candidate, Buffer.from(b64, 'base64'))
   return { name: path.basename(candidate) }
+}
+
+/* ── 布景随场人物（cast）：一套布景可以带「几个人 + 姿势 + 走位」，存成 <stem>.cast.json。
+ *  导演台装载布景后若有 cast 就套回去（多人 / 带姿势），没存过就保持场上素体。 ── */
+function castStem(name: string): string {
+  const stem = path.basename(String(name ?? '')).replace(/[<>:"/\\|?*]/g, '').replace(/\.glb$/i, '').replace(/\.+$/, '').trim()
+  if (!stem) throw new DirectorError('director_bad_request', '布景名缺失')
+  return stem
+}
+
+export function readSceneCast(name: string, extDir: string): Record<string, unknown> | null {
+  const stem = castStem(name)
+  for (const dir of [scenesDir(), scenesShipDir(extDir)]) {
+    const dest = path.join(dir, `${stem}.cast.json`)
+    if (fs.existsSync(dest)) {
+      try { return JSON.parse(fs.readFileSync(dest, 'utf8')) as Record<string, unknown> } catch { return null }
+    }
+  }
+  return null
+}
+
+export function saveSceneCast(name: string, file: unknown): { name: string } {
+  const stem = castStem(name)
+  const dir = scenesDir()
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, `${stem}.cast.json`), JSON.stringify(file ?? {}, null, 2))
+  return { name: `${stem}.cast.json` }
 }
 
 /* ── llm_window 协调已拆（2026-12-26 实测）───────────────────────────────────────

@@ -25,6 +25,10 @@ const HIDDEN_WITH_SET = ["__poseGround__", "__poseGrid__"];
 
 interface SceneSummary { name: string; size: number; source: string }
 
+/** 一枚座位锚点（建景脚本 scene_util.seat() 的产物，随 glb 出 <name>.seats.json 侧车）。
+ *  x/z 是 three.js 地面坐标（Blender 导 glb 时 y → -z 已换算），rotY 是人朝向（背对椅背朝桌/屏）。 */
+interface SeatAnchor { x: number; z: number; rotY: number; pose: string; label?: string }
+
 /* ── 光的再平衡 ────────────────────────────────────────────────────────────────
  * 渲染器没开 tone mapping： irradiance > 1 直接裁白。Blender 的瓦数经 glTF  punctual 换算
  * （实测系数：point/spot ×54、directional ×105）进 three 是几百到十几万 cd 的量级，
@@ -40,7 +44,10 @@ let toneSave: number | null = null;
 
 /** 布景装载后素体若落在布景实心足迹里 → 挪到最近空位：舞台装布景不重置角色
  *  位置，上一次会话留的位置会跟桌子/边柜穿模（bkscene 的茶几实测压身上）。
- *  平片（z 向 ≤ 0.15：地毯/地板）不算——素体站地毯上不叫穿模。 */
+ *  平片（z 向 ≤ 0.15：地毯/地板）不算——素体站地毯上不叫穿模。
+ *
+ *  ⚠ 只能挪「各素体自己的 holder」，不能挪 characterRoot 整组：整组平移留下的
+ *  残差会让之后按世界坐标落座的人整体偏掉（实测 +0.5x：左排插进会议桌、右排离桌）。 */
 function nudgeCastOutOfSet(setRoot: any, stage: StageController | null): void {
   const cast = stage?.scene?.getObjectByName("characterRoot");
   if (!cast) return;
@@ -61,18 +68,30 @@ function nudgeCastOutOfSet(setRoot: any, stage: StageController | null): void {
   room.expandByScalar(-1.2);
   const inRoom = (x: number, z: number) =>
     x >= room.min.x && x <= room.max.x && z >= room.min.z && z <= room.max.z;
-  const cx = cast.position.x, cz = cast.position.z;
-  // 触发条件二选一：穿进实心足迹，或根本不在屋里（墙后/场外）
-  if (inRoom(cx, cz) && !inside(cx, cz)) return;
-  for (let r = 0.5; r <= 3.001; r += 0.5) {
-    for (let a = 0; a < 8; a++) {
-      const t = (a / 8) * Math.PI * 2;
-      const nx = cx + Math.cos(t) * r, nz = cz + Math.sin(t) * r;
-      if (inRoom(nx, nz) && !inside(nx, nz)) {
-        cast.position.x = nx;
-        cast.position.z = nz;
-        toast(`布景已装载 · 素体挪到空位 (${nx.toFixed(1)}, ${nz.toFixed(1)})`);
-        return;
+
+  // 先把 characterRoot 的残余偏移摊回各 holder 并把组归零，后面锚点才是世界坐标。
+  const offX = cast.position.x, offZ = cast.position.z;
+  if (offX || offZ) {
+    for (const m of stage.memberTransforms?.() ?? []) {
+      stage.setMemberTransform(m.id, { x: m.x + offX, z: m.z + offZ });
+    }
+    cast.position.x = 0;
+    cast.position.z = 0;
+  }
+
+  for (const m of stage.memberTransforms?.() ?? []) {
+    const cx = m.x, cz = m.z;
+    // 触发条件二选一：穿进实心足迹，或根本不在屋里（墙后/场外）
+    if (inRoom(cx, cz) && !inside(cx, cz)) continue;
+    moved: for (let r = 0.5; r <= 3.001; r += 0.5) {
+      for (let a = 0; a < 8; a++) {
+        const t = (a / 8) * Math.PI * 2;
+        const nx = cx + Math.cos(t) * r, nz = cz + Math.sin(t) * r;
+        if (inRoom(nx, nz) && !inside(nx, nz)) {
+          stage.setMemberTransform(m.id, { x: nx, z: nz });
+          toast(`布景已装载 · 素体挪到空位 (${nx.toFixed(1)}, ${nz.toFixed(1)})`);
+          break moved;
+        }
       }
     }
   }
@@ -166,6 +185,27 @@ export function createSetsPanel(
   resetBtn.textContent = t("复位布景");
   const clearBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   clearBtn.textContent = t("清除布景");
+  const castBtn = el("button", { class: "ns-director-btn", attrs: { type: "button", title: t("把当前人物（含姿势 / 多人 / 走位）存进这套布景，下次装载自动恢复") } }) as HTMLButtonElement;
+  castBtn.textContent = t("存人物");
+  /* 带人物 / 不带人 开关：开 = 装载布景时套回存过的人物（cast）；关 = 只上布景不带人。
+     glb 本身就是「不带人」的那份，cast.json 是「带人」的那份，开关选读哪份。 */
+  const CAST_KEY = "neolab.sets.cast";
+  const castToggle = el("button", {
+    class: "ns-director-chip ns-director-chip-on",
+    attrs: { type: "button", "aria-pressed": "true", title: t("装载布景时带不带人物（cast）") },
+    text: t("带人物"),
+  }) as HTMLButtonElement;
+  const castOn = (): boolean => { try { return localStorage.getItem(CAST_KEY) !== "0"; } catch { return true; } };
+  const syncCastToggle = (): void => {
+    const on = castOn();
+    castToggle.classList.toggle("ns-director-chip-on", on);
+    castToggle.setAttribute("aria-pressed", String(on));
+  };
+  syncCastToggle();
+  castToggle.onclick = () => {
+    try { localStorage.setItem(CAST_KEY, castOn() ? "0" : "1"); } catch { /* 隐私模式 */ }
+    syncCastToggle();
+  };
   /* HDRI 也是一种布景方式（与场景库互斥、以最后加载为准）—— 挂在这扇面板，不挂「角色」。
      库条目直接列行（场景库同款），不再套一层下拉：tab 里展开就是选，省一步（2026-12-27 用户口径）。 */
   const hdriFile = el("input", { attrs: { type: "file", accept: ".exr,.hdr" } }) as HTMLInputElement;
@@ -200,7 +240,7 @@ export function createSetsPanel(
 
   pop.append(el("div", { class: "ns-director-row" }, [tabSet, tabHdri]), boxSet, boxHdri);
   boxSet.append(
-    el("div", { class: "ns-director-prop-tools" }, [fileInput, upBtn, resetBtn, clearBtn]),
+    el("div", { class: "ns-director-prop-tools" }, [fileInput, upBtn, resetBtn, clearBtn, castBtn, castToggle]),
     el("div", { class: "ns-director-head", text: t("场景库（Blender 产物）") }),
     list,
     capEl,
@@ -215,6 +255,9 @@ export function createSetsPanel(
   let current = "";
   let setRoot: any = null;
   let entries: SceneSummary[] = [];
+  /* 当前布景的座位锚点（<name>.seats.json 侧车）：装载时读、摘布景清。
+     带人物且没存过 cast 时，自动落座就按它摆人（见 sitOnSeats）。 */
+  let seatAnchors: SeatAnchor[] = [];
   let lightSave: Array<{ light: any; prev: number }> = [];
   /* HDRI 层状态：selectedHdri = 库名字；lastHdriFile = 本地上传那份（互斥判定与忘掉用）；
      hdriOn = 全景档在台上（库地面 / 网格跟布景同一条藏匿闸）。 */
@@ -343,6 +386,7 @@ export function createSetsPanel(
     if (setRoot && stage.scene) stage.scene.remove(setRoot);
     setRoot = null;
     current = "";
+    seatAnchors = [];
     dragTargets = [];
     origPos.clear();
     drag = null;
@@ -826,15 +870,47 @@ export function createSetsPanel(
     await stage.ready;
     const gltf = await parseGlb(buf);
     removeSet();
+    // 换场景清场：上个场景的人 / 姿势 / 走位不带进下个场景。裁回 1 个默认素人并把
+    // 它放回原点、套回站姿——否则上一场的坐姿会悬空留在新场里（roof 没座位最明显）。
+    try {
+      const n0 = stage.members?.().length ?? 0;
+      while ((stage.members?.().length ?? 0) > 1) stage.removeMember();
+      const only = stage.members?.()[0];
+      if (only) {
+        stage.setMemberTransform(only.id, { x: 0, z: 0, rotationY: 0 });
+        stage.applyPresetToMember(only.id, "stand");
+      }
+      const n1 = stage.members?.().length ?? 0;
+      if (n0 !== n1) toast(tf("换场清场 {0} → {1} 人", n0, n1));
+    } catch (e) { toast(tf("换场清场失败：{0}", (e as Error).message)); }
     const root = gltf.scene;
     root.name = SET_NAME;
     setRoot = root;   // 摘层 / 拖拽 / 复位都认这个句柄；漏赋值会让清除与拖拽全落空
+    current = name;   // saveCast / 座位自动落座都在装载中段跑，认的就是这个名（removeSet 刚清过）
     dimLibraryLights();   // 先认库的光（add 之后分不出谁是库的）
     stage.scene.add(root);
     for (const d of lightsOf(root, (o) => o.isDirectionalLight)) d.intensity *= SET_SUN_SCALE;
     for (const p of lightsOf(root, (o) => o.isPointLight || o.isSpotLight)) p.intensity *= SET_PUNCTUAL_SCALE;
     setToneAgx(stage, true);   // 布景上台期间对齐 Blender 出帧的视图变换（AgX）
     nudgeCastOutOfSet(root, stage);   // 素体出生/遗留位置别跟布景实心件穿模
+    seatAnchors = await readSeatAnchors(name);   // 座位锚点侧车（没出 = 空表）
+    if (castOn()) {
+      const applied = await restoreCast(name);   // 存过人物（多人 / 姿势 / 走位）就套回
+      // 带人物但还没存过 cast：布景有座位锚点就自动落座（人坐在椅子上比一排站着像戏）；
+      // 没座位才把当前人物（默认素人 / 已摆姿势）自动存成它的 cast，省一次手点。
+      if (!applied) {
+        if (seatAnchors.length) {
+          try {
+            const seated = await sitOnSeats(seatAnchors);
+            toast(tf("已按布景座位落座 {0} 人", seated));
+          } catch (e) { toast(tf("自动落座失败：{0}", (e as Error).message)); }
+        } else {
+          try { await saveCast(true); } catch { /* 存不下就算了，不打断装载 */ }
+        }
+      }
+    } else if (seatAnchors.length) {
+      toast(t("带人物关着：这套布景的座位没套人（开关在布景面板）"));
+    }
     // 透射玻璃在 three 里没有 env 可折射 → 一片黑：降级成半透明片（窗还是窗，不再吸光）。
     root.traverse((o: any) => {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -862,7 +938,6 @@ export function createSetsPanel(
     groundAll();
     collectOccluders(root);
     startOcclusionLoop();
-    current = name;
     capEl.textContent = tf("布景：{0} · 拖=转视角 · Ctrl+拖=移物件 · 点选+Q/E=旋转", name);
     // 视角提示：布景相机（建景脚本必摆一台）的位置朝向接管导演台机位。
     let cam: any = null;
@@ -882,6 +957,62 @@ export function createSetsPanel(
     clearHdriState();
   }
 
+  /** 读这套布景的座位锚点侧车 <stem>.seats.json（host 与 glb 同一条 /scenes/file 路由伺服）；
+   *  没出侧车 / 坏文件 = 空表（自动落座按「无座位」走老路）。 */
+  async function readSeatAnchors(name: string): Promise<SeatAnchor[]> {
+    try {
+      const stem = name.replace(/\.glb$/i, "");
+      const r = await reqJson<{ seats?: SeatAnchor[] }>(
+        `/scenes/file?name=${encodeURIComponent(stem + ".seats.json")}`,
+      );
+      return (Array.isArray(r.seats) ? r.seats : []).filter(
+        (s) => s && Number.isFinite(s.x) && Number.isFinite(s.z),
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  /** 自动落座：人数补足到座位数，逐席摆位（setMemberTransform）+ 套坐姿预设，
+   *  再把这份坐好的阵容存成该布景的 cast —— 下次装载直接套回，不再重摆。
+   *  成员句柄用 setMembers 返回的 id（id 从 1 起，直接喂下标会跟 id 撞车找错人）。 */
+  async function sitOnSeats(seats: SeatAnchor[]): Promise<number> {
+    const members = await stage.setMembers(seats.length);
+    // 场上素体有上限（MAX_SCENE_RIGS），座位比上限多时只坐得下的那些
+    const n = Math.min(members.length, seats.length);
+    for (let i = 0; i < n; i += 1) {
+      const s = seats[i];
+      const id = Number(members[i]?.id ?? i + 1);
+      stage.setMemberTransform(id, { x: s.x, z: s.z, rotationY: s.rotY || 0 });
+      stage.applyPresetToMember(id, s.pose || "sitChair");
+    }
+    try { await saveCast(true); } catch { /* 存不下就算了，坐好的阵容别丢 */ }
+    return n;
+  }
+
+  /** 读这套布景的 cast（多人 + 姿势 + 走位）并套回；返回是否套上（没存过 = false）。 */
+  async function restoreCast(name: string): Promise<boolean> {
+    try {
+      const cast = await reqJson<Record<string, any>>(`/scenes/cast?name=${encodeURIComponent(name)}`);
+      if (!cast || !(cast.subjects ?? []).length) return false;
+      await stage.applySceneFile(cast, { applyView: false, replace: true });
+      return true;
+    } catch { return false; }
+  }
+
+  /** 把当前场上人物（rig subjects，含姿势 / 走位）存成这套布景的 cast。quiet = 自动捕获不弹提示。 */
+  async function saveCast(quiet = false): Promise<void> {
+    if (!current) { toast(t("先装载一套布景")); return; }
+    const file = stage.exportSceneFile({});
+    const cast = { ...file, subjects: (file.subjects ?? []).filter((s: any) => s.kind === "rig") };
+    await reqJson<{ name: string }>("/scenes/cast", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: current, file: cast }),
+    });
+    if (!quiet) toast(tf("人物已存进布景：{0}", current));
+  }
+
   function row(s: SceneSummary): HTMLElement {
     const loadBtn = el("button", { class: "ns-director-btn", attrs: { type: "button", title: t("装载这套布景") } }) as HTMLButtonElement;
     loadBtn.textContent = t("装载");
@@ -897,7 +1028,7 @@ export function createSetsPanel(
   function paintList(): void {
     list.replaceChildren(...(entries.length
       ? entries.map(row)
-      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living|meeting|ktv") })]));
+      : [el("div", { class: "ns-director-prop-blank", text: t("场景库是空的：先跑 node scripts/blender/run_scene.mjs --scene interior|stage|neon|camp|bedroom|classroom|living|meeting|ktv|cafe|office|bar|street|roof|dance") })]));
   }
 
   async function refresh(): Promise<void> {
@@ -932,6 +1063,7 @@ export function createSetsPanel(
     await loadSet(saved.name);
   });
   clearBtn.onclick = () => void run(async () => { clearSet(); });
+  castBtn.onclick = () => void run(async () => { await saveCast(); });
 
   function clearSet(note?: string): void {
     if (!current && !setRoot) return;

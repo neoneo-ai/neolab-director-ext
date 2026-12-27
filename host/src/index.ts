@@ -1,10 +1,12 @@
 /**
  * index.ts — 导演台扩展入口：状态 + 截图导出 + 模型伺服兜底。
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { DirectorError, bindEnv, deleteShot, exportAnimFrames, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, saveScene, saveShot, statusPayload } from './director.js'
 import type { AnimFrame, ShotMeta } from './director.js'
 import { completeCommand, pollCommands } from './agent.js'
-import { API } from './director-consts.js'
+import { API, dataDir } from './director-consts.js'
 import { MODELS_PREFIX, serveModel } from './models.js'
 import { POSELIB_PREFIX, servePoseLib } from './poselib.js'
 import type { ExtApi, ExtReply, ExtRequest } from './contract.js'
@@ -27,6 +29,39 @@ function jsonBody(req: ExtRequest): Record<string, unknown> {
   } catch {
     throw new DirectorError('director_bad_request', '请求体不是 JSON')
   }
+}
+
+/* ── 布景侧车（seats / cast）自给自足 ──────────────────────────────────────
+ * studio 的 ESM 缓存按 URL 认模块：director.js 加了新导出、ext-reload 只破
+ * index.js 的缓存，依赖模块还是旧那份 → 新导出读不到。侧车这两族逻辑干脆
+ * 落在 index.js 自己（fs/path 直读），不往 director.js 加导出，免重启 studio。 */
+function sceneSidecarDirs(extDir: string): string[] {
+  return [path.join(dataDir(), 'director', 'scenes'), path.join(extDir, 'scripts', 'blender', 'scenes', 'out')]
+}
+
+function stemOf(name: string): string {
+  return path.basename(String(name ?? '')).replace(/[<>:"/\\|?*]/g, '')
+    .replace(/\.(glb|seats\.json|cast\.json)$/i, '').replace(/\.+$/, '').trim()
+}
+
+function readSidecar(extDir: string, name: string, suffix: string): Record<string, unknown> | null {
+  const stem = stemOf(name)
+  if (!stem) return null
+  for (const dir of sceneSidecarDirs(extDir)) {
+    const dest = path.join(dir, `${stem}${suffix}`)
+    if (fs.existsSync(dest)) {
+      try { return JSON.parse(fs.readFileSync(dest, 'utf8')) as Record<string, unknown> } catch { return null }
+    }
+  }
+  return null
+}
+
+function writeSidecar(extDir: string, name: string, suffix: string, file: unknown): string {
+  const stem = stemOf(name) || 'set'
+  const dir = sceneSidecarDirs(extDir)[0]
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, `${stem}${suffix}`), JSON.stringify(file ?? {}, null, 2))
+  return `${stem}${suffix}`
 }
 
 export default {
@@ -155,6 +190,13 @@ export default {
 
     api.http.get(`${API}/scenes/file`, (req, reply) => {
       const name = String((req.query?.name as string) ?? '')
+      // .seats.json 侧车本地直读（director.js 的 scenePath 只认 .glb，旧缓存里也不认）
+      if (name.toLowerCase().endsWith('.seats.json')) {
+        const seats = readSidecar(api.dir, name, '.seats.json')
+        if (seats == null) { fail(reply, `没有这份侧车：${sceneSidecarDirs(api.dir).join(' | ')}`, 404, 'director_not_found'); return }
+        reply.header('Cache-Control', 'no-store').type('application/json').send(seats as object)
+        return
+      }
       try {
         // no-store：布景 glb 会被重导（改景 / 改光），页面侧别拿旧缓存挡视线。
         reply.header('Cache-Control', 'no-store').type('model/gltf-binary').send(readScene(name, api.dir))
@@ -167,6 +209,18 @@ export default {
     api.http.post(`${API}/scenes/save`, (req, reply) => {
       const body = jsonBody(req)
       respond(reply, () => saveScene(String(body.name ?? ''), String(body.glb ?? '')), 201)
+    })
+
+    // 布景随场人物（cast）：读 / 存 <stem>.cast.json（多人 + 姿势 + 走位）。
+    api.http.get(`${API}/scenes/cast`, (req, reply) => {
+      const name = String((req.query?.name as string) ?? '')
+      const cast = readSidecar(api.dir, name, '.cast.json')
+      if (cast == null) { reply.status(404).type('application/json').send({ success: false, code: 'director_not_found', error: '没存过人物' }); return }
+      reply.status(200).type('application/json').send(cast as object)
+    })
+    api.http.post(`${API}/scenes/cast`, (req, reply) => {
+      const body = jsonBody(req)
+      respond(reply, () => ({ name: writeSidecar(api.dir, String(body.name ?? ''), '.cast.json', body.file) }), 201)
     })
 
     api.http.post(`${API}/shots/save`, (req, reply) => {
