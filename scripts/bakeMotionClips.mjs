@@ -68,6 +68,17 @@ const PACK_LABELS = {
   ymcadance: 'YMCA舞',
   twistdance: '扭扭舞',
   mmakick: 'MMA踢',
+  chapagiratoria: '卡波耶拉回旋',
+  kipup: '弹kick-up',
+  martelo2: '锤击',
+  pushup: '俯卧撑',
+  running: '跑步',
+  standingaimidle01: '射箭待机',
+  swimming: '游泳',
+  punchtoelbowcombo: '肘膝组合',
+  fightidle: '格斗待机',
+  standingaimrecoil: '射箭后坐',
+  armada: 'Armada 舞',
 };
 
 function shortBoneName(n) { return String(n ?? '').replace(/^mixamorig\d*[:._\-]*/i, ''); }

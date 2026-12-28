@@ -359,6 +359,63 @@
     color: var(--ns-dim, #888);
 }
 
+/* 动画面板：动作片段展开列表（点行直接挂到当前角色） */
+.ns-director-clip-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--ns-border, #333);
+    border-radius: 6px;
+    background: var(--ns-sunken, #141414);
+}
+
+.ns-director-clip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ns-fg, #ddd);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ns-director-clip-label { flex: 1; min-width: 0; }
+
+/* 列表内的组头分隔（按组排序后的分区标题） */
+.ns-director-clip-head {
+    padding: 5px 6px 2px;
+    font-size: 11px;
+    color: var(--ns-dim, #888);
+}
+
+/* 秒 / 倍速 / 循环 的小字标签（数字框不再裸奔） */
+.ns-director-clip-lbl {
+    font-size: 11px;
+    color: var(--ns-dim, #888);
+    align-self: center;
+}
+
+.ns-director-clip-play {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    padding: 0 2px;
+    cursor: pointer;
+}
+
+.ns-director-clip-row:hover { background: var(--ns-hover, #242424); }
+
+.ns-director-clip-on,
+.ns-director-clip-on:hover { background: var(--ns-accent, #4a9eff); color: #0b1220; }
+
 /* 卡片包一层：套用钮 + 手动质量标钮 / 选择框（钮中钮不合法，做兄弟绝对定位）。
    包层用普通块、不用 flex —— flex 包层会把网格 auto 行高量塌到 min（96px），
    卡片内容（预览 64 + 三行标签）溢出后被下一行预览图的黑底盖掉：

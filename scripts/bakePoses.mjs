@@ -91,7 +91,8 @@ const scene = {
     bones,
     root: { position: hipsPos, rotationY: 0, groundShift: 0 },
     derived: refRig.derived ?? {},
-    posesByChar: { bodyMale: bones, bodyFemale: bones },
+    /* 库校验要「基座 → { bones, root, rig }」：骨骼表直接放条目层会被 reindex 整条剔掉 */
+    posesByChar: { bodyMale: { bones }, bodyFemale: { bones } },
   }],
 };
 

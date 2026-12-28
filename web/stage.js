@@ -36790,7 +36790,19 @@ const AO = {
   /* 射箭 */
   aim: "射箭",
   draw: "射箭",
-  loose: "射箭"
+  loose: "射箭",
+  /* 新增批（Mixamo 下载补录） */
+  chapagiratoria: "格斗",
+  kipup: "动态",
+  martelo2: "格斗",
+  pushup: "动态",
+  running: "移动",
+  standingaimidle01: "射箭",
+  swimming: "移动",
+  punchtoelbowcombo: "格斗",
+  fightidle: "格斗",
+  standingaimrecoil: "射箭",
+  armada: "动态"
 }, TO = {
   sitDown: "sittingidle",
   /* sitDown → Sitting Idle.fbx */

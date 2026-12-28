@@ -627,7 +627,39 @@
     },
     "mixamo-pose": {
       "base": "bodyMale",
-      "at": "2026-12-28T07:38:25.922Z"
+      "at": "2026-12-28T08:53:50.568Z"
+    },
+    "female-dance-pose": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-dance-pose-1": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-dance-pose-2": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-dance-pose-3": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-laying-pose": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-standing-pose": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-standing-pose-1": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
+    },
+    "female-standing-pose-2": {
+      "base": "bodyMale",
+      "at": "2026-12-28T08:10:36.318Z"
     }
   }
 }

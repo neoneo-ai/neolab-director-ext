@@ -2,6 +2,126 @@
   "version": 1,
   "clips": [
     {
+      "file": "armada.clip.json",
+      "key": "armada_glb",
+      "label": "Armada 舞",
+      "group": "动态",
+      "cyclical": false,
+      "character": "armada",
+      "duration": 1.633,
+      "tracks": 54
+    },
+    {
+      "file": "fightidle.clip.json",
+      "key": "fightidle_glb",
+      "label": "格斗待机",
+      "group": "格斗",
+      "cyclical": true,
+      "character": "fightidle",
+      "duration": 7.467,
+      "tracks": 54
+    },
+    {
+      "file": "punchtoelbowcombo.clip.json",
+      "key": "punchtoelbowcombo_glb",
+      "label": "肘膝组合",
+      "group": "格斗",
+      "cyclical": false,
+      "character": "punchtoelbowcombo",
+      "duration": 5,
+      "tracks": 54
+    },
+    {
+      "file": "standingaimrecoil.clip.json",
+      "key": "standingaimrecoil_glb",
+      "label": "射箭后坐",
+      "group": "射箭",
+      "cyclical": false,
+      "character": "standingaimrecoil",
+      "duration": 0.7,
+      "tracks": 54
+    },
+    {
+      "file": "chapa-giratoria.clip.json",
+      "key": "chapa-giratoria_glb",
+      "label": "卡波耶拉回旋",
+      "group": "格斗",
+      "cyclical": false,
+      "character": "chapa-giratoria",
+      "duration": 3,
+      "tracks": 54
+    },
+    {
+      "file": "kipup.clip.json",
+      "key": "kipup_glb",
+      "label": "弹kick-up",
+      "group": "动态",
+      "cyclical": false,
+      "character": "kipup",
+      "duration": 2.033,
+      "tracks": 54
+    },
+    {
+      "file": "martelo2.clip.json",
+      "key": "martelo2_glb",
+      "label": "锤击",
+      "group": "格斗",
+      "cyclical": false,
+      "character": "martelo2",
+      "duration": 1.3,
+      "tracks": 54
+    },
+    {
+      "file": "mmakick.clip.json",
+      "key": "mmakick_glb",
+      "label": "MMA踢",
+      "group": "格斗",
+      "cyclical": false,
+      "character": "mmakick",
+      "duration": 2.033,
+      "tracks": 54
+    },
+    {
+      "file": "pushup.clip.json",
+      "key": "pushup_glb",
+      "label": "俯卧撑",
+      "group": "动态",
+      "cyclical": false,
+      "character": "pushup",
+      "duration": 1.533,
+      "tracks": 54
+    },
+    {
+      "file": "running.clip.json",
+      "key": "running_glb",
+      "label": "跑步",
+      "group": "移动",
+      "cyclical": true,
+      "character": "running",
+      "duration": 2.533,
+      "tracks": 54
+    },
+    {
+      "file": "standingaimidle01.clip.json",
+      "key": "standingaimidle01_glb",
+      "label": "射箭待机",
+      "group": "射箭",
+      "cyclical": true,
+      "character": "standingaimidle01",
+      "duration": 3.767,
+      "tracks": 54
+    },
+    {
+      "file": "swimming.clip.json",
+      "key": "swimming_glb",
+      "label": "游泳",
+      "group": "移动",
+      "cyclical": false,
+      "character": "swimming",
+      "duration": 4.533,
+      "tracks": 54
+    },
+    {
       "file": "boxing.clip.json",
       "key": "boxing_glb",
       "label": "拳击",
@@ -89,16 +209,6 @@
       "cyclical": false,
       "character": "jumpingjacks",
       "duration": 1.067,
-      "tracks": 54
-    },
-    {
-      "file": "mmakick.clip.json",
-      "key": "mmakick_glb",
-      "label": "MMA踢",
-      "group": "格斗",
-      "cyclical": false,
-      "character": "mmakick",
-      "duration": 2.033,
       "tracks": 54
     },
     {

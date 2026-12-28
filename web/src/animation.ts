@@ -201,10 +201,19 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     Object.assign(document.createElement("option"), { value: "primitive", textContent: "仅原语" }),
     Object.assign(document.createElement("option"), { value: "glb", textContent: "仅素体动画" }),
   );
-  const clipSel = el("select", { class: "ns-director-sel" }) as HTMLSelectElement;
-  const secInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.2", max: "12", step: "0.1", value: "1.1" } }) as HTMLInputElement;
-  const spdInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.25", max: "3", step: "0.05", value: "1" } }) as HTMLInputElement;
-  const loopChk = el("input", { class: "ns-director-chk", attrs: { type: "checkbox", checked: "" } }) as HTMLInputElement;
+  const clipList = el("div", { class: "ns-director-clip-list" });
+  let selectedClipKey = "";
+  /* 当前选中行的播放钮：播放中显示 ⏸（点它=暂停），空闲显示 ▶（点它=挂上并播） */
+  let curPlayBtn: HTMLButtonElement | null = null;
+  /* 秒 = 挂载时截断（只对原语片段有意义；素体动画时长跟动画自身）。
+     倍速 / 循环不在这：片段组里那两颗挂载后就是死控件（倍速只烘进原语、循环只读挂载瞬间），
+     全局活控制归下面播放块（倍速 / 循环改了立刻生效）。 */
+  const secInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.2", max: "12", step: "0.1", value: "1.1", title: t("挂载时播放秒数（仅原语片段）") } }) as HTMLInputElement;
+  const secLbl = el("span", { class: "ns-director-clip-lbl", text: t("秒") });
+  /* 秒只对原语片段有意义：选中素体/预烘片段时整行藏掉，别留个没用的框。
+     行类自带 display:flex 会盖过 [hidden] 的 UA 规则，得用 style.display 压。 */
+  const secRow = row(secLbl, secInput);
+  secRow.style.display = "none";
   const clipBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   clipBtn.textContent = t("挂到当前角色");
   const clipOut = el("div", { class: "ns-director-anim-out" });
@@ -214,23 +223,101 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   /** 完整词表（过滤前）—— clipFilter 切换时重新渲染 clipSel */
   let fullMotionList: Array<{ key: string; label: string; cycle?: boolean; cyclical?: boolean; source?: string; character?: string; group?: string; baked?: boolean }> = [];
 
-  function renderClipSel(filter: string): void {
-    const filtered = fullMotionList.filter((m) => {
-      if (filter === "primitive") return !m.source || m.source !== "glb";
-      if (filter === "glb") return m.source === "glb";
+  const clipChips = el("div", { class: "ns-director-chips" });
+  let groupFilter = "";
+  /** 组排序词表：与 clipRegistry GROUP_MAP 的值对齐；没登记的组排最后 */
+  const GROUP_ORDER = ["移动", "待机", "手势", "头部", "坐姿", "动态", "格斗", "射箭", "其他"];
+  const groupRank = (g: string): number => {
+    const i = GROUP_ORDER.indexOf(g);
+    return i < 0 ? GROUP_ORDER.length : i;
+  };
+  const groupOf = (m: { group?: string }): string => (m.group && m.group !== "其他" ? m.group : "其他");
+
+  /** 来源过滤（原语 / 素体）后的词表：chips 计数与列表共用 */
+  function sourceFiltered(): typeof fullMotionList {
+    const f = clipFilter.value;
+    return fullMotionList.filter((m) => {
+      if (f === "primitive") return !m.source || m.source !== "glb";
+      if (f === "glb") return m.source === "glb";
       return true;
     });
-    clipSel.replaceChildren(...filtered.map((m) => {
-      const o = document.createElement("option");
-      o.value = m.key;
+  }
+
+  /** 类别标签（chips）：点组 = 只看该组；计数随来源过滤变 */
+  function renderClipChips(): void {
+    const base = sourceFiltered();
+    const counts = new Map<string, number>();
+    for (const m of base) counts.set(groupOf(m), (counts.get(groupOf(m)) ?? 0) + 1);
+    const keys = [...counts.keys()].sort((a, b) => groupRank(a) - groupRank(b) || a.localeCompare(b, "zh"));
+    const chips = [{ key: "", label: tf("全部（{0}）", base.length) }, ...keys.map((k) => ({ key: k, label: tf("{0}（{1}）", k, counts.get(k)) }))];
+    clipChips.replaceChildren(...chips.map(({ key, label }) => {
+      const on = key === groupFilter;
+      const b = el("button", {
+        class: "ns-director-chip" + (on ? " ns-director-chip-on" : ""),
+        attrs: { type: "button", title: label, "aria-pressed": String(on) },
+        text: label,
+      }) as HTMLButtonElement;
+      b.onclick = () => { groupFilter = key; renderClipChips(); renderClipList(); };
+      return b;
+    }));
+  }
+
+  /** 展开列表（不再是下拉）：按组排序 + 组头分隔；点行 = 选中 + 直接挂到当前角色 */
+  function renderClipList(): void {
+    const filtered = sourceFiltered()
+      .filter((m) => !groupFilter || groupOf(m) === groupFilter)
+      .sort((a, b) => groupRank(groupOf(a)) - groupRank(groupOf(b)) || a.label.localeCompare(b.label, "zh"));
+    const nodes: HTMLElement[] = [];
+    let curGroup = "";
+    for (const m of filtered) {
+      const g = groupOf(m);
+      if (g !== curGroup) {
+        curGroup = g;
+        nodes.push(el("div", { class: "ns-director-clip-head", text: g }));
+      }
       /* 周期标记：原语用 cycle，GLB 用 cyclical */
       const isCyclical = m.cycle ?? m.cyclical ?? false;
-      const groupTag = m.group && m.group !== "其他" ? `[${m.group}] ` : "";
       /* 来源标记：预烘包（baked）label 已是中文，不挂来源尾巴；GLB 素体动画显示素体名 */
       const sourceTag = !m.baked && m.source === "glb" && m.character ? `·${m.character}` : "";
-      o.textContent = `${groupTag}${m.label}${sourceTag}${isCyclical ? "（循环）" : ""}`;
-      return o;
-    }));
+      const isGlb = m.source === "glb" && !!m.character;
+      const pick = (btn: HTMLElement): void => {
+        selectedClipKey = m.key;
+        secRow.style.display = isGlb ? "none" : "";
+        curPlayBtn = playBtn;
+        for (const n of clipList.children) n.classList.remove("ns-director-clip-on");
+        btn.classList.add("ns-director-clip-on");
+      };
+      /* 行内钮：选中行播放中 = ⏸（点它暂停当前播放）；否则 ▶ 挂上并播。点行身仍只挂不播 */
+      const playBtn = el("button", {
+        class: "ns-director-clip-play",
+        attrs: { type: "button", title: t("播放 / 暂停当前片段") },
+        text: "▶",
+      }) as HTMLButtonElement;
+      const rowBtn = el("div", {
+        class: "ns-director-clip-row" + (m.key === selectedClipKey ? " ns-director-clip-on" : ""),
+        attrs: { role: "button", tabindex: "0", title: m.key },
+      }, [
+        el("span", { class: "ns-director-clip-label", text: `${m.label}${sourceTag}${isCyclical ? "（循环）" : ""}` }),
+        playBtn,
+      ]) as HTMLElement;
+      playBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (playing && selectedClipKey === m.key) { void setPlaying(false); return; }
+        pick(rowBtn);
+        void (async () => { await addClip(m.key); await setPlaying(true); })();
+      };
+      rowBtn.onclick = () => { pick(rowBtn); void addClip(m.key); };
+      nodes.push(rowBtn);
+    }
+    clipList.replaceChildren(...nodes);
+    /* 重画后把「当前选中行」的播放钮接回来，并按播放态定字形（⏸ / ▶） */
+    curPlayBtn = null;
+    for (const n of clipList.children) {
+      const rowEl = n as HTMLElement;
+      if (!selectedClipKey || rowEl.getAttribute("title") !== selectedClipKey) continue;
+      curPlayBtn = rowEl.querySelector(".ns-director-clip-play") as HTMLButtonElement | null;
+      if (curPlayBtn) curPlayBtn.textContent = playing ? "⏸" : "▶";
+    }
   }
 
   async function loadMotionVocab(): Promise<void> {
@@ -246,14 +333,15 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       }
 
       fullMotionList = v.motions;
-      renderClipSel(clipFilter.value);
-    } catch { /* 词表读不到：下拉留空 */ }
+      renderClipChips();
+      renderClipList();
+    } catch { /* 词表读不到：列表留空 */ }
   }
 
-  clipFilter.addEventListener("change", () => renderClipSel(clipFilter.value));
+  clipFilter.addEventListener("change", () => { renderClipChips(); renderClipList(); });
 
-  async function addClip(): Promise<void> {
-    const key = clipSel.value;
+  async function addClip(pickKey?: string): Promise<void> {
+    const key = pickKey ?? selectedClipKey;
     if (!key) { toast(t("先选一个动作")); return; }
     clipBtn.disabled = true;
     try {
@@ -261,8 +349,6 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       const meta = motionMetaCache.get(key);
       const args: Record<string, unknown> = {
         seconds: Number(secInput.value) || undefined,
-        speed: Number(spdInput.value) || undefined,
-        loop: loopChk.checked,
       };
 
       if (meta?.source === "glb" && meta.character) {
@@ -286,8 +372,6 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     }
   }
   clipBtn.addEventListener("click", () => void addClip());
-  /* 选中动画自动挂到当前角色（不必再点按钮） */
-  clipSel.addEventListener("change", () => void addClip());
   void loadMotionVocab();
 
   /* ── 播放控制：角色动画的全局时钟（播放 / 暂停 / 循环 / 速度 / scrub / 读数）。
@@ -335,18 +419,19 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       timeRead.textContent = `${(Number(st.time) || 0).toFixed(1)}s / ${dur.toFixed(1)}s`;
       playing = !!st.isPlaying;
       playBtn.textContent = playing ? t("暂停") : t("播放");
+      if (curPlayBtn) curPlayBtn.textContent = playing ? "⏸" : "▶";
     } catch { /* 无播放通道：保持上一帧 */ }
   }
 
   /* 内容直接进侧弹层：壳（标题 + 关闭钮 + Esc / 点外）归 chrome.popPanel，这里只铺控件。
-     播放档把倍率与读数并一行（340px 的侧条里省一列高度）。 */
+     动作片段最顶（展开列表点行直接挂）；播放其次；LLM 生成放最下面。 */
   pop.append(
+    group(t("动作片段"), row(clipFilter), clipChips, clipList, secRow, row(clipBtn), clipOut),
+    group(t("播放"), row(playBtn, loopBtn), row(speedSel, timeRead), row(timeScrub)),
     hint,
     input,
     row(genBtn, exportBtn),
     out,
-    group(t("播放"), row(playBtn, loopBtn), row(speedSel, timeRead), row(timeScrub)),
-    group(t("动作片段"), row(clipFilter, clipSel), row(secInput, spdInput, loopChk), row(clipBtn), clipOut),
   );
 
   /* 开面板时读一眼 LLM 配置，给条提示（不硬挡：本机 LM Studio / Ollama 免密钥，真正的闸在 stream 的 409）。 */

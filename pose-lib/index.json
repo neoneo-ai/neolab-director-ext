@@ -1,7 +1,7 @@
 {
   "format": "3dpose.index/1",
-  "generatedAt": "2026-12-28T07:38:25.991Z",
-  "count": 61,
+  "generatedAt": "2026-12-28T08:53:50.624Z",
+  "count": 69,
   "groups": [
     {
       "key": "stand",
@@ -46,7 +46,7 @@
     {
       "key": "other",
       "label": "其他",
-      "count": 2
+      "count": 10
     }
   ],
   "categories": [
@@ -550,10 +550,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2217",
       "sourceImage": "inbox/mh/anrico-sitting03.png",
       "preview": {
-        "clay": "preview/anrico-sitting03.clay.png",
-        "skeleton": "preview/anrico-sitting03.skeleton.png",
-        "silhouette": "preview/anrico-sitting03.silhouette.png",
-        "depth": "preview/anrico-sitting03.depth.png"
+        "clay": "preview/anrico-sitting03.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:49.562Z"
     },
@@ -584,10 +581,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2199",
       "sourceImage": "inbox/mh/anrico-standing-10.png",
       "preview": {
-        "clay": "preview/anrico-standing-10.clay.png",
-        "skeleton": "preview/anrico-standing-10.skeleton.png",
-        "silhouette": "preview/anrico-standing-10.silhouette.png",
-        "depth": "preview/anrico-standing-10.depth.png"
+        "clay": "preview/anrico-standing-10.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:10.119Z"
     },
@@ -613,10 +607,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/779",
       "sourceImage": "inbox/mh/blindsaypatten-david.png",
       "preview": {
-        "clay": "preview/blindsaypatten-david.clay.png",
-        "skeleton": "preview/blindsaypatten-david.skeleton.png",
-        "silhouette": "preview/blindsaypatten-david.silhouette.png",
-        "depth": "preview/blindsaypatten-david.depth.png"
+        "clay": "preview/blindsaypatten-david.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:10.489Z"
     },
@@ -651,10 +642,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/635",
       "sourceImage": "inbox/mh/callharvey3d-curious.png",
       "preview": {
-        "clay": "preview/callharvey3d-curious.clay.png",
-        "skeleton": "preview/callharvey3d-curious.skeleton.png",
-        "silhouette": "preview/callharvey3d-curious.silhouette.png",
-        "depth": "preview/callharvey3d-curious.depth.png"
+        "clay": "preview/callharvey3d-curious.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:10.675Z"
     },
@@ -692,10 +680,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/632",
       "sourceImage": "inbox/mh/callharvey3d-lotus.png",
       "preview": {
-        "clay": "preview/callharvey3d-lotus.clay.png",
-        "skeleton": "preview/callharvey3d-lotus.skeleton.png",
-        "silhouette": "preview/callharvey3d-lotus.silhouette.png",
-        "depth": "preview/callharvey3d-lotus.depth.png"
+        "clay": "preview/callharvey3d-lotus.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:50.412Z"
     },
@@ -734,10 +719,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/599",
       "sourceImage": "inbox/mh/callharvey3d-salute.png",
       "preview": {
-        "clay": "preview/callharvey3d-salute.clay.png",
-        "skeleton": "preview/callharvey3d-salute.skeleton.png",
-        "silhouette": "preview/callharvey3d-salute.silhouette.png",
-        "depth": "preview/callharvey3d-salute.depth.png"
+        "clay": "preview/callharvey3d-salute.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:10.864Z"
     },
@@ -772,10 +754,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/596",
       "sourceImage": "inbox/mh/callharvey3d-sittingdefault.png",
       "preview": {
-        "clay": "preview/callharvey3d-sittingdefault.clay.png",
-        "skeleton": "preview/callharvey3d-sittingdefault.skeleton.png",
-        "silhouette": "preview/callharvey3d-sittingdefault.silhouette.png",
-        "depth": "preview/callharvey3d-sittingdefault.depth.png"
+        "clay": "preview/callharvey3d-sittingdefault.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:50.619Z"
     },
@@ -815,10 +794,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/626",
       "sourceImage": "inbox/mh/callharvey3d-sittingfloorstretch2.png",
       "preview": {
-        "clay": "preview/callharvey3d-sittingfloorstretch2.clay.png",
-        "skeleton": "preview/callharvey3d-sittingfloorstretch2.skeleton.png",
-        "silhouette": "preview/callharvey3d-sittingfloorstretch2.silhouette.png",
-        "depth": "preview/callharvey3d-sittingfloorstretch2.depth.png"
+        "clay": "preview/callharvey3d-sittingfloorstretch2.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:50.991Z"
     },
@@ -855,10 +831,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/598",
       "sourceImage": "inbox/mh/callharvey3d-sittinglegscrossed.png",
       "preview": {
-        "clay": "preview/callharvey3d-sittinglegscrossed.clay.png",
-        "skeleton": "preview/callharvey3d-sittinglegscrossed.skeleton.png",
-        "silhouette": "preview/callharvey3d-sittinglegscrossed.silhouette.png",
-        "depth": "preview/callharvey3d-sittinglegscrossed.depth.png"
+        "clay": "preview/callharvey3d-sittinglegscrossed.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:51.159Z"
     },
@@ -895,10 +868,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/597",
       "sourceImage": "inbox/mh/callharvey3d-sittingnatural.png",
       "preview": {
-        "clay": "preview/callharvey3d-sittingnatural.clay.png",
-        "skeleton": "preview/callharvey3d-sittingnatural.skeleton.png",
-        "silhouette": "preview/callharvey3d-sittingnatural.silhouette.png",
-        "depth": "preview/callharvey3d-sittingnatural.depth.png"
+        "clay": "preview/callharvey3d-sittingnatural.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:51.337Z"
     },
@@ -935,10 +905,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/601",
       "sourceImage": "inbox/mh/callharvey3d-standingatattention.png",
       "preview": {
-        "clay": "preview/callharvey3d-standingatattention.clay.png",
-        "skeleton": "preview/callharvey3d-standingatattention.skeleton.png",
-        "silhouette": "preview/callharvey3d-standingatattention.silhouette.png",
-        "depth": "preview/callharvey3d-standingatattention.depth.png"
+        "clay": "preview/callharvey3d-standingatattention.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:11.044Z"
     },
@@ -975,10 +942,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/600",
       "sourceImage": "inbox/mh/callharvey3d-standingatease.png",
       "preview": {
-        "clay": "preview/callharvey3d-standingatease.clay.png",
-        "skeleton": "preview/callharvey3d-standingatease.skeleton.png",
-        "silhouette": "preview/callharvey3d-standingatease.silhouette.png",
-        "depth": "preview/callharvey3d-standingatease.depth.png"
+        "clay": "preview/callharvey3d-standingatease.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:11.220Z"
     },
@@ -1013,10 +977,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/602",
       "sourceImage": "inbox/mh/callharvey3d-standingdefault.png",
       "preview": {
-        "clay": "preview/callharvey3d-standingdefault.clay.png",
-        "skeleton": "preview/callharvey3d-standingdefault.skeleton.png",
-        "silhouette": "preview/callharvey3d-standingdefault.silhouette.png",
-        "depth": "preview/callharvey3d-standingdefault.depth.png"
+        "clay": "preview/callharvey3d-standingdefault.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:11.388Z"
     },
@@ -1051,10 +1012,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/604",
       "sourceImage": "inbox/mh/callharvey3d-standingmodest.png",
       "preview": {
-        "clay": "preview/callharvey3d-standingmodest.clay.png",
-        "skeleton": "preview/callharvey3d-standingmodest.skeleton.png",
-        "silhouette": "preview/callharvey3d-standingmodest.silhouette.png",
-        "depth": "preview/callharvey3d-standingmodest.depth.png"
+        "clay": "preview/callharvey3d-standingmodest.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:11.569Z"
     },
@@ -1090,10 +1048,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/605",
       "sourceImage": "inbox/mh/callharvey3d-standingmodestembarrassed.png",
       "preview": {
-        "clay": "preview/callharvey3d-standingmodestembarrassed.clay.png",
-        "skeleton": "preview/callharvey3d-standingmodestembarrassed.skeleton.png",
-        "silhouette": "preview/callharvey3d-standingmodestembarrassed.silhouette.png",
-        "depth": "preview/callharvey3d-standingmodestembarrassed.depth.png"
+        "clay": "preview/callharvey3d-standingmodestembarrassed.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:11.744Z"
     },
@@ -1128,10 +1083,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/603",
       "sourceImage": "inbox/mh/callharvey3d-standingnatural.png",
       "preview": {
-        "clay": "preview/callharvey3d-standingnatural.clay.png",
-        "skeleton": "preview/callharvey3d-standingnatural.skeleton.png",
-        "silhouette": "preview/callharvey3d-standingnatural.silhouette.png",
-        "depth": "preview/callharvey3d-standingnatural.depth.png"
+        "clay": "preview/callharvey3d-standingnatural.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:11.918Z"
     },
@@ -1163,10 +1115,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3411",
       "sourceImage": "inbox/mh/culturalibre-cl-fight-01.png",
       "preview": {
-        "clay": "preview/culturalibre-cl-fight-01.clay.png",
-        "skeleton": "preview/culturalibre-cl-fight-01.skeleton.png",
-        "silhouette": "preview/culturalibre-cl-fight-01.silhouette.png",
-        "depth": "preview/culturalibre-cl-fight-01.depth.png"
+        "clay": "preview/culturalibre-cl-fight-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:32.647Z"
     },
@@ -1199,10 +1148,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3025",
       "sourceImage": "inbox/mh/culturalibre-floating.png",
       "preview": {
-        "clay": "preview/culturalibre-floating.clay.png",
-        "skeleton": "preview/culturalibre-floating.skeleton.png",
-        "silhouette": "preview/culturalibre-floating.silhouette.png",
-        "depth": "preview/culturalibre-floating.depth.png"
+        "clay": "preview/culturalibre-floating.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:01.721Z"
     },
@@ -1236,10 +1182,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2384",
       "sourceImage": "inbox/mh/culturalibre-gun.png",
       "preview": {
-        "clay": "preview/culturalibre-gun.clay.png",
-        "skeleton": "preview/culturalibre-gun.skeleton.png",
-        "silhouette": "preview/culturalibre-gun.silhouette.png",
-        "depth": "preview/culturalibre-gun.depth.png"
+        "clay": "preview/culturalibre-gun.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:32.838Z"
     },
@@ -1271,10 +1214,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3549",
       "sourceImage": "inbox/mh/culturalibre-neck-grab.png",
       "preview": {
-        "clay": "preview/culturalibre-neck-grab.clay.png",
-        "skeleton": "preview/culturalibre-neck-grab.skeleton.png",
-        "silhouette": "preview/culturalibre-neck-grab.silhouette.png",
-        "depth": "preview/culturalibre-neck-grab.depth.png"
+        "clay": "preview/culturalibre-neck-grab.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:25.817Z"
     },
@@ -1313,10 +1253,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2849",
       "sourceImage": "inbox/mh/culturalibre-warhammer-01.png",
       "preview": {
-        "clay": "preview/culturalibre-warhammer-01.clay.png",
-        "skeleton": "preview/culturalibre-warhammer-01.skeleton.png",
-        "silhouette": "preview/culturalibre-warhammer-01.silhouette.png",
-        "depth": "preview/culturalibre-warhammer-01.depth.png"
+        "clay": "preview/culturalibre-warhammer-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:33.381Z"
     },
@@ -1350,10 +1287,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2359",
       "sourceImage": "inbox/mh/culturalibre-wizard-with-sceptre-1.png",
       "preview": {
-        "clay": "preview/culturalibre-wizard-with-sceptre-1.clay.png",
-        "skeleton": "preview/culturalibre-wizard-with-sceptre-1.skeleton.png",
-        "silhouette": "preview/culturalibre-wizard-with-sceptre-1.silhouette.png",
-        "depth": "preview/culturalibre-wizard-with-sceptre-1.depth.png"
+        "clay": "preview/culturalibre-wizard-with-sceptre-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:26.156Z"
     },
@@ -1387,10 +1321,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/375",
       "sourceImage": "inbox/mh/drednicolson-akimbo-01-pose.png",
       "preview": {
-        "clay": "preview/drednicolson-akimbo-01-pose.clay.png",
-        "skeleton": "preview/drednicolson-akimbo-01-pose.skeleton.png",
-        "silhouette": "preview/drednicolson-akimbo-01-pose.silhouette.png",
-        "depth": "preview/drednicolson-akimbo-01-pose.depth.png"
+        "clay": "preview/drednicolson-akimbo-01-pose.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:12.090Z"
     },
@@ -1422,10 +1353,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/376",
       "sourceImage": "inbox/mh/drednicolson-prostrate-01-pose.png",
       "preview": {
-        "clay": "preview/drednicolson-prostrate-01-pose.clay.png",
-        "skeleton": "preview/drednicolson-prostrate-01-pose.skeleton.png",
-        "silhouette": "preview/drednicolson-prostrate-01-pose.silhouette.png",
-        "depth": "preview/drednicolson-prostrate-01-pose.depth.png"
+        "clay": "preview/drednicolson-prostrate-01-pose.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:26.729Z"
     },
@@ -1455,10 +1383,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3082",
       "sourceImage": "inbox/mh/elvaerwyn-epic-haute-couture-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-epic-haute-couture-1.clay.png",
-        "skeleton": "preview/elvaerwyn-epic-haute-couture-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-epic-haute-couture-1.silhouette.png",
-        "depth": "preview/elvaerwyn-epic-haute-couture-1.depth.png"
+        "clay": "preview/elvaerwyn-epic-haute-couture-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:12.257Z"
     },
@@ -1488,10 +1413,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3063",
       "sourceImage": "inbox/mh/elvaerwyn-gymnastic-pose-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-gymnastic-pose-1.clay.png",
-        "skeleton": "preview/elvaerwyn-gymnastic-pose-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-gymnastic-pose-1.silhouette.png",
-        "depth": "preview/elvaerwyn-gymnastic-pose-1.depth.png"
+        "clay": "preview/elvaerwyn-gymnastic-pose-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:01.891Z"
     },
@@ -1523,10 +1445,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3062",
       "sourceImage": "inbox/mh/elvaerwyn-pushups-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-pushups-1.clay.png",
-        "skeleton": "preview/elvaerwyn-pushups-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-pushups-1.silhouette.png",
-        "depth": "preview/elvaerwyn-pushups-1.depth.png"
+        "clay": "preview/elvaerwyn-pushups-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:02.245Z"
     },
@@ -1559,10 +1478,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3091",
       "sourceImage": "inbox/mh/elvaerwyn-super-him-standing-pose-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-super-him-standing-pose-1.clay.png",
-        "skeleton": "preview/elvaerwyn-super-him-standing-pose-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-super-him-standing-pose-1.silhouette.png",
-        "depth": "preview/elvaerwyn-super-him-standing-pose-1.depth.png"
+        "clay": "preview/elvaerwyn-super-him-standing-pose-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:12.604Z"
     },
@@ -1593,10 +1509,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3081",
       "sourceImage": "inbox/mh/elvaerwyn-yoga-cobra-pose-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-yoga-cobra-pose-1.clay.png",
-        "skeleton": "preview/elvaerwyn-yoga-cobra-pose-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-yoga-cobra-pose-1.silhouette.png",
-        "depth": "preview/elvaerwyn-yoga-cobra-pose-1.depth.png"
+        "clay": "preview/elvaerwyn-yoga-cobra-pose-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:02.425Z"
     },
@@ -1627,10 +1540,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3080",
       "sourceImage": "inbox/mh/elvaerwyn-yoga-star-pose-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-yoga-star-pose-1.clay.png",
-        "skeleton": "preview/elvaerwyn-yoga-star-pose-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-yoga-star-pose-1.silhouette.png",
-        "depth": "preview/elvaerwyn-yoga-star-pose-1.depth.png"
+        "clay": "preview/elvaerwyn-yoga-star-pose-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:02.603Z"
     },
@@ -1661,12 +1571,273 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3079",
       "sourceImage": "inbox/mh/elvaerwyn-yoga-triangle-pose-1.png",
       "preview": {
-        "clay": "preview/elvaerwyn-yoga-triangle-pose-1.clay.png",
-        "skeleton": "preview/elvaerwyn-yoga-triangle-pose-1.skeleton.png",
-        "silhouette": "preview/elvaerwyn-yoga-triangle-pose-1.silhouette.png",
-        "depth": "preview/elvaerwyn-yoga-triangle-pose-1.depth.png"
+        "clay": "preview/elvaerwyn-yoga-triangle-pose-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:02.775Z"
+    },
+    {
+      "id": "female-dance-pose",
+      "label": "Female Dance Pose",
+      "path": "poses/dance/female-dance-pose.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-dance-pose.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.256Z"
+    },
+    {
+      "id": "female-dance-pose-1",
+      "label": "Female Dance Pose (1)",
+      "path": "poses/dance/female-dance-pose-1.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-dance-pose-1.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.336Z"
+    },
+    {
+      "id": "female-dance-pose-2",
+      "label": "Female Dance Pose (2)",
+      "path": "poses/dance/female-dance-pose-2.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-dance-pose-2.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.422Z"
+    },
+    {
+      "id": "female-dance-pose-3",
+      "label": "Female Dance Pose (3)",
+      "path": "poses/dance/female-dance-pose-3.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-dance-pose-3.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.502Z"
+    },
+    {
+      "id": "female-laying-pose",
+      "label": "Female Laying Pose",
+      "path": "poses/dance/female-laying-pose.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-laying-pose.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.584Z"
+    },
+    {
+      "id": "female-standing-pose",
+      "label": "Female Standing Pose",
+      "path": "poses/dance/female-standing-pose.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-standing-pose.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.662Z"
+    },
+    {
+      "id": "female-standing-pose-1",
+      "label": "Female Standing Pose (1)",
+      "path": "poses/dance/female-standing-pose-1.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-standing-pose-1.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.740Z"
+    },
+    {
+      "id": "female-standing-pose-2",
+      "label": "Female Standing Pose (2)",
+      "path": "poses/dance/female-standing-pose-2.scene.json",
+      "kind": "scene",
+      "people": 1,
+      "props": 0,
+      "locations": 0,
+      "locationScale": null,
+      "categories": [
+        "Mixamo",
+        "dance"
+      ],
+      "groups": [
+        "other"
+      ],
+      "tags": [
+        "mixamo",
+        "pose",
+        "dance"
+      ],
+      "charKey": "bodyMale",
+      "gender": "male",
+      "bones": 53,
+      "boneCount": 52,
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
+      "preview": {
+        "clay": "preview/female-standing-pose-2.clay.png"
+      },
+      "updatedAt": "2026-12-28T08:10:18.821Z"
     },
     {
       "id": "gpedroso-boxing",
@@ -1694,10 +1865,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/1058",
       "sourceImage": "inbox/mh/gpedroso-boxing.png",
       "preview": {
-        "clay": "preview/gpedroso-boxing.clay.png",
-        "skeleton": "preview/gpedroso-boxing.skeleton.png",
-        "silhouette": "preview/gpedroso-boxing.silhouette.png",
-        "depth": "preview/gpedroso-boxing.depth.png"
+        "clay": "preview/gpedroso-boxing.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:33.550Z"
     },
@@ -1727,10 +1895,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/1069",
       "sourceImage": "inbox/mh/gpedroso-ninja-focus.png",
       "preview": {
-        "clay": "preview/gpedroso-ninja-focus.clay.png",
-        "skeleton": "preview/gpedroso-ninja-focus.skeleton.png",
-        "silhouette": "preview/gpedroso-ninja-focus.silhouette.png",
-        "depth": "preview/gpedroso-ninja-focus.depth.png"
+        "clay": "preview/gpedroso-ninja-focus.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:33.898Z"
     },
@@ -1763,10 +1928,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/1060",
       "sourceImage": "inbox/mh/gpedroso-peace-and-love.png",
       "preview": {
-        "clay": "preview/gpedroso-peace-and-love.clay.png",
-        "skeleton": "preview/gpedroso-peace-and-love.skeleton.png",
-        "silhouette": "preview/gpedroso-peace-and-love.silhouette.png",
-        "depth": "preview/gpedroso-peace-and-love.depth.png"
+        "clay": "preview/gpedroso-peace-and-love.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:12.954Z"
     },
@@ -1799,10 +1961,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/1057",
       "sourceImage": "inbox/mh/gpedroso-standing-posing.png",
       "preview": {
-        "clay": "preview/gpedroso-standing-posing.clay.png",
-        "skeleton": "preview/gpedroso-standing-posing.skeleton.png",
-        "silhouette": "preview/gpedroso-standing-posing.silhouette.png",
-        "depth": "preview/gpedroso-standing-posing.depth.png"
+        "clay": "preview/gpedroso-standing-posing.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:13.125Z"
     },
@@ -1834,10 +1993,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/345",
       "sourceImage": "inbox/mh/gschabau-snorkel-diver-01.png",
       "preview": {
-        "clay": "preview/gschabau-snorkel-diver-01.clay.png",
-        "skeleton": "preview/gschabau-snorkel-diver-01.skeleton.png",
-        "silhouette": "preview/gschabau-snorkel-diver-01.silhouette.png",
-        "depth": "preview/gschabau-snorkel-diver-01.depth.png"
+        "clay": "preview/gschabau-snorkel-diver-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:02.948Z"
     },
@@ -1867,10 +2023,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3259",
       "sourceImage": "inbox/mh/henny-cyclist-normal.png",
       "preview": {
-        "clay": "preview/henny-cyclist-normal.clay.png",
-        "skeleton": "preview/henny-cyclist-normal.skeleton.png",
-        "silhouette": "preview/henny-cyclist-normal.silhouette.png",
-        "depth": "preview/henny-cyclist-normal.depth.png"
+        "clay": "preview/henny-cyclist-normal.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:03.295Z"
     },
@@ -1905,10 +2058,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3588",
       "sourceImage": "inbox/mh/j-jones-leaning-on-counter-hands-folded.png",
       "preview": {
-        "clay": "preview/j-jones-leaning-on-counter-hands-folded.clay.png",
-        "skeleton": "preview/j-jones-leaning-on-counter-hands-folded.skeleton.png",
-        "silhouette": "preview/j-jones-leaning-on-counter-hands-folded.silhouette.png",
-        "depth": "preview/j-jones-leaning-on-counter-hands-folded.depth.png"
+        "clay": "preview/j-jones-leaning-on-counter-hands-folded.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:13.297Z"
     },
@@ -1945,10 +2095,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3591",
       "sourceImage": "inbox/mh/j-jones-sisyphus.png",
       "preview": {
-        "clay": "preview/j-jones-sisyphus.clay.png",
-        "skeleton": "preview/j-jones-sisyphus.skeleton.png",
-        "silhouette": "preview/j-jones-sisyphus.silhouette.png",
-        "depth": "preview/j-jones-sisyphus.depth.png"
+        "clay": "preview/j-jones-sisyphus.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:27.084Z"
     },
@@ -1978,10 +2125,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3120",
       "sourceImage": "inbox/mh/joachip-tennis-serve.png",
       "preview": {
-        "clay": "preview/joachip-tennis-serve.clay.png",
-        "skeleton": "preview/joachip-tennis-serve.skeleton.png",
-        "silhouette": "preview/joachip-tennis-serve.silhouette.png",
-        "depth": "preview/joachip-tennis-serve.depth.png"
+        "clay": "preview/joachip-tennis-serve.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:04.157Z"
     },
@@ -2020,10 +2164,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/778",
       "sourceImage": "inbox/mh/milkman-sit-01a.png",
       "preview": {
-        "clay": "preview/milkman-sit-01a.clay.png",
-        "skeleton": "preview/milkman-sit-01a.skeleton.png",
-        "silhouette": "preview/milkman-sit-01a.silhouette.png",
-        "depth": "preview/milkman-sit-01a.depth.png"
+        "clay": "preview/milkman-sit-01a.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:56.176Z"
     },
@@ -2062,10 +2203,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/777",
       "sourceImage": "inbox/mh/milkman-swinging-01.png",
       "preview": {
-        "clay": "preview/milkman-swinging-01.clay.png",
-        "skeleton": "preview/milkman-swinging-01.skeleton.png",
-        "silhouette": "preview/milkman-swinging-01.silhouette.png",
-        "depth": "preview/milkman-swinging-01.depth.png"
+        "clay": "preview/milkman-swinging-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:56.372Z"
     },
@@ -2097,10 +2235,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/587",
       "sourceImage": "inbox/mh/mindfront-sweden-playing-guitar.png",
       "preview": {
-        "clay": "preview/mindfront-sweden-playing-guitar.clay.png",
-        "skeleton": "preview/mindfront-sweden-playing-guitar.skeleton.png",
-        "silhouette": "preview/mindfront-sweden-playing-guitar.silhouette.png",
-        "depth": "preview/mindfront-sweden-playing-guitar.depth.png"
+        "clay": "preview/mindfront-sweden-playing-guitar.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:27.257Z"
     },
@@ -2136,10 +2271,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/530",
       "sourceImage": "inbox/mh/mindfront-sweden-sitting-in-armchair-holding-wine-glass.png",
       "preview": {
-        "clay": "preview/mindfront-sweden-sitting-in-armchair-holding-wine-glass.clay.png",
-        "skeleton": "preview/mindfront-sweden-sitting-in-armchair-holding-wine-glass.skeleton.png",
-        "silhouette": "preview/mindfront-sweden-sitting-in-armchair-holding-wine-glass.silhouette.png",
-        "depth": "preview/mindfront-sweden-sitting-in-armchair-holding-wine-glass.depth.png"
+        "clay": "preview/mindfront-sweden-sitting-in-armchair-holding-wine-glass.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:51.686Z"
     },
@@ -2173,10 +2305,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/531",
       "sourceImage": "inbox/mh/mindfront-sweden-standing-holding-wine-glass.png",
       "preview": {
-        "clay": "preview/mindfront-sweden-standing-holding-wine-glass.clay.png",
-        "skeleton": "preview/mindfront-sweden-standing-holding-wine-glass.skeleton.png",
-        "silhouette": "preview/mindfront-sweden-standing-holding-wine-glass.silhouette.png",
-        "depth": "preview/mindfront-sweden-standing-holding-wine-glass.depth.png"
+        "clay": "preview/mindfront-sweden-standing-holding-wine-glass.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:13.468Z"
     },
@@ -2209,10 +2338,7 @@
       "sourceUrl": null,
       "sourceImage": null,
       "preview": {
-        "clay": "preview/mixamo-pose.clay.png",
-        "skeleton": "preview/mixamo-pose.skeleton.png",
-        "silhouette": "preview/mixamo-pose.silhouette.png",
-        "depth": "preview/mixamo-pose.depth.png"
+        "clay": "preview/mixamo-pose.clay.png"
       },
       "updatedAt": "2026-12-28T06:08:26.480Z"
     },
@@ -2244,10 +2370,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/665",
       "sourceImage": "inbox/mh/punkduck-freestyle-01.png",
       "preview": {
-        "clay": "preview/punkduck-freestyle-01.clay.png",
-        "skeleton": "preview/punkduck-freestyle-01.skeleton.png",
-        "silhouette": "preview/punkduck-freestyle-01.silhouette.png",
-        "depth": "preview/punkduck-freestyle-01.depth.png"
+        "clay": "preview/punkduck-freestyle-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:04.505Z"
     },
@@ -2280,10 +2403,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/1997",
       "sourceImage": "inbox/mh/punkduck-hand-on-shoulder-01.png",
       "preview": {
-        "clay": "preview/punkduck-hand-on-shoulder-01.clay.png",
-        "skeleton": "preview/punkduck-hand-on-shoulder-01.skeleton.png",
-        "silhouette": "preview/punkduck-hand-on-shoulder-01.silhouette.png",
-        "depth": "preview/punkduck-hand-on-shoulder-01.depth.png"
+        "clay": "preview/punkduck-hand-on-shoulder-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:13.651Z"
     },
@@ -2316,10 +2436,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/916",
       "sourceImage": "inbox/mh/punkduck-pd-fashion-01.png",
       "preview": {
-        "clay": "preview/punkduck-pd-fashion-01.clay.png",
-        "skeleton": "preview/punkduck-pd-fashion-01.skeleton.png",
-        "silhouette": "preview/punkduck-pd-fashion-01.silhouette.png",
-        "depth": "preview/punkduck-pd-fashion-01.depth.png"
+        "clay": "preview/punkduck-pd-fashion-01.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:14.176Z"
     },
@@ -2351,10 +2468,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/751",
       "sourceImage": "inbox/mh/punkduck-tennis-forehand-volley.png",
       "preview": {
-        "clay": "preview/punkduck-tennis-forehand-volley.clay.png",
-        "skeleton": "preview/punkduck-tennis-forehand-volley.skeleton.png",
-        "silhouette": "preview/punkduck-tennis-forehand-volley.silhouette.png",
-        "depth": "preview/punkduck-tennis-forehand-volley.depth.png"
+        "clay": "preview/punkduck-tennis-forehand-volley.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:04.870Z"
     },
@@ -2386,10 +2500,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/753",
       "sourceImage": "inbox/mh/punkduck-tennis-server.png",
       "preview": {
-        "clay": "preview/punkduck-tennis-server.clay.png",
-        "skeleton": "preview/punkduck-tennis-server.skeleton.png",
-        "silhouette": "preview/punkduck-tennis-server.silhouette.png",
-        "depth": "preview/punkduck-tennis-server.depth.png"
+        "clay": "preview/punkduck-tennis-server.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:05.041Z"
     },
@@ -2421,10 +2532,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/752",
       "sourceImage": "inbox/mh/punkduck-tennis-twohanded-backhand.png",
       "preview": {
-        "clay": "preview/punkduck-tennis-twohanded-backhand.clay.png",
-        "skeleton": "preview/punkduck-tennis-twohanded-backhand.skeleton.png",
-        "silhouette": "preview/punkduck-tennis-twohanded-backhand.silhouette.png",
-        "depth": "preview/punkduck-tennis-twohanded-backhand.depth.png"
+        "clay": "preview/punkduck-tennis-twohanded-backhand.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:05.211Z"
     },
@@ -2457,10 +2565,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/639",
       "sourceImage": "inbox/mh/punkduck-train-depature.png",
       "preview": {
-        "clay": "preview/punkduck-train-depature.clay.png",
-        "skeleton": "preview/punkduck-train-depature.skeleton.png",
-        "silhouette": "preview/punkduck-train-depature.silhouette.png",
-        "depth": "preview/punkduck-train-depature.depth.png"
+        "clay": "preview/punkduck-train-depature.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:19.096Z"
     },
@@ -2490,10 +2595,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2571",
       "sourceImage": "inbox/mh/sohh-embarrassed.png",
       "preview": {
-        "clay": "preview/sohh-embarrassed.clay.png",
-        "skeleton": "preview/sohh-embarrassed.skeleton.png",
-        "silhouette": "preview/sohh-embarrassed.silhouette.png",
-        "depth": "preview/sohh-embarrassed.depth.png"
+        "clay": "preview/sohh-embarrassed.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:20.336Z"
     },
@@ -2523,10 +2625,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2600",
       "sourceImage": "inbox/mh/sohh-posing-2.png",
       "preview": {
-        "clay": "preview/sohh-posing-2.clay.png",
-        "skeleton": "preview/sohh-posing-2.skeleton.png",
-        "silhouette": "preview/sohh-posing-2.silhouette.png",
-        "depth": "preview/sohh-posing-2.depth.png"
+        "clay": "preview/sohh-posing-2.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:19.443Z"
     },
@@ -2557,10 +2656,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/2720",
       "sourceImage": "inbox/mh/sohh-standing-1.png",
       "preview": {
-        "clay": "preview/sohh-standing-1.clay.png",
-        "skeleton": "preview/sohh-standing-1.skeleton.png",
-        "silhouette": "preview/sohh-standing-1.silhouette.png",
-        "depth": "preview/sohh-standing-1.depth.png"
+        "clay": "preview/sohh-standing-1.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:20.525Z"
     },
@@ -2591,10 +2687,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3112",
       "sourceImage": "inbox/mh/spreadcore-arms-up-pose-001.png",
       "preview": {
-        "clay": "preview/spreadcore-arms-up-pose-001.clay.png",
-        "skeleton": "preview/spreadcore-arms-up-pose-001.skeleton.png",
-        "silhouette": "preview/spreadcore-arms-up-pose-001.silhouette.png",
-        "depth": "preview/spreadcore-arms-up-pose-001.depth.png"
+        "clay": "preview/spreadcore-arms-up-pose-001.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:27.426Z"
     },
@@ -2624,10 +2717,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/3109",
       "sourceImage": "inbox/mh/spreadcore-summoning-pose.png",
       "preview": {
-        "clay": "preview/spreadcore-summoning-pose.clay.png",
-        "skeleton": "preview/spreadcore-summoning-pose.skeleton.png",
-        "silhouette": "preview/spreadcore-summoning-pose.silhouette.png",
-        "depth": "preview/spreadcore-summoning-pose.depth.png"
+        "clay": "preview/spreadcore-summoning-pose.clay.png"
       },
       "updatedAt": "2026-11-05T11:30:27.600Z"
     },
@@ -2659,10 +2749,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/317",
       "sourceImage": "inbox/mh/sweetan008-sitting-pose.png",
       "preview": {
-        "clay": "preview/sweetan008-sitting-pose.clay.png",
-        "skeleton": "preview/sweetan008-sitting-pose.skeleton.png",
-        "silhouette": "preview/sweetan008-sitting-pose.silhouette.png",
-        "depth": "preview/sweetan008-sitting-pose.depth.png"
+        "clay": "preview/sweetan008-sitting-pose.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:51.891Z"
     },
@@ -2695,10 +2782,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/286",
       "sourceImage": "inbox/mh/wolgade-sit-on-ground-01-pose.png",
       "preview": {
-        "clay": "preview/wolgade-sit-on-ground-01-pose.clay.png",
-        "skeleton": "preview/wolgade-sit-on-ground-01-pose.skeleton.png",
-        "silhouette": "preview/wolgade-sit-on-ground-01-pose.silhouette.png",
-        "depth": "preview/wolgade-sit-on-ground-01-pose.depth.png"
+        "clay": "preview/wolgade-sit-on-ground-01-pose.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:56.565Z"
     },
@@ -2729,10 +2813,7 @@
       "sourceUrl": "http://www.makehumancommunity.org/node/1103",
       "sourceImage": "inbox/mh/xhado-sittingfloor03.png",
       "preview": {
-        "clay": "preview/xhado-sittingfloor03.clay.png",
-        "skeleton": "preview/xhado-sittingfloor03.skeleton.png",
-        "silhouette": "preview/xhado-sittingfloor03.silhouette.png",
-        "depth": "preview/xhado-sittingfloor03.depth.png"
+        "clay": "preview/xhado-sittingfloor03.clay.png"
       },
       "updatedAt": "2026-11-05T11:29:52.083Z"
     }
