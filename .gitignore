@@ -6,3 +6,5 @@ node_modules/
 scripts/blender/scenes/out/
 scripts/blender/scenes/__pycache__/
 scripts/blender/out/
+# Mixamo 预烘动画（仅限个人使用，不进仓库；克隆后自行下载 FBX 跑 npm run motion:bake 生成）
+lib/public/motion/

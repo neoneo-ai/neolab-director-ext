@@ -26,6 +26,7 @@ export function modelsRoot(): string | null {
 const TYPES: Record<string, string> = {
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
+  '.fbx': 'application/octet-stream',
   '.json': 'application/json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',

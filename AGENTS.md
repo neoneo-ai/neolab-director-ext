@@ -14,6 +14,9 @@
 - **宿主 ESM 缓存只破 index.js**：往 `host/src/director.ts` 加新导出后 ext-reload 读不到
   （依赖模块还是旧缓存）。新增路由 / 侧车逻辑尽量落在 `host/src/index.ts` 自给自足
   （fs 直读），或干脆重启 studio。
+- **暂停态下拖时间轴不重绘**：渲染只在 `renderDirty || isPlaying || 尺寸/外观变` 时跑；改播放头要标
+  `renderDirty = true`（`stage.js` 的 `seekGlobalTime` 已标）。没标的话骨骼变了、画布停在旧帧，
+  看着像「调了时间没反应」。排查姿势对不对时，hover/动一下鼠标也会触发重绘 —— 先确认不是旧帧。
 
 ## 页面里的 stage 门面（sets.ts / 面板拿到的对象）
 
@@ -29,3 +32,42 @@
   `readSidecar / writeSidecar` 直读直写（数据根 scenes 目录 + 出厂 out 目录两处找）。
 - 建景脚本里 `seat(x, z, rotY, pose, label)` 登记锚点、`write_seats(out, NAME)` 落侧车
   （`reset_scene()` 会清 SEATS 注册表）；深座（沙发）锚点要往座前沿偏 ~0.35，否则坐姿小腿插进座箱。
+
+## Mixamo 动画导入（预烘 .clip.json，2026-12-28 踩过一轮）
+
+流程：从 mixamo.com 下载 FBX（**不要 skin，只动画**）放 `lib/public/models/` →
+`npm run motion:bake`（`scripts/bakeMotionClips.mjs`）→ 写 `lib/public/motion/<pack>.clip.json` +
+`motion/index.json` → 硬刷新页面。FBX 原件/产物都不进仓库（Mixamo 仅限个人使用，
+`lib/public/motion/` 在 .gitignore）；运行时**不解析 FBX**（`clipRegistry` 读 index.json，
+`addMotionClip` fetch clip json → `prepareBakedClip`），ybot/soldier 的 GLB 自带动画仍走
+`makeGlbClip` 现导。
+
+踩过的坑（别再来一遍）：
+
+- **FBX 内部动画名都叫 `mixamo.com`**（另有一个 0 tracks 的 `Take 001`）：用**文件名**派生
+  key（`waving`），空动画过滤；`< 0.3s` 的是 Mixamo 导出的「姿势捕获」（sad_pose 等），
+  当可播放片段会一闪而过 —— `clipRegistry.scanAnimations` 已过滤。
+- **单位陷阱**：Mixamo FBX 骨骼世界 scale = 1 但 position 轨道值是**厘米**（Hips y ≈ 100）；
+  ybot/soldier GLB 是 Armature scale 0.01（unitComp = 100）；bodyMale/bodyFemale 米制
+  （unitComp = 1）。统一按 `value × (targetUnitComp / sourceUnitComp)` 换算，**只换 position，
+  不要换 quaternion**（scale 通道 importThreeClip 已按设计丢弃）。
+- **rest pose 朝向不一致**：Mixamo FBX 的骨骼 rest 局部旋转非 identity（如 LeftUpLeg 绕 Z
+  ~180°），bodyMale 全 identity。直接把源 local quaternion 抄到目标会四肢错位 —— 必须做
+  **世界空间 delta 重定向**（`motionClips.retargetQuatsWorld`）：
+  `Δ_world(t) = W_src(t) × inv(W_src_rest)`；`W_tgt(t) = Δ_world(t) × W_tgt_rest`；
+  `q_tgt_local(t) = inv(W_tgt_parent(t)) × W_tgt(t)`。rest 全 identity 的源（ybot GLB）此变换
+  退化为恒等，兼容老路径。**验证要看骨骼指向向量**（子骨相对父骨的偏移方向），别比世界
+  quaternion —— 两套骨架的骨骼局部轴约定本来就不同。
+- **目标 rest 必须用加载时快照**：角色挂载后 stage 会 `applyPreset('stand')` 摆站姿，骨骼
+  quaternion 已不是 rest。`character.js` 的 `prepareGltf` 在加载瞬间存 `restQuats`
+  （shortName → Quaternion），重定向只用它；当场 `getWorldQuaternion` 读到的会是站姿。
+- **`.clip.json` 是 canonical 形态**（bodyMale 基准：rest identity + 米制），`prepareBakedClip`
+  在运行时按目标 unitComp 缩放 position；目标 rest 非 identity（ch38 这类 Mixamo 素体）再做
+  canonical→rest 对齐；identity-rest 素体（bodyMale/bodyFemale/ybot/soldier）直接可用。
+- **Node 端调试 FBX**：`FBXLoader` 需要 DOM 全局（`self/window/document/Image`，见
+  `bakeMotionClips.mjs` 头部 polyfill）；`GLTFExporter` 在 Node 导不出带骨骼/动画的 GLB
+  （实测 0 字节）—— 别走「FBX → GLB」那条路，直接用 `makeGlbClip` 烘 clip.json。
+- **同 id 片段替换**：`addMotionClip` 里 `active.clips` 同 id 的老 clip 要被新对象替换
+  （`selectAnimation(clipId)` 用 `.find` 拿第一个匹配，追加式 push 会命中旧对象）。
+- **Clip 时长上限提醒**：`sittingtalking.clip.json` 有 45s（4MB），其余都小；以后批量灌库
+  注意顺手压缩（`bakeMotionClips.mjs` 已把数值四舍五入、去 `easing:null`）。

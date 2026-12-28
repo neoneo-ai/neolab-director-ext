@@ -23,6 +23,7 @@ export function modelsRoot() {
 const TYPES = {
     '.glb': 'model/gltf-binary',
     '.gltf': 'model/gltf+json',
+    '.fbx': 'application/octet-stream',
     '.json': 'application/json',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',

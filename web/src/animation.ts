@@ -193,8 +193,14 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   exportBtn.textContent = t("导出参考帧");
   const out = el("div", { class: "ns-director-anim-out" });
 
-  /* ── 动作片段：原语 → 可复用片段挂到当前角色（不必经 LLM；agent 走 motion/clip 同款）。
-     周期原语默认循环（整周期无缝）；时长 / 速度可调。 ── */
+  /* ── 动作片段：原语或素体动画 → 可复用片段挂到当前角色（不必经 LLM；agent 走 motion/clip 同款）。
+     周期动作默认循环（整周期无缝）；时长 / 速度可调。 ── */
+  const clipFilter = el("select", { class: "ns-director-sel" }) as HTMLSelectElement;
+  clipFilter.replaceChildren(
+    Object.assign(document.createElement("option"), { value: "all", textContent: "全部" }),
+    Object.assign(document.createElement("option"), { value: "primitive", textContent: "仅原语" }),
+    Object.assign(document.createElement("option"), { value: "glb", textContent: "仅素体动画" }),
+  );
   const clipSel = el("select", { class: "ns-director-sel" }) as HTMLSelectElement;
   const secInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.2", max: "12", step: "0.1", value: "1.1" } }) as HTMLInputElement;
   const spdInput = el("input", { class: "ns-director-fov", attrs: { type: "number", min: "0.25", max: "3", step: "0.05", value: "1" } }) as HTMLInputElement;
@@ -202,30 +208,72 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   const clipBtn = el("button", { class: "ns-director-btn", attrs: { type: "button" } }) as HTMLButtonElement;
   clipBtn.textContent = t("挂到当前角色");
   const clipOut = el("div", { class: "ns-director-anim-out" });
+
+  /** 动作条目缓存：key → { source, character? } —— addClip 时判断走原语还是 GLB 路径 */
+  const motionMetaCache = new Map<string, { source?: string; character?: string }>();
+  /** 完整词表（过滤前）—— clipFilter 切换时重新渲染 clipSel */
+  let fullMotionList: Array<{ key: string; label: string; cycle?: boolean; cyclical?: boolean; source?: string; character?: string; group?: string }> = [];
+
+  function renderClipSel(filter: string): void {
+    const filtered = fullMotionList.filter((m) => {
+      if (filter === "primitive") return !m.source || m.source !== "glb";
+      if (filter === "glb") return m.source === "glb";
+      return true;
+    });
+    clipSel.replaceChildren(...filtered.map((m) => {
+      const o = document.createElement("option");
+      o.value = m.key;
+      /* 周期标记：原语用 cycle，GLB 用 cyclical */
+      const isCyclical = m.cycle ?? m.cyclical ?? false;
+      const groupTag = m.group && m.group !== "其他" ? `[${m.group}] ` : "";
+      /* 来源标记：GLB 显示素体名，原语不标（默认就是原语） */
+      const sourceTag = m.source === "glb" && m.character ? `·${m.character}` : "";
+      o.textContent = `${groupTag}${m.label}${sourceTag}${isCyclical ? "（循环）" : ""}`;
+      return o;
+    }));
+  }
+
   async function loadMotionVocab(): Promise<void> {
     try {
       const res = await stage.hostCommands.dispatch("motion/list");
-      const v = res.data as { motions?: Array<{ key: string; label: string; cycle?: boolean }> } | undefined;
+      const v = res.data as { motions?: typeof fullMotionList } | undefined;
       if (!Array.isArray(v?.motions) || !v.motions.length) return;
-      clipSel.replaceChildren(...v.motions.map((m) => {
-        const o = document.createElement("option");
-        o.value = m.key;
-        o.textContent = m.cycle ? `${m.label}（循环）` : m.label;
-        return o;
-      }));
+
+      /* 缓存元数据：addClip 时读 */
+      motionMetaCache.clear();
+      for (const m of v.motions) {
+        motionMetaCache.set(m.key, { source: m.source, character: m.character });
+      }
+
+      fullMotionList = v.motions;
+      renderClipSel(clipFilter.value);
     } catch { /* 词表读不到：下拉留空 */ }
   }
+
+  clipFilter.addEventListener("change", () => renderClipSel(clipFilter.value));
+
   async function addClip(): Promise<void> {
     const key = clipSel.value;
     if (!key) { toast(t("先选一个动作")); return; }
     clipBtn.disabled = true;
     try {
-      const res = await stage.hostCommands.dispatch("motion/clip", {
-        key,
+      /* 判断走原语还是 GLB 路径 */
+      const meta = motionMetaCache.get(key);
+      const args: Record<string, unknown> = {
         seconds: Number(secInput.value) || undefined,
         speed: Number(spdInput.value) || undefined,
         loop: loopChk.checked,
-      });
+      };
+
+      if (meta?.source === "glb" && meta.character) {
+        /* GLB 路径：传 source: { kind, character, key } */
+        args.source = { kind: "glb", character: meta.character, key };
+      } else {
+        /* 原语路径：传 key */
+        args.key = key;
+      }
+
+      const res = await stage.hostCommands.dispatch("motion/clip", args);
       const d = res.data as { name?: string; duration?: number; loop?: boolean } | undefined;
       if (res.ok && d) {
         clipOut.replaceChildren(line(tf("已挂片段：{0} · {1}s · {2}", d.name ?? "", (Number(d.duration) || 0).toFixed(2), d.loop ? t("循环") : t("单次")), "ns-director-anim-line"));
@@ -238,6 +286,8 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     }
   }
   clipBtn.addEventListener("click", () => void addClip());
+  /* 选中动画自动挂到当前角色（不必再点按钮） */
+  clipSel.addEventListener("change", () => void addClip());
   void loadMotionVocab();
 
   /* ── 播放控制：角色动画的全局时钟（播放 / 暂停 / 循环 / 速度 / scrub / 读数）。
@@ -296,7 +346,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     row(genBtn, exportBtn),
     out,
     group(t("播放"), row(playBtn, loopBtn), row(speedSel, timeRead), row(timeScrub)),
-    group(t("动作片段"), row(clipSel), row(secInput, spdInput, loopChk), row(clipBtn), clipOut),
+    group(t("动作片段"), row(clipFilter, clipSel), row(secInput, spdInput, loopChk), row(clipBtn), clipOut),
   );
 
   /* 开面板时读一眼 LLM 配置，给条提示（不硬挡：本机 LM Studio / Ollama 免密钥，真正的闸在 stream 的 409）。 */
