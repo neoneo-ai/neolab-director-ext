@@ -209,10 +209,10 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   clipBtn.textContent = t("挂到当前角色");
   const clipOut = el("div", { class: "ns-director-anim-out" });
 
-  /** 动作条目缓存：key → { source, character? } —— addClip 时判断走原语还是 GLB 路径 */
-  const motionMetaCache = new Map<string, { source?: string; character?: string }>();
+  /** 动作条目缓存：key → { source, character?, baked? } —— addClip 时判断走原语还是 GLB 路径 */
+  const motionMetaCache = new Map<string, { source?: string; character?: string; baked?: boolean }>();
   /** 完整词表（过滤前）—— clipFilter 切换时重新渲染 clipSel */
-  let fullMotionList: Array<{ key: string; label: string; cycle?: boolean; cyclical?: boolean; source?: string; character?: string; group?: string }> = [];
+  let fullMotionList: Array<{ key: string; label: string; cycle?: boolean; cyclical?: boolean; source?: string; character?: string; group?: string; baked?: boolean }> = [];
 
   function renderClipSel(filter: string): void {
     const filtered = fullMotionList.filter((m) => {
@@ -226,8 +226,8 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       /* 周期标记：原语用 cycle，GLB 用 cyclical */
       const isCyclical = m.cycle ?? m.cyclical ?? false;
       const groupTag = m.group && m.group !== "其他" ? `[${m.group}] ` : "";
-      /* 来源标记：GLB 显示素体名，原语不标（默认就是原语） */
-      const sourceTag = m.source === "glb" && m.character ? `·${m.character}` : "";
+      /* 来源标记：预烘包（baked）label 已是中文，不挂来源尾巴；GLB 素体动画显示素体名 */
+      const sourceTag = !m.baked && m.source === "glb" && m.character ? `·${m.character}` : "";
       o.textContent = `${groupTag}${m.label}${sourceTag}${isCyclical ? "（循环）" : ""}`;
       return o;
     }));
@@ -242,7 +242,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       /* 缓存元数据：addClip 时读 */
       motionMetaCache.clear();
       for (const m of v.motions) {
-        motionMetaCache.set(m.key, { source: m.source, character: m.character });
+        motionMetaCache.set(m.key, { source: m.source, character: m.character, baked: m.baked });
       }
 
       fullMotionList = v.motions;

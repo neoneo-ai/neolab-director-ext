@@ -37,10 +37,10 @@
 
 流程：从 mixamo.com 下载 FBX（**不要 skin，只动画**）放 `lib/public/models/` →
 `npm run motion:bake`（`scripts/bakeMotionClips.mjs`）→ 写 `lib/public/motion/<pack>.clip.json` +
-`motion/index.json` → 硬刷新页面。FBX 原件/产物都不进仓库（Mixamo 仅限个人使用，
-`lib/public/motion/` 在 .gitignore）；运行时**不解析 FBX**（`clipRegistry` 读 index.json，
+`motion/index.json` → 硬刷新页面。**烘好的产物随仓库入库**（克隆即用，使用者不用下载 FBX / 跑转换）；
+FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX**（`clipRegistry` 读 index.json，
 `addMotionClip` fetch clip json → `prepareBakedClip`），ybot/soldier 的 GLB 自带动画仍走
-`makeGlbClip` 现导。
+`makeGlbClip` 现导。新增动画时才需要 FBX + `motion:bake`。
 
 踩过的坑（别再来一遍）：
 
@@ -69,5 +69,6 @@
   （实测 0 字节）—— 别走「FBX → GLB」那条路，直接用 `makeGlbClip` 烘 clip.json。
 - **同 id 片段替换**：`addMotionClip` 里 `active.clips` 同 id 的老 clip 要被新对象替换
   （`selectAnimation(clipId)` 用 `.find` 拿第一个匹配，追加式 push 会命中旧对象）。
-- **Clip 时长上限提醒**：`sittingtalking.clip.json` 有 45s（4MB），其余都小；以后批量灌库
-  注意顺手压缩（`bakeMotionClips.mjs` 已把数值四舍五入、去 `easing:null`）。
+- **Clip 体积已做三级压缩**（`bakeMotionClips.mjs`）：① 关键帧抽稀（RDP，slerp 口径 0.5° / 位置 1mm 容差；
+  恒定轨道只留首帧）② 数值四舍五入 ③ 去 `easing:null`。7 条合计 **~0.5MB**（抽稀前 4.9MB / keys 4 万→8 千）；
+  sittingtalking 45s 是最长的一条（279KB）。实测重建误差 ≤0.499° / 0.99mm。新增动画注意别把抽稀关掉。

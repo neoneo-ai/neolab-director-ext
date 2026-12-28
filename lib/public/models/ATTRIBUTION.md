@@ -117,15 +117,20 @@ MPFB2 的基网格是 CC0 资产，可随仓库分发，所以在 `.gitignore` �
 | `car_terzo.glb` | `car_terzo.glb`（https://www.blendkit.com/api/v1/assets/ccbf6934-0f7b-43a4-9cd5-beba6494ca00/ — BlenderKit（Royalty Free（免版税，可商用，署名要求见来源页））） | 见来源页授权 | BlenderKit：3d cars studio / Matteo Pascale（royalty_free） 于 2026-12-27 用 `scripts/prop_carshow.py` 导入（scene 素材「Animated Car Studio Showroom」**剥车体**：带地面只算场景，车体层级 = 空物体 Lamborghini Terzo Millennio，地面 / 灯架 / 相机全删）。车体集合在素材 view layer 里带 exclude（不解开整台车出不了帧 / 进不了 glb）；不旋方向（轮子朝下）、缩 1/0.9802 → 1m 高、bbox 居中；Roughness 接在导出器不认的节点上会被丢（roughnessFactor 缺省 = three 按 1.0 读，亮漆变哑光深灰），导出前摘链烘回常数 0.36；自发光强度封顶 4（尾灯 ×27 / 前灯 ×60 进 three 的 ACES 会 clip 成粉白，红变白）；按求值后修改器栈 Decimate 0.25（车件带 Mirror + Subdivision，求值后 40.6 万顶点 → 9.9 万，glb 18.2MB → 4.2MB——加载器没接 DRACO / meshopt，压面是唯一不动加载侧的压缩口径）；灯罩 / 车窗 / glass 烘成玻璃口径（`scene_util.bake_car_glass`：不透明自发光灯 → 透波玻璃灯罩 + 温和自发光、车窗深色透波、空 glass 材质补成清玻璃——导演台车灯读作玻璃不是塑料壳）；上场 4.64×2.17×0.98m，注册表 scale 0.9788（归一轴 = 车高）；4.2MB glb（贴图 512 WEBP） |
 | `corvette_c7.glb` | `corvette_c7.glb`（https://www.blendkit.com/api/v1/assets/a6abe2f680d546e7a4f824909109637f/ — BlenderKit（Royalty Free（免版税，可商用，署名要求见来源页））） | 见来源页授权 | BlenderKit：Billy Mukhiddinov（royalty_free） 于 2026-12-27 用 `scripts/prop_corvette.py` 导入（model 素材「Corvette C7 Stingray」，无地面 / 无相机，整件即车）：view layer exclude 照解；按求值后修改器栈（素材自挂 Mirror / Subdiv / bkdec）Decimate 0.15（118 件，0.25 出 11.7MB 仍嫌大再收一轮）；Tire_rubber 的 Roughness 摘链烘常数；车漆色在 node group 常量里（导出器不认 group 内部 → baseColorFactor 缺省 = 白金属 + clearcoat = 镜面铬，导演台实测），按「Base Coat - Color 1/2 + Blend」混色烘回（车身深绿 / 卡钳红 / 轮圈黑）；玻璃同理丢 Glass BSDF（Cycles 靠它 + Light Path 混 Transparent 出「相机射线才见玻璃」，导出器只认 Principled 的 Transmission → 不透明白 = 挡风奶白），烘回透波玻璃——导演台（three r170）里 KHR_materials_transmission 出奶白不透明壳（车灯读作磨砂塑料），改 alphaMode BLEND + baseColorFactor alpha 才出透波（`scene_util.bake_glass_alpha`：前挡/灯罩透波、侧后窗烟灰、尾灯/转向红橙透波）；灯是 Strength 0 的 Emission（源里灯默认关，Cycles 出黑、导出器丢 → 不透明白 = 白尾灯管 / 白反射碗），烘关灯态：反射碗亮金属铬、尾灯管暗红透镜带一点自发光；自发光强度封顶 4（本素材未中超）；不旋方向、缩 1/1.3012 → 1m 高、bbox 居中；上场 4.60×2.20×1.30m，注册表 scale 1.3012；8.4MB glb（192 网格 / 20 万顶点，贴图 4 张） |
 
-## 预烘动画片段（public/motion/*.clip.json）
+## 预烘动画片段（public/motion/*.clip.json，产物随仓库分发）
 
-`scripts/bakeMotionClips.mjs` 把本地下载的 Mixamo FBX 动画烘成**纯数据** `.clip.json`
+`scripts/bakeMotionClips.mjs` 把 Mixamo FBX 动画烘成**纯数据** `.clip.json`
 （骨骼 local 四元数/位置轨道，无网格无贴图；已做世界空间 delta 重定向到 canonical 目标
-bodyMale：rest identity + 米制）。FBX 原件（Waving / Pointing / Punching Bag / Boxing /
-Sitting Idle / Sitting Talking / Stand Up，各 ~34MB）**不入库**，运行时也不再解析 FBX。
+bodyMale：rest identity + 米制；再经关键帧抽稀 0.5°/1mm 容差压缩）。
+FBX 原件（Waving / Pointing / Punching Bag / Boxing / Sitting Idle / Sitting Talking / Stand Up，
+各 ~34MB）**不入库**；烘出来的 `.clip.json` + `index.json` 清单**入库**（合计 ~0.5MB），
+克隆仓库直接可用，使用者不用再下载 FBX / 跑转换。运行时不解析 FBX（`clipRegistry` 读 index.json，
+`addMotionClip` fetch clip json → `prepareBakedClip`）。
 
 | 产物 | 上游文件 | 授权 | 说明 |
 |---|---|---|---|
-| `motion/<key>.clip.json` | 同名 Mixamo FBX（mixamo.com，Adobe 账号下载） | Mixamo（仅限个人使用） | 克隆后自行从 mixamo.com 下载同名 FBX 放 `lib/public/models/`，跑 `npm run motion:bake` 重新生成（脚本会写 `motion/index.json` 清单，clipRegistry 读清单不扫 FBX） |
+| `motion/<key>.clip.json` + `motion/index.json` | 同名 Mixamo FBX（mixamo.com，Adobe 账号下载） | Mixamo（原始资源仅限个人使用） | 新增动画：自行从 mixamo.com 下载 FBX 放 `lib/public/models/`，跑 `npm run motion:bake` 重新生成（脚本会重写 `index.json`） |
 
-> 与 `ch38` / `ch07` 同口径：Mixamo 资源仅限个人使用，`public/motion/` 在 `.gitignore` 里不进仓库。
+> 入库的是**派生数据**（骨骼轨道），不含任何原始网格/贴图。Mixamo 对原始资源的再分发有限制，
+> 对外分发产物前请按自家口径确认授权；`motion/` 不再进 `.gitignore`（与 ch38/ch07 的本地导入
+> GLB 口径不同——那两个是原网格，这个是派生动画轨道）。

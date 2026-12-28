@@ -11,7 +11,12 @@
  *   2. 骨骼名归一（mixamorig:xxx → mixamorigXxx），动画改名 = 文件名派生 key
  *   3. makeGlbClip 重定向到「canonical 目标」（bodyMale：rest quats 全 identity、米制）
  *      —— 得到与 bodyMale 一致的局部四元数（任何 identity-rest 素体可直接播）
- *   4. 写 lib/public/motion/<key>.clip.json + index.json 清单（registry 读它，不扫 FBX）
+ *   4. 关键帧抽稀（RDP，0.5°/1mm 容差，恒定轨道只留首帧）+ 数值四舍五入 + 去 easing:null
+ *   5. 写 lib/public/motion/<key>.clip.json + index.json 清单（registry 读它，不扫 FBX）
+ *
+ * 产物（motion/*.clip.json + index.json，~0.5MB）**随仓库入库**——克隆即用，使用者不用再下载
+ * FBX 或跑本脚本；FBX 原件（各 ~34MB）不进仓库（Mixamo 授权仅限个人使用）。新增动画时才需要
+ * 下载 FBX 放 models/ 再跑一次。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,6 +50,17 @@ const { animGroup, isCyclicalAnim } = await import('../lib/motion/clipRegistry.j
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const modelsDir = path.join(__dirname, '..', 'lib', 'public', 'models');
 const outDir = path.join(__dirname, '..', 'lib', 'public', 'motion');
+
+/** packKey → 中文显示名（面板 / LLM 提示用；key 仍用 packKey_glb 保证唯一） */
+const PACK_LABELS = {
+  boxing: '拳击',
+  pointing: '指向',
+  punchingbag: '打沙袋',
+  sittingidle: '坐姿待机',
+  sittingtalking: '坐姿说话',
+  standup: '起身',
+  waving: '挥手',
+};
 
 function shortBoneName(n) { return String(n ?? '').replace(/^mixamorig\d*[:._\-]*/i, ''); }
 function packKeyOf(file) { return file.replace(/\.fbx$/i, '').toLowerCase().replace(/\s+/g, ''); }
@@ -97,6 +113,63 @@ async function loadFBXPack(file) {
   return { key: packKey, animations: [renamed], unitComp: 100, bones, restQuats, root: object };
 }
 
+/**
+ * 关键帧抽稀（RDP，按播放端采样口径评估误差）：
+ *   - 恒定轨道 → 只留首帧（很多骨骼整段不动，30fps 密帧全是重复值）
+ *   - 其余 → 递归剔除「相邻保留帧插值能复现到容差内」的中间帧
+ * 四元数按 slerp 误差（度）/ 位置按线性误差（毫米）评估。
+ */
+function decimateKeyframes(keys, channel, { quatDeg = 0.5, posMm = 1 } = {}) {
+  const n = keys.length;
+  if (n <= 2) return keys;
+  const tol = channel === 'quaternion' ? quatDeg : posMm;
+
+  const errOf = (a, b, t) => {
+    const span = b.time - a.time;
+    const alpha = span > 0 ? (t.time - a.time) / span : 0;
+    if (channel === 'quaternion') {
+      const qa = new THREE.Quaternion(a.value[0], a.value[1], a.value[2], a.value[3]);
+      const qb = new THREE.Quaternion(b.value[0], b.value[1], b.value[2], b.value[3]);
+      const q = qa.clone().slerp(qb, alpha);
+      const qt = new THREE.Quaternion(t.value[0], t.value[1], t.value[2], t.value[3]);
+      const dot = Math.min(1, Math.abs(q.dot(qt)));
+      return (Math.acos(dot) * 2 * 180) / Math.PI;
+    }
+    let mm = 0;
+    for (let c = 0; c < t.value.length; c++) {
+      const v = a.value[c] * (1 - alpha) + b.value[c] * alpha;
+      mm = Math.max(mm, Math.abs(t.value[c] - v) * 1000);
+    }
+    return mm;
+  };
+
+  /* 恒定轨道：整轨偏离首帧都不超过容差 → 只留首帧 */
+  let maxDev = 0;
+  for (let i = 1; i < n; i++) maxDev = Math.max(maxDev, errOf(keys[0], keys[0], keys[i]));
+  if (maxDev <= tol) return [keys[0]];
+
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    let worst = -1;
+    let wi = -1;
+    for (let k = i + 1; k < j; k++) {
+      const e = errOf(keys[i], keys[j], keys[k]);
+      if (e > worst) { worst = e; wi = k; }
+    }
+    if (worst > tol && wi > 0) {
+      keep[wi] = 1;
+      stack.push([i, wi], [wi, j]);
+    }
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) if (keep[i]) out.push(keys[i]);
+  return out;
+}
+
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const target = await loadCanonicalTarget();
@@ -112,9 +185,14 @@ async function main() {
     const result = makeGlbClip(srcChar, key, target, { id: `glb-${packKey}-${key}`, name: packKey });
     if (!result) { console.log(`  ${file}: makeGlbClip 返回 null，跳过`); continue; }
     const clip = result.clip;
-    /* 体积压缩：数值四舍五入（时间 4 位、值 5 位），去掉 easing:null 键 */
+    /* 体积压缩：抽稀（0.5° / 1mm 容差）→ 数值四舍五入（时间 4 位、值 5 位）→ 去掉 easing:null 键 */
     const round = (v, d) => { const m = 10 ** d; return Math.round(v * m) / m; };
+    let keysBefore = 0;
+    let keysAfter = 0;
     for (const t of clip.tracks) {
+      keysBefore += t.keys.length;
+      t.keys = decimateKeyframes(t.keys, t.channel);
+      keysAfter += t.keys.length;
       for (const k of t.keys) {
         k.time = round(k.time, 4);
         k.value = k.value.map((v) => round(v, 5));
@@ -135,14 +213,14 @@ async function main() {
     clips.push({
       file: outFile,
       key,
-      label: packKey,
+      label: PACK_LABELS[packKey] ?? packKey,
       group: animGroup(packKey),
       cyclical: isCyclicalAnim(packKey),
       character: packKey,
       duration: Number(clip.duration.toFixed(3)),
       tracks: clip.tracks.length,
     });
-    console.log(`  ${file} → ${outFile}  ${sizeKb} KB, ${clip.duration.toFixed(2)}s, ${clip.tracks.length} tracks`);
+    console.log(`  ${file} → ${outFile}  ${sizeKb} KB, ${clip.duration.toFixed(2)}s, ${clip.tracks.length} tracks, keys ${keysBefore}→${keysAfter}`);
   }
 
   fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 1, clips }, null, 2));
