@@ -357,7 +357,8 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   //    dock 钮顺序 = popPanel 创建顺序：姿势紧跟角色（2026-12-27 用户口径）。
   const posePop = chrome.popPanel({ key: "pose", label: t("姿势"), iconKey: "pose", side: "left" });
   host.append(posePop);
-  const pose = createPosePanel(stage, posePop);
+  // 管理态（#/director?admin=true）：姿势面板变选卡批理（标 / 删）；普通用户走默认腿看不到
+  const pose = createPosePanel(stage, posePop, { admin: ctx?.query?.admin === "true" });
 
   // ── 道具：摆物件归导演台（姿势页管摆人）。动作走 stage.hostCommands 的 prop/* ──
   //    四扇面板一律侧弹层（chrome.popPanel）：340px 贴边、一次只开一扇、Esc / 点外关。
@@ -472,6 +473,8 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
       if (!hit) throw new Error(`姿势库里没有：${id}`);
       await stage.ready;
       const r = await applyLibEntry(stage, hit);
+      // 按需渲染没有别的脏源：套完标脏一帧，画布立即跟上新姿势
+      (stage as unknown as { invalidate?: () => void }).invalidate?.();
       return { id, label: r.label };
     },
     'camera/read': async () => ({ pose: readPose(stage) }),

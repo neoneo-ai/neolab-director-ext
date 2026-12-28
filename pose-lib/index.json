@@ -1,32 +1,32 @@
 {
   "format": "3dpose.index/1",
-  "generatedAt": "2026-12-27T11:58:22.733Z",
-  "count": 100,
+  "generatedAt": "2026-12-28T07:38:25.991Z",
+  "count": 61,
   "groups": [
     {
       "key": "stand",
       "label": "站立",
-      "count": 40
+      "count": 22
     },
     {
       "key": "sit",
       "label": "坐姿",
-      "count": 18
+      "count": 12
     },
     {
       "key": "lie",
       "label": "卧与睡",
-      "count": 4
+      "count": 2
     },
     {
       "key": "move",
       "label": "行走奔跑跳跃",
-      "count": 31
+      "count": 16
     },
     {
       "key": "fight",
       "label": "格斗与武器",
-      "count": 16
+      "count": 7
     },
     {
       "key": "calm",
@@ -36,12 +36,12 @@
     {
       "key": "express",
       "label": "情绪与叙事",
-      "count": 8
+      "count": 7
     },
     {
       "key": "hand",
       "label": "手与局部",
-      "count": 4
+      "count": 2
     },
     {
       "key": "other",
@@ -517,46 +517,6 @@
   ],
   "entries": [
     {
-      "id": "anrico-sitting02",
-      "label": "Sitting02",
-      "path": "poses/sit/anrico-sitting02.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "坐",
-        "椅",
-        "emotion",
-        "twisting"
-      ],
-      "groups": [
-        "sit"
-      ],
-      "tags": [
-        "sit",
-        "chair",
-        "emotion",
-        "sitting",
-        "twisting"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2201",
-      "sourceImage": "inbox/mh/anrico-sitting02.png",
-      "preview": {
-        "clay": "preview/anrico-sitting02.clay.png",
-        "skeleton": "preview/anrico-sitting02.skeleton.png",
-        "silhouette": "preview/anrico-sitting02.silhouette.png",
-        "depth": "preview/anrico-sitting02.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:29:49.366Z"
-    },
-    {
       "id": "anrico-sitting03",
       "label": "Sitting03",
       "path": "poses/sit/anrico-sitting03.scene.json",
@@ -598,129 +558,6 @@
       "updatedAt": "2026-11-05T11:29:49.562Z"
     },
     {
-      "id": "anrico-sitting04",
-      "label": "Sitting04",
-      "path": "poses/sit/anrico-sitting04.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "坐",
-        "休闲",
-        "椅",
-        "natural"
-      ],
-      "groups": [
-        "sit",
-        "stand"
-      ],
-      "tags": [
-        "sit",
-        "casual",
-        "chair",
-        "natural",
-        "sitting"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2218",
-      "sourceImage": "inbox/mh/anrico-sitting04.png",
-      "preview": {
-        "clay": "preview/anrico-sitting04.clay.png",
-        "skeleton": "preview/anrico-sitting04.skeleton.png",
-        "silhouette": "preview/anrico-sitting04.silhouette.png",
-        "depth": "preview/anrico-sitting04.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:29:49.781Z"
-    },
-    {
-      "id": "anrico-sitting07",
-      "label": "Sitting07",
-      "path": "poses/sit/anrico-sitting07.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "坐",
-        "休闲",
-        "椅",
-        "emotion"
-      ],
-      "groups": [
-        "sit",
-        "stand"
-      ],
-      "tags": [
-        "sit",
-        "casual",
-        "chair",
-        "emotion",
-        "sitting"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2228",
-      "sourceImage": "inbox/mh/anrico-sitting07.png",
-      "preview": {
-        "clay": "preview/anrico-sitting07.clay.png",
-        "skeleton": "preview/anrico-sitting07.skeleton.png",
-        "silhouette": "preview/anrico-sitting07.silhouette.png",
-        "depth": "preview/anrico-sitting07.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:29:49.988Z"
-    },
-    {
-      "id": "anrico-sitting10",
-      "label": "Sitting10",
-      "path": "poses/sit/anrico-sitting10.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "坐",
-        "休闲",
-        "椅",
-        "natural"
-      ],
-      "groups": [
-        "sit",
-        "stand"
-      ],
-      "tags": [
-        "sit",
-        "casual",
-        "chair",
-        "natural",
-        "sitting"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2463",
-      "sourceImage": "inbox/mh/anrico-sitting10.png",
-      "preview": {
-        "clay": "preview/anrico-sitting10.clay.png",
-        "skeleton": "preview/anrico-sitting10.skeleton.png",
-        "silhouette": "preview/anrico-sitting10.silhouette.png",
-        "depth": "preview/anrico-sitting10.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:29:50.197Z"
-    },
-    {
       "id": "anrico-standing-10",
       "label": "Standing 10",
       "path": "poses/stand/anrico-standing-10.scene.json",
@@ -755,40 +592,6 @@
       "updatedAt": "2026-11-05T11:30:10.119Z"
     },
     {
-      "id": "anrico-standing-11",
-      "label": "Standing 11",
-      "path": "poses/stand/anrico-standing-11.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "站"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "stand",
-        "standing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2462",
-      "sourceImage": "inbox/mh/anrico-standing-11.png",
-      "preview": {
-        "clay": "preview/anrico-standing-11.clay.png",
-        "skeleton": "preview/anrico-standing-11.skeleton.png",
-        "silhouette": "preview/anrico-standing-11.silhouette.png",
-        "depth": "preview/anrico-standing-11.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:10.306Z"
-    },
-    {
       "id": "blindsaypatten-david",
       "label": "David",
       "path": "poses/other/blindsaypatten-david.scene.json",
@@ -816,128 +619,6 @@
         "depth": "preview/blindsaypatten-david.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:10.489Z"
-    },
-    {
-      "id": "callharvey3d-archerhero",
-      "label": "ArcherHero",
-      "path": "poses/fight/callharvey3d-archerhero.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "弓",
-        "运动",
-        "stance",
-        "hero"
-      ],
-      "groups": [
-        "fight",
-        "move"
-      ],
-      "tags": [
-        "archer",
-        "archery",
-        "stance",
-        "sport",
-        "hero"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/645",
-      "sourceImage": "inbox/mh/callharvey3d-archerhero.png",
-      "preview": {
-        "clay": "preview/callharvey3d-archerhero.clay.png",
-        "skeleton": "preview/callharvey3d-archerhero.skeleton.png",
-        "silhouette": "preview/callharvey3d-archerhero.silhouette.png",
-        "depth": "preview/callharvey3d-archerhero.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:01.348Z"
-    },
-    {
-      "id": "callharvey3d-archersquare",
-      "label": "ArcherSquare",
-      "path": "poses/fight/callharvey3d-archersquare.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "弓",
-        "运动",
-        "站",
-        "stance"
-      ],
-      "groups": [
-        "fight",
-        "move",
-        "stand"
-      ],
-      "tags": [
-        "archer",
-        "archery",
-        "stance",
-        "sport",
-        "stand"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/642",
-      "sourceImage": "inbox/mh/callharvey3d-archersquare.png",
-      "preview": {
-        "clay": "preview/callharvey3d-archersquare.clay.png",
-        "skeleton": "preview/callharvey3d-archersquare.skeleton.png",
-        "silhouette": "preview/callharvey3d-archersquare.silhouette.png",
-        "depth": "preview/callharvey3d-archersquare.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:01.549Z"
-    },
-    {
-      "id": "callharvey3d-archersquare-2",
-      "label": "ArcherSquare",
-      "path": "poses/fight/callharvey3d-archersquare-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "弓",
-        "跳",
-        "运动"
-      ],
-      "groups": [
-        "fight",
-        "move"
-      ],
-      "tags": [
-        "archer",
-        "leap",
-        "archery",
-        "sport"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/644",
-      "sourceImage": "inbox/mh/callharvey3d-archersquare-2.png",
-      "preview": {
-        "clay": "preview/callharvey3d-archersquare-2.clay.png",
-        "skeleton": "preview/callharvey3d-archersquare-2.skeleton.png",
-        "silhouette": "preview/callharvey3d-archersquare-2.silhouette.png",
-        "depth": "preview/callharvey3d-archersquare-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:32.445Z"
     },
     {
       "id": "callharvey3d-curious",
@@ -976,42 +657,6 @@
         "depth": "preview/callharvey3d-curious.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:10.675Z"
-    },
-    {
-      "id": "callharvey3d-fallinginvertedimpact",
-      "label": "FallingInvertedImpact",
-      "path": "poses/lie/callharvey3d-fallinginvertedimpact.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "倒下",
-        "impact"
-      ],
-      "groups": [
-        "lie"
-      ],
-      "tags": [
-        "fall",
-        "falling",
-        "impact"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/634",
-      "sourceImage": "inbox/mh/callharvey3d-fallinginvertedimpact.png",
-      "preview": {
-        "clay": "preview/callharvey3d-fallinginvertedimpact.clay.png",
-        "skeleton": "preview/callharvey3d-fallinginvertedimpact.skeleton.png",
-        "silhouette": "preview/callharvey3d-fallinginvertedimpact.silhouette.png",
-        "depth": "preview/callharvey3d-fallinginvertedimpact.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:25.471Z"
     },
     {
       "id": "callharvey3d-lotus",
@@ -1133,45 +778,6 @@
         "depth": "preview/callharvey3d-sittingdefault.depth.png"
       },
       "updatedAt": "2026-11-05T11:29:50.619Z"
-    },
-    {
-      "id": "callharvey3d-sittingfloor2",
-      "label": "SittingFloor2",
-      "path": "poses/sit/callharvey3d-sittingfloor2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "坐",
-        "害羞",
-        "asymmetrical"
-      ],
-      "groups": [
-        "sit",
-        "stand"
-      ],
-      "tags": [
-        "sit",
-        "asymmetrical",
-        "shy",
-        "sitting"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/625",
-      "sourceImage": "inbox/mh/callharvey3d-sittingfloor2.png",
-      "preview": {
-        "clay": "preview/callharvey3d-sittingfloor2.clay.png",
-        "skeleton": "preview/callharvey3d-sittingfloor2.skeleton.png",
-        "silhouette": "preview/callharvey3d-sittingfloor2.silhouette.png",
-        "depth": "preview/callharvey3d-sittingfloor2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:29:50.812Z"
     },
     {
       "id": "callharvey3d-sittingfloorstretch2",
@@ -1565,40 +1171,6 @@
       "updatedAt": "2026-11-05T11:30:32.647Z"
     },
     {
-      "id": "culturalibre-falling",
-      "label": "Falling",
-      "path": "poses/lie/culturalibre-falling.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "倒下"
-      ],
-      "groups": [
-        "lie"
-      ],
-      "tags": [
-        "fall",
-        "falling"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2985",
-      "sourceImage": "inbox/mh/culturalibre-falling.png",
-      "preview": {
-        "clay": "preview/culturalibre-falling.clay.png",
-        "skeleton": "preview/culturalibre-falling.skeleton.png",
-        "silhouette": "preview/culturalibre-falling.silhouette.png",
-        "depth": "preview/culturalibre-falling.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:25.643Z"
-    },
-    {
       "id": "culturalibre-floating",
       "label": "Floating",
       "path": "poses/lie/culturalibre-floating.scene.json",
@@ -1672,115 +1244,6 @@
       "updatedAt": "2026-11-05T11:30:32.838Z"
     },
     {
-      "id": "culturalibre-gun-2-female",
-      "label": "Gun 2 Female",
-      "path": "poses/fight/culturalibre-gun-2-female.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "枪",
-        "武",
-        "female"
-      ],
-      "groups": [
-        "fight"
-      ],
-      "tags": [
-        "gun",
-        "female",
-        "weapon"
-      ],
-      "charKey": "bodyFemale",
-      "gender": "female",
-      "bones": 38,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3027",
-      "sourceImage": "inbox/mh/culturalibre-gun-2-female.png",
-      "preview": {
-        "clay": "preview/culturalibre-gun-2-female.clay.png",
-        "skeleton": "preview/culturalibre-gun-2-female.skeleton.png",
-        "silhouette": "preview/culturalibre-gun-2-female.silhouette.png",
-        "depth": "preview/culturalibre-gun-2-female.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:37.903Z"
-    },
-    {
-      "id": "culturalibre-gun-2-male",
-      "label": "Gun 2 Male",
-      "path": "poses/fight/culturalibre-gun-2-male.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "枪",
-        "武",
-        "male"
-      ],
-      "groups": [
-        "fight"
-      ],
-      "tags": [
-        "gun",
-        "male",
-        "weapon"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3028",
-      "sourceImage": "inbox/mh/culturalibre-gun-2-male.png",
-      "preview": {
-        "clay": "preview/culturalibre-gun-2-male.clay.png",
-        "skeleton": "preview/culturalibre-gun-2-male.skeleton.png",
-        "silhouette": "preview/culturalibre-gun-2-male.silhouette.png",
-        "depth": "preview/culturalibre-gun-2-male.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:33.019Z"
-    },
-    {
-      "id": "culturalibre-gun-3",
-      "label": "Gun 3",
-      "path": "poses/fight/culturalibre-gun-3.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "枪",
-        "武"
-      ],
-      "groups": [
-        "fight"
-      ],
-      "tags": [
-        "gun",
-        "weapon"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3031",
-      "sourceImage": "inbox/mh/culturalibre-gun-3.png",
-      "preview": {
-        "clay": "preview/culturalibre-gun-3.clay.png",
-        "skeleton": "preview/culturalibre-gun-3.skeleton.png",
-        "silhouette": "preview/culturalibre-gun-3.silhouette.png",
-        "depth": "preview/culturalibre-gun-3.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:33.197Z"
-    },
-    {
       "id": "culturalibre-neck-grab",
       "label": "Neck Grab",
       "path": "poses/fight/culturalibre-neck-grab.scene.json",
@@ -1814,46 +1277,6 @@
         "depth": "preview/culturalibre-neck-grab.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:25.817Z"
-    },
-    {
-      "id": "culturalibre-spider-man-2",
-      "label": "Spider Man 2",
-      "path": "poses/move/culturalibre-spider-man-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "动作",
-        "hero",
-        "superhero",
-        "male"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "spider",
-        "hero",
-        "spider_man",
-        "superhero",
-        "male"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2366",
-      "sourceImage": "inbox/mh/culturalibre-spider-man-2.png",
-      "preview": {
-        "clay": "preview/culturalibre-spider-man-2.clay.png",
-        "skeleton": "preview/culturalibre-spider-man-2.skeleton.png",
-        "silhouette": "preview/culturalibre-spider-man-2.silhouette.png",
-        "depth": "preview/culturalibre-spider-man-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:25.986Z"
     },
     {
       "id": "culturalibre-warhammer-01",
@@ -1933,80 +1356,6 @@
         "depth": "preview/culturalibre-wizard-with-sceptre-1.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:26.156Z"
-    },
-    {
-      "id": "culturalibre-wizard-with-sceptre-2",
-      "label": "Wizard With Sceptre 2",
-      "path": "poses/fight/culturalibre-wizard-with-sceptre-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "武",
-        "动作"
-      ],
-      "groups": [
-        "fight",
-        "move"
-      ],
-      "tags": [
-        "sceptre",
-        "wizard",
-        "magic"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2360",
-      "sourceImage": "inbox/mh/culturalibre-wizard-with-sceptre-2.png",
-      "preview": {
-        "clay": "preview/culturalibre-wizard-with-sceptre-2.clay.png",
-        "skeleton": "preview/culturalibre-wizard-with-sceptre-2.skeleton.png",
-        "silhouette": "preview/culturalibre-wizard-with-sceptre-2.silhouette.png",
-        "depth": "preview/culturalibre-wizard-with-sceptre-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:26.362Z"
-    },
-    {
-      "id": "culturalibre-wizard-with-sceptre-3",
-      "label": "Wizard With Sceptre 3",
-      "path": "poses/fight/culturalibre-wizard-with-sceptre-3.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "武",
-        "动作"
-      ],
-      "groups": [
-        "fight",
-        "move"
-      ],
-      "tags": [
-        "sceptre",
-        "wizard",
-        "magic"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2361",
-      "sourceImage": "inbox/mh/culturalibre-wizard-with-sceptre-3.png",
-      "preview": {
-        "clay": "preview/culturalibre-wizard-with-sceptre-3.clay.png",
-        "skeleton": "preview/culturalibre-wizard-with-sceptre-3.skeleton.png",
-        "silhouette": "preview/culturalibre-wizard-with-sceptre-3.silhouette.png",
-        "depth": "preview/culturalibre-wizard-with-sceptre-3.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:26.553Z"
     },
     {
       "id": "drednicolson-akimbo-01-pose",
@@ -2114,39 +1463,6 @@
       "updatedAt": "2026-11-05T11:30:12.257Z"
     },
     {
-      "id": "elvaerwyn-epic-haute-couture-2",
-      "label": "Epic Haute Couture 2",
-      "path": "poses/stand/elvaerwyn-epic-haute-couture-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "couture"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3083",
-      "sourceImage": "inbox/mh/elvaerwyn-epic-haute-couture-2.png",
-      "preview": {
-        "clay": "preview/elvaerwyn-epic-haute-couture-2.clay.png",
-        "skeleton": "preview/elvaerwyn-epic-haute-couture-2.skeleton.png",
-        "silhouette": "preview/elvaerwyn-epic-haute-couture-2.silhouette.png",
-        "depth": "preview/elvaerwyn-epic-haute-couture-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:12.426Z"
-    },
-    {
       "id": "elvaerwyn-gymnastic-pose-1",
       "label": "Gymnastic Pose 1",
       "path": "poses/move/elvaerwyn-gymnastic-pose-1.scene.json",
@@ -2178,39 +1494,6 @@
         "depth": "preview/elvaerwyn-gymnastic-pose-1.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:01.891Z"
-    },
-    {
-      "id": "elvaerwyn-gymnastic-pose-2",
-      "label": "Gymnastic Pose 2",
-      "path": "poses/move/elvaerwyn-gymnastic-pose-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "运动"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "gymnastic"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3064",
-      "sourceImage": "inbox/mh/elvaerwyn-gymnastic-pose-2.png",
-      "preview": {
-        "clay": "preview/elvaerwyn-gymnastic-pose-2.clay.png",
-        "skeleton": "preview/elvaerwyn-gymnastic-pose-2.skeleton.png",
-        "silhouette": "preview/elvaerwyn-gymnastic-pose-2.silhouette.png",
-        "depth": "preview/elvaerwyn-gymnastic-pose-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:02.063Z"
     },
     {
       "id": "elvaerwyn-pushups-1",
@@ -2282,71 +1565,6 @@
         "depth": "preview/elvaerwyn-super-him-standing-pose-1.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:12.604Z"
-    },
-    {
-      "id": "elvaerwyn-super-him-standing-pose-2",
-      "label": "Super Him Standing Pose 2",
-      "path": "poses/stand/elvaerwyn-super-him-standing-pose-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "站",
-        "male"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "stand",
-        "standing",
-        "male"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3092",
-      "sourceImage": "inbox/mh/elvaerwyn-super-him-standing-pose-2.png",
-      "preview": {
-        "clay": "preview/elvaerwyn-super-him-standing-pose-2.clay.png",
-        "skeleton": "preview/elvaerwyn-super-him-standing-pose-2.skeleton.png",
-        "silhouette": "preview/elvaerwyn-super-him-standing-pose-2.silhouette.png",
-        "depth": "preview/elvaerwyn-super-him-standing-pose-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:12.782Z"
-    },
-    {
-      "id": "elvaerwyn-what-have-i-done",
-      "label": "What Have I Done",
-      "path": "poses/other/elvaerwyn-what-have-i-done.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [],
-      "groups": [
-        "other"
-      ],
-      "tags": [],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1400",
-      "sourceImage": "inbox/mh/elvaerwyn-what-have-i-done.png",
-      "preview": {
-        "clay": "preview/elvaerwyn-what-have-i-done.clay.png",
-        "skeleton": "preview/elvaerwyn-what-have-i-done.skeleton.png",
-        "silhouette": "preview/elvaerwyn-what-have-i-done.silhouette.png",
-        "depth": "preview/elvaerwyn-what-have-i-done.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:29:51.512Z"
     },
     {
       "id": "elvaerwyn-yoga-cobra-pose-1",
@@ -2484,39 +1702,6 @@
       "updatedAt": "2026-11-05T11:30:33.550Z"
     },
     {
-      "id": "gpedroso-hadouken",
-      "label": "Hadouken",
-      "path": "poses/fight/gpedroso-hadouken.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "拳"
-      ],
-      "groups": [
-        "fight"
-      ],
-      "tags": [
-        "hadouken"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1055",
-      "sourceImage": "inbox/mh/gpedroso-hadouken.png",
-      "preview": {
-        "clay": "preview/gpedroso-hadouken.clay.png",
-        "skeleton": "preview/gpedroso-hadouken.skeleton.png",
-        "silhouette": "preview/gpedroso-hadouken.silhouette.png",
-        "depth": "preview/gpedroso-hadouken.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:33.721Z"
-    },
-    {
       "id": "gpedroso-ninja-focus",
       "label": "Ninja Focus",
       "path": "poses/fight/gpedroso-ninja-focus.scene.json",
@@ -2584,41 +1769,6 @@
         "depth": "preview/gpedroso-peace-and-love.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:12.954Z"
-    },
-    {
-      "id": "gpedroso-spider-man",
-      "label": "Spider Man",
-      "path": "poses/move/gpedroso-spider-man.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "动作",
-        "male"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "spider",
-        "male"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1056",
-      "sourceImage": "inbox/mh/gpedroso-spider-man.png",
-      "preview": {
-        "clay": "preview/gpedroso-spider-man.clay.png",
-        "skeleton": "preview/gpedroso-spider-man.skeleton.png",
-        "silhouette": "preview/gpedroso-spider-man.silhouette.png",
-        "depth": "preview/gpedroso-spider-man.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:26.911Z"
     },
     {
       "id": "gpedroso-standing-posing",
@@ -2692,39 +1842,6 @@
       "updatedAt": "2026-11-05T11:30:02.948Z"
     },
     {
-      "id": "henny-cyclist-2",
-      "label": "Cyclist 2",
-      "path": "poses/move/henny-cyclist-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "自行车"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "cyclist"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3260",
-      "sourceImage": "inbox/mh/henny-cyclist-2.png",
-      "preview": {
-        "clay": "preview/henny-cyclist-2.clay.png",
-        "skeleton": "preview/henny-cyclist-2.skeleton.png",
-        "silhouette": "preview/henny-cyclist-2.silhouette.png",
-        "depth": "preview/henny-cyclist-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:03.123Z"
-    },
-    {
       "id": "henny-cyclist-normal",
       "label": "Cyclist Normal",
       "path": "poses/move/henny-cyclist-normal.scene.json",
@@ -2756,145 +1873,6 @@
         "depth": "preview/henny-cyclist-normal.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:03.295Z"
-    },
-    {
-      "id": "henny-cyclist-normal-tough",
-      "label": "Cyclist Normal Tough",
-      "path": "poses/move/henny-cyclist-normal-tough.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "自行车"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "cyclist"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3258",
-      "sourceImage": "inbox/mh/henny-cyclist-normal-tough.png",
-      "preview": {
-        "clay": "preview/henny-cyclist-normal-tough.clay.png",
-        "skeleton": "preview/henny-cyclist-normal-tough.skeleton.png",
-        "silhouette": "preview/henny-cyclist-normal-tough.silhouette.png",
-        "depth": "preview/henny-cyclist-normal-tough.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:03.474Z"
-    },
-    {
-      "id": "henny-cyclist-talking",
-      "label": "Cyclist Talking",
-      "path": "poses/move/henny-cyclist-talking.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "自行车",
-        "说话"
-      ],
-      "groups": [
-        "move",
-        "express"
-      ],
-      "tags": [
-        "cyclist",
-        "talk"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3262",
-      "sourceImage": "inbox/mh/henny-cyclist-talking.png",
-      "preview": {
-        "clay": "preview/henny-cyclist-talking.clay.png",
-        "skeleton": "preview/henny-cyclist-talking.skeleton.png",
-        "silhouette": "preview/henny-cyclist-talking.silhouette.png",
-        "depth": "preview/henny-cyclist-talking.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:03.648Z"
-    },
-    {
-      "id": "henny-cyclist-waving",
-      "label": "Cyclist Waving",
-      "path": "poses/move/henny-cyclist-waving.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "自行车"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "cyclist"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3261",
-      "sourceImage": "inbox/mh/henny-cyclist-waving.png",
-      "preview": {
-        "clay": "preview/henny-cyclist-waving.clay.png",
-        "skeleton": "preview/henny-cyclist-waving.skeleton.png",
-        "silhouette": "preview/henny-cyclist-waving.silhouette.png",
-        "depth": "preview/henny-cyclist-waving.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:03.818Z"
-    },
-    {
-      "id": "henny-pose-for-a-race-bicycle",
-      "label": "Pose For A Race Bicycle",
-      "path": "poses/move/henny-pose-for-a-race-bicycle.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "自行车",
-        "坐"
-      ],
-      "groups": [
-        "move",
-        "sit"
-      ],
-      "tags": [
-        "bicycle",
-        "sit",
-        "cyclist"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/3276",
-      "sourceImage": "inbox/mh/henny-pose-for-a-race-bicycle.png",
-      "preview": {
-        "clay": "preview/henny-pose-for-a-race-bicycle.clay.png",
-        "skeleton": "preview/henny-pose-for-a-race-bicycle.skeleton.png",
-        "silhouette": "preview/henny-pose-for-a-race-bicycle.silhouette.png",
-        "depth": "preview/henny-pose-for-a-race-bicycle.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:03.986Z"
     },
     {
       "id": "j-jones-leaning-on-counter-hands-folded",
@@ -3203,42 +2181,40 @@
       "updatedAt": "2026-11-05T11:30:13.468Z"
     },
     {
-      "id": "punkduck-cyclist-01",
-      "label": "Cyclist 01",
-      "path": "poses/move/punkduck-cyclist-01.scene.json",
+      "id": "mixamo-pose",
+      "label": "舞蹈姿势·女",
+      "path": "poses/dance/mixamo-pose.scene.json",
       "kind": "scene",
       "people": 1,
       "props": 0,
       "locations": 0,
       "locationScale": null,
       "categories": [
-        "自行车",
-        "运动"
+        "Mixamo",
+        "dance"
       ],
       "groups": [
-        "move"
+        "other"
       ],
       "tags": [
-        "cyclist",
-        "Sport",
-        "Cycling",
-        "bicycle",
-        "bike"
+        "mixamo",
+        "pose",
+        "dance"
       ],
       "charKey": "bodyMale",
       "gender": "male",
-      "bones": 39,
+      "bones": 53,
       "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1486",
-      "sourceImage": "inbox/mh/punkduck-cyclist-01.png",
+      "source": "mixamo-pose",
+      "sourceUrl": null,
+      "sourceImage": null,
       "preview": {
-        "clay": "preview/punkduck-cyclist-01.clay.png",
-        "skeleton": "preview/punkduck-cyclist-01.skeleton.png",
-        "silhouette": "preview/punkduck-cyclist-01.silhouette.png",
-        "depth": "preview/punkduck-cyclist-01.depth.png"
+        "clay": "preview/mixamo-pose.clay.png",
+        "skeleton": "preview/mixamo-pose.skeleton.png",
+        "silhouette": "preview/mixamo-pose.silhouette.png",
+        "depth": "preview/mixamo-pose.depth.png"
       },
-      "updatedAt": "2026-11-05T11:30:04.328Z"
+      "updatedAt": "2026-12-28T06:08:26.480Z"
     },
     {
       "id": "punkduck-freestyle-01",
@@ -3312,78 +2288,6 @@
       "updatedAt": "2026-11-05T11:30:13.651Z"
     },
     {
-      "id": "punkduck-hand-on-shoulder-02",
-      "label": "Hand On Shoulder 02",
-      "path": "poses/stand/punkduck-hand-on-shoulder-02.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "站",
-        "Gesture"
-      ],
-      "groups": [
-        "stand",
-        "hand"
-      ],
-      "tags": [
-        "Standing",
-        "Gesture"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1998",
-      "sourceImage": "inbox/mh/punkduck-hand-on-shoulder-02.png",
-      "preview": {
-        "clay": "preview/punkduck-hand-on-shoulder-02.clay.png",
-        "skeleton": "preview/punkduck-hand-on-shoulder-02.skeleton.png",
-        "silhouette": "preview/punkduck-hand-on-shoulder-02.silhouette.png",
-        "depth": "preview/punkduck-hand-on-shoulder-02.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:13.824Z"
-    },
-    {
-      "id": "punkduck-hand-on-shoulder-03",
-      "label": "Hand On Shoulder 03",
-      "path": "poses/stand/punkduck-hand-on-shoulder-03.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "站",
-        "Gesture"
-      ],
-      "groups": [
-        "stand",
-        "hand"
-      ],
-      "tags": [
-        "Standing",
-        "Gesture"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1999",
-      "sourceImage": "inbox/mh/punkduck-hand-on-shoulder-03.png",
-      "preview": {
-        "clay": "preview/punkduck-hand-on-shoulder-03.clay.png",
-        "skeleton": "preview/punkduck-hand-on-shoulder-03.skeleton.png",
-        "silhouette": "preview/punkduck-hand-on-shoulder-03.silhouette.png",
-        "depth": "preview/punkduck-hand-on-shoulder-03.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:14.001Z"
-    },
-    {
       "id": "punkduck-pd-fashion-01",
       "label": "Pd Fashion 01",
       "path": "poses/stand/punkduck-pd-fashion-01.scene.json",
@@ -3418,116 +2322,6 @@
         "depth": "preview/punkduck-pd-fashion-01.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:14.176Z"
-    },
-    {
-      "id": "punkduck-pd-fashion-02",
-      "label": "Pd Fashion 02",
-      "path": "poses/stand/punkduck-pd-fashion-02.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特",
-        "站"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "fashion",
-        "Fashion",
-        "Standing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/919",
-      "sourceImage": "inbox/mh/punkduck-pd-fashion-02.png",
-      "preview": {
-        "clay": "preview/punkduck-pd-fashion-02.clay.png",
-        "skeleton": "preview/punkduck-pd-fashion-02.skeleton.png",
-        "silhouette": "preview/punkduck-pd-fashion-02.silhouette.png",
-        "depth": "preview/punkduck-pd-fashion-02.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:14.346Z"
-    },
-    {
-      "id": "punkduck-pd-fashion-handbag",
-      "label": "Pd Fashion Handbag",
-      "path": "poses/stand/punkduck-pd-fashion-handbag.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特",
-        "休闲",
-        "站"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "fashion",
-        "handbag",
-        "Fashion",
-        "Standing",
-        "shopping"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/961",
-      "sourceImage": "inbox/mh/punkduck-pd-fashion-handbag.png",
-      "preview": {
-        "clay": "preview/punkduck-pd-fashion-handbag.clay.png",
-        "skeleton": "preview/punkduck-pd-fashion-handbag.skeleton.png",
-        "silhouette": "preview/punkduck-pd-fashion-handbag.silhouette.png",
-        "depth": "preview/punkduck-pd-fashion-handbag.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:18.900Z"
-    },
-    {
-      "id": "punkduck-snorkel-diver-02",
-      "label": "Snorkel Diver 02",
-      "path": "poses/move/punkduck-snorkel-diver-02.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "运动"
-      ],
-      "groups": [
-        "move"
-      ],
-      "tags": [
-        "diver",
-        "snorkel",
-        "sport"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/1280",
-      "sourceImage": "inbox/mh/punkduck-snorkel-diver-02.png",
-      "preview": {
-        "clay": "preview/punkduck-snorkel-diver-02.clay.png",
-        "skeleton": "preview/punkduck-snorkel-diver-02.skeleton.png",
-        "silhouette": "preview/punkduck-snorkel-diver-02.silhouette.png",
-        "depth": "preview/punkduck-snorkel-diver-02.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:04.700Z"
     },
     {
       "id": "punkduck-tennis-forehand-volley",
@@ -3704,39 +2498,6 @@
       "updatedAt": "2026-11-05T11:30:20.336Z"
     },
     {
-      "id": "sohh-posing-1",
-      "label": "Posing 1",
-      "path": "poses/stand/sohh-posing-1.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "posing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2599",
-      "sourceImage": "inbox/mh/sohh-posing-1.png",
-      "preview": {
-        "clay": "preview/sohh-posing-1.clay.png",
-        "skeleton": "preview/sohh-posing-1.skeleton.png",
-        "silhouette": "preview/sohh-posing-1.silhouette.png",
-        "depth": "preview/sohh-posing-1.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:19.277Z"
-    },
-    {
       "id": "sohh-posing-2",
       "label": "Posing 2",
       "path": "poses/stand/sohh-posing-2.scene.json",
@@ -3768,138 +2529,6 @@
         "depth": "preview/sohh-posing-2.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:19.443Z"
-    },
-    {
-      "id": "sohh-posing-3",
-      "label": "Posing 3",
-      "path": "poses/stand/sohh-posing-3.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "posing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2601",
-      "sourceImage": "inbox/mh/sohh-posing-3.png",
-      "preview": {
-        "clay": "preview/sohh-posing-3.clay.png",
-        "skeleton": "preview/sohh-posing-3.skeleton.png",
-        "silhouette": "preview/sohh-posing-3.silhouette.png",
-        "depth": "preview/sohh-posing-3.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:19.613Z"
-    },
-    {
-      "id": "sohh-posing-4",
-      "label": "Posing 4",
-      "path": "poses/stand/sohh-posing-4.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "posing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2602",
-      "sourceImage": "inbox/mh/sohh-posing-4.png",
-      "preview": {
-        "clay": "preview/sohh-posing-4.clay.png",
-        "skeleton": "preview/sohh-posing-4.skeleton.png",
-        "silhouette": "preview/sohh-posing-4.silhouette.png",
-        "depth": "preview/sohh-posing-4.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:19.792Z"
-    },
-    {
-      "id": "sohh-posing-5",
-      "label": "Posing 5",
-      "path": "poses/stand/sohh-posing-5.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "posing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2695",
-      "sourceImage": "inbox/mh/sohh-posing-5.png",
-      "preview": {
-        "clay": "preview/sohh-posing-5.clay.png",
-        "skeleton": "preview/sohh-posing-5.skeleton.png",
-        "silhouette": "preview/sohh-posing-5.silhouette.png",
-        "depth": "preview/sohh-posing-5.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:19.955Z"
-    },
-    {
-      "id": "sohh-posing-6",
-      "label": "Posing 6",
-      "path": "poses/stand/sohh-posing-6.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "模特"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "posing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2696",
-      "sourceImage": "inbox/mh/sohh-posing-6.png",
-      "preview": {
-        "clay": "preview/sohh-posing-6.clay.png",
-        "skeleton": "preview/sohh-posing-6.skeleton.png",
-        "silhouette": "preview/sohh-posing-6.silhouette.png",
-        "depth": "preview/sohh-posing-6.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:20.149Z"
     },
     {
       "id": "sohh-standing-1",
@@ -3934,40 +2563,6 @@
         "depth": "preview/sohh-standing-1.depth.png"
       },
       "updatedAt": "2026-11-05T11:30:20.525Z"
-    },
-    {
-      "id": "sohh-standing-2",
-      "label": "Standing 2",
-      "path": "poses/stand/sohh-standing-2.scene.json",
-      "kind": "scene",
-      "people": 1,
-      "props": 0,
-      "locations": 0,
-      "locationScale": null,
-      "categories": [
-        "站"
-      ],
-      "groups": [
-        "stand"
-      ],
-      "tags": [
-        "stand",
-        "standing"
-      ],
-      "charKey": "bodyMale",
-      "gender": "male",
-      "bones": 39,
-      "boneCount": 52,
-      "source": "bvh",
-      "sourceUrl": "http://www.makehumancommunity.org/node/2721",
-      "sourceImage": "inbox/mh/sohh-standing-2.png",
-      "preview": {
-        "clay": "preview/sohh-standing-2.clay.png",
-        "skeleton": "preview/sohh-standing-2.skeleton.png",
-        "silhouette": "preview/sohh-standing-2.silhouette.png",
-        "depth": "preview/sohh-standing-2.depth.png"
-      },
-      "updatedAt": "2026-11-05T11:30:20.702Z"
     },
     {
       "id": "spreadcore-arms-up-pose-001",

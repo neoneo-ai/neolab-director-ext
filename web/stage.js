@@ -40389,8 +40389,12 @@ function j3(i, e = {}) {
          clampPoseLimits 内部的 onPoseClamped 不再单独出 toast ——
          拖拽 / 预设 / 导入各自已经走 onPoseWarning，双通道会让同一件事弹两次。 */
       onPoseWarning: (ee) => N?.toast.show(ee),
-      /* 套预设 / 场景 / 拖完一把 / 撤销重做之后：手里的道具照新骨骼重新握（挂点在手骨上的那批） */
-      onPoseApplied: () => Fe(),
+      /* 套预设 / 场景 / 拖完一把 / 撤销重做之后：手里的道具照新骨骼重新握（挂点在手骨上的那批）；
+         顺带标脏一帧 —— 按需渲染下「套姿势」只改骨骼不碰指针，没有别的脏源
+         （矫正键检测对没 morph 的素体不兜底），不标画布停在旧帧等鼠标动才跳变 */
+      onPoseApplied: () => {
+        Fe(), ke = !0;
+      },
       /* 点击到其他人像 → 切换活动角色 */
       onPickOther: (ee) => fe(ee, w),
       onActivateOther: (ee) => B(ee, !0),
@@ -41954,6 +41958,11 @@ function j3(i, e = {}) {
     /** 矫正 shape key 总开关（A/B 对比用）：0 全关、1 按弯量驱动 */
     setCorrectives: (w) => {
       Pn = w ? 1 : 0, ke = !0;
+    },
+    /** 主动标脏一帧：按需渲染下，面板套姿势这类「只改骨骼不碰指针」的动作
+     *  没有别的脏源（素体没 morph 键时矫正键检测也兜不住），不标画布停在旧帧 */
+    invalidate: () => {
+      ke = !0;
     },
     /** 各成员矫正键当前 influence（核对驱动是否生效） */
     corrState: () => L.map((w) => ({

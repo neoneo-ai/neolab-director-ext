@@ -101,7 +101,12 @@ export function createChrome(host: HTMLElement): Chrome {
   };
   const onDocClick = (e: MouseEvent): void => {
     if (!openKey) return;
-    if (e.target instanceof Element && e.target.closest(".ns-director-pop, .ns-director-dock")) return;
+    if (e.target instanceof Element) {
+      if (e.target.closest(".ns-director-pop, .ns-director-dock")) return;
+      // 目标已被自己的 onclick 重绘摘出 DOM（分组 chip / 分页钮都整行 replaceChildren）：
+      // 这是面板内交互，别当「点外」误关弹层。
+      if (!e.target.isConnected) return;
+    }
     closePop();
   };
   document.addEventListener("keydown", onKey, true);

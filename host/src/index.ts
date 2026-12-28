@@ -6,7 +6,7 @@ import path from 'node:path'
 import { DirectorError, bindEnv, deleteShot, exportAnimFrames, exportScreenshot, listHdri, listScenes, listShots, readHdri, readScene, readShot, saveScene, saveShot, statusPayload } from './director.js'
 import type { AnimFrame, ShotMeta } from './director.js'
 import { completeCommand, pollCommands } from './agent.js'
-import { API, dataDir } from './director-consts.js'
+import { API, dataDir, extDir } from './director-consts.js'
 import { MODELS_PREFIX, serveModel } from './models.js'
 import { POSELIB_PREFIX, servePoseLib } from './poselib.js'
 import type { ExtApi, ExtReply, ExtRequest } from './contract.js'
@@ -64,6 +64,107 @@ function writeSidecar(extDir: string, name: string, suffix: string, file: unknow
   return `${stem}${suffix}`
 }
 
+/* ── 姿势库手动质量标侧车（quality-manual.json）────────────────────────────
+ * 启发式（scripts/poseQuality.mjs）写 index.json 的 quality 字段，重跑即覆盖；
+ * 手动标单独落 <数据根>/pose/lib/quality-manual.json（{ id: 'stiff' }，清标删键），
+ * 同步 / 重烘都不碰它。面板读 index 后叠这份。 */
+function qualityManualFile(): string {
+  return path.join(dataDir(), 'pose', 'lib', 'quality-manual.json')
+}
+
+function readQualityManual(): Record<string, string> {
+  try {
+    const data = JSON.parse(fs.readFileSync(qualityManualFile(), 'utf8'))
+    return (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+/* ── 实验姿势扫描 ──────────────────────────────────────────────────────────
+ * 数据根 poses/ 下没进索引的场景文件（旧库遗留 / 实验产物）：面板勾「实验库」
+ * 才显示。只回元数据（id / path / 组=目录名），不读场景内容；索引坏时回空
+ * （免得把整目录当实验品倒出来）。 */
+function scanExperimental(): Array<{ id: string; label: string; path: string; groups: string[] }> {
+  const root = path.join(dataDir(), 'pose', 'lib')
+  if (!fs.existsSync(path.join(root, 'poses'))) return []
+  let indexed: Set<string> | null = null
+  try {
+    const idx = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'))
+    indexed = new Set((idx.entries ?? []).map((e: { path?: string }) => String(e.path ?? '').replace(/\\/g, '/')))
+  } catch {
+    return []
+  }
+  const out: Array<{ id: string; label: string; path: string; groups: string[] }> = []
+  const walk = (dir: string): void => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, ent.name)
+      if (ent.isDirectory()) { walk(p); continue }
+      if (!ent.name.endsWith('.scene.json')) continue
+      const rel = path.relative(root, p).replace(/\\/g, '/')
+      if (indexed!.has(rel)) continue
+      const id = ent.name.replace(/\.scene\.json$/, '')
+      out.push({ id, label: id, path: rel, groups: [path.basename(path.dirname(p))] })
+    }
+  }
+  walk(path.join(root, 'poses'))
+  return out.sort((a, b) => a.id.localeCompare(b.id))
+}
+
+/* ── 姿势条目删除（管理页专用）────────────────────────────────────────────
+ * 仓库出厂库（extDir/pose-lib）与数据根库两处同删：索引条目 + 场景 + 预览；
+ * 索引里没有的 id 按实验库处理，按目录名直删场景文件。id 只收纯名字。 */
+type LibRow = { id?: string; path?: string; preview?: Record<string, string> }
+
+function deletePoseEntries(ids: string[]): { removed: string[]; files: number; repoEntries: number; dataEntries: number } {
+  const clean = ids.filter((id) => id && !/[\\/]/.test(id) && !id.startsWith('.'))
+  if (!clean.length) throw new DirectorError('director_bad_request', 'ids 为空或含非法字符')
+  const want = new Set(clean)
+  const removed: string[] = []
+  let files = 0
+  const roots = [path.join(extDir(), 'pose-lib'), path.join(dataDir(), 'pose', 'lib')]
+  const counts = [0, 0]
+  roots.forEach((root, ri) => {
+    if (!fs.existsSync(root)) return
+    const idxPath = path.join(root, 'index.json')
+    if (fs.existsSync(idxPath)) {
+      const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8')) as { entries?: LibRow[] }
+      const entries = idx.entries ?? []
+      counts[ri] = entries.length
+      const doomed = entries.filter((e) => want.has(String(e.id)))
+      for (const e of doomed) {
+        for (const f of [e.path, ...Object.values(e.preview || {})]) {
+          const p = path.join(root, String(f).replace(/^\/+/, ''))
+          if (!p.startsWith(root + path.sep)) continue
+          if (fs.existsSync(p)) { fs.rmSync(p); files++ }
+        }
+      }
+      idx.entries = entries.filter((e) => !want.has(String(e.id)))
+      counts[ri] = idx.entries.length
+      if (doomed.length) fs.writeFileSync(idxPath, JSON.stringify(idx, null, 2))
+      for (const e of doomed) removed.push(String(e.id))
+    }
+    const posesDir = path.join(root, 'poses')
+    if (fs.existsSync(posesDir)) {
+      for (const g of fs.readdirSync(posesDir, { withFileTypes: true })) {
+        if (!g.isDirectory()) continue
+        for (const id of want) {
+          if (removed.includes(id)) continue
+          const p = path.join(posesDir, g.name, `${id}.scene.json`)
+          if (fs.existsSync(p)) { fs.rmSync(p); files++; removed.push(id) }
+        }
+      }
+    }
+  })
+  const manualPath = path.join(roots[1], 'quality-manual.json')
+  if (fs.existsSync(manualPath)) {
+    const manual = JSON.parse(fs.readFileSync(manualPath, 'utf8')) as Record<string, string>
+    for (const id of removed) delete manual[id]
+    fs.writeFileSync(manualPath, JSON.stringify(manual, null, 2))
+  }
+  return { removed, files, repoEntries: counts[0], dataEntries: counts[1] }
+}
+
 export default {
   apply(api: ExtApi): void {
     bindEnv(api)
@@ -108,6 +209,37 @@ export default {
         }
         return true
       }
+    })
+
+    // 姿势库手动质量标：GET 回全表（没标过回 {}）；POST {id, quality} ——
+    // quality='stiff' 标低质，其它值清标。回更新后的全表。fs 直读写，自给自足。
+    api.http.get(`${API}/pose/quality`, (_req, reply) => {
+      respond(reply, () => readQualityManual())
+    })
+    api.http.post(`${API}/pose/quality`, (req, reply) => {
+      const body = jsonBody(req)
+      respond(reply, () => {
+        const id = String(body.id ?? '').trim()
+        if (!id) throw new DirectorError('director_bad_request', 'id 不能为空')
+        const map = readQualityManual()
+        if (String(body.quality ?? '') === 'stiff') map[id] = 'stiff'
+        else delete map[id]
+        const file = qualityManualFile()
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        fs.writeFileSync(file, JSON.stringify(map, null, 2))
+        return map
+      }, 201)
+    })
+
+    // 实验姿势（未进索引的遗留场景文件）：面板勾「实验库」才拉，开发期翻看用。
+    api.http.get(`${API}/pose/experimental`, (_req, reply) => {
+      respond(reply, () => ({ entries: scanExperimental() }))
+    })
+
+    // 管理页删除：{ids[]} 仓库 + 数据根同删（索引 + 场景 + 预览；未进索引的按实验库删文件）。
+    api.http.post(`${API}/pose/delete`, (req, reply) => {
+      const body = jsonBody(req)
+      respond(reply, () => deletePoseEntries(Array.isArray(body.ids) ? body.ids.map((v) => String(v)) : []))
     })
 
     api.http.get(`${API}/status`, (_req, reply) => {

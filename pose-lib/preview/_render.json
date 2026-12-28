@@ -624,6 +624,10 @@
     "gpedroso-ninja-focus": {
       "base": "bodyMale",
       "at": "2026-12-27T11:58:11.312Z"
+    },
+    "mixamo-pose": {
+      "base": "bodyMale",
+      "at": "2026-12-28T07:38:25.922Z"
     }
   }
 }

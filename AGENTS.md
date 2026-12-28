@@ -17,6 +17,10 @@
 - **暂停态下拖时间轴不重绘**：渲染只在 `renderDirty || isPlaying || 尺寸/外观变` 时跑；改播放头要标
   `renderDirty = true`（`stage.js` 的 `seekGlobalTime` 已标）。没标的话骨骼变了、画布停在旧帧，
   看着像「调了时间没反应」。排查姿势对不对时，hover/动一下鼠标也会触发重绘 —— 先确认不是旧帧。
+- **热重载新增 POST 路由曾永远 404**：studio 的 `setNotFound` 原先对非 GET 直接回 404、不走兜底链，
+  而 ext-reload 热新增的路由（POST）只能挂兜底分发位 → 新 POST 路由收不到请求（GET 没事）。
+  2026-12-28 已修 studio `host/src/plugins/static.ts`（兜底链不分方法先问）；撞上「老 studio 里新路由
+  404 而旧路由正常」即此坑，修前唯一出路是重启 studio。
 
 ## 页面里的 stage 门面（sets.ts / 面板拿到的对象）
 
@@ -32,6 +36,13 @@
   `readSidecar / writeSidecar` 直读直写（数据根 scenes 目录 + 出厂 out 目录两处找）。
 - 建景脚本里 `seat(x, z, rotY, pose, label)` 登记锚点、`write_seats(out, NAME)` 落侧车
   （`reset_scene()` 会清 SEATS 注册表）；深座（沙发）锚点要往座前沿偏 ~0.35，否则坐姿小腿插进座箱。
+- 姿势库**手动质量标**另落 `<数据根>/pose/lib/quality-manual.json`（路由 `GET/POST /director/pose/quality`，
+  `host/src/index.ts` 自给自足）：与启发式标（`scripts/poseQuality.mjs` 写 index.json 的 `quality`）分文件，
+  重跑启发式 / robocopy 同步都不冲掉手标；面板「隐藏 / 只看低质」与卡片角标按「手标优先、落回启发式」生效。
+- **姿势管理页**：深链 `#/director?admin=true`（普通用户看不到）——姿势面板变选卡批理：点卡选/取消、
+  批量标低质 / 取消标 / 删除（`POST /director/pose/delete`，仓库 + 数据根同删索引 + 场景 + 预览，
+  未进索引的 id 按实验库直删场景文件；git 可回滚）。实验库 = 数据根 `poses/` 下没进索引的遗留场景
+  （`GET /director/pose/experimental` 扫出，面板勾「实验库」显示，不进 git：`data/` 被 studio .gitignore）。
 
 ## Mixamo 动画导入（预烘 .clip.json，2026-12-28 踩过一轮）
 
