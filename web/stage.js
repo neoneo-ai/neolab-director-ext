@@ -24917,6 +24917,35 @@ const xs = {
       Spine: [22, 0, 0],
       Head: [-14, 0, 0]
     }
+  },
+  /* ── Mixamo 姿势导入（scripts/bakePoses.mjs 转换：canonical 局部四元数 → XYZ 欧拉度）── */
+  dancePoseF: {
+    label: "舞蹈姿势·女",
+    group: "Mixamo",
+    hips: [11.2, -23.4, 31.7],
+    bones: {
+      Spine: [-0.2, 3.6, -8.7],
+      Spine1: [-4.8, 7.3, -13],
+      Spine2: [-6, 8.4, -12.7],
+      Neck: [-1.1, 23.1, 1.7],
+      Head: [-0.7, 23.2, 1.4],
+      LeftShoulder: [0.7, -21.2, 5.2],
+      LeftArm: [-36.1, 11, 2.2],
+      LeftForeArm: [-7.6, -18, -2.4],
+      LeftHand: [42.9, -5.4, -10.1],
+      RightShoulder: [0.4, 10.7, -37.4],
+      RightArm: [-6.1, -7.1, -11],
+      RightForeArm: [-7.1, 9.3, -4.1],
+      RightHand: [-0.7, -7.2, 9],
+      RightUpLeg: [-31, -42.4, -30.3],
+      RightLeg: [-3.3, 34.1, 3.1],
+      RightFoot: [54.8, 7.6, -12.2],
+      RightToeBase: [-36.5, -7.2, 2.1],
+      LeftUpLeg: [-90.4, 23.9, 75.5],
+      LeftLeg: [131.6, 1.1, 0.1],
+      LeftFoot: [59.4, -11.4, -16],
+      LeftToeBase: [38.3, 0, 0]
+    }
   }
 }, aI = Object.fromEntries(
   Object.entries(xs).map(([i, e]) => [i, e.label])
@@ -36705,6 +36734,8 @@ const AO = {
   sneak: "移动",
   jump: "移动",
   dash: "移动",
+  jumpingjacks: "移动",
+  sneakingforward: "移动",
   /* 待机 */
   idle: "待机",
   breathe: "待机",
@@ -36721,6 +36752,7 @@ const AO = {
   salute: "手势",
   thumbsup: "手势",
   clap: "手势",
+  clapping: "手势",
   /* 头部 */
   headshake: "头部",
   shakehead: "头部",
@@ -36739,6 +36771,8 @@ const AO = {
   throw: "动态",
   bounce: "动态",
   dance: "动态",
+  ymcadance: "动态",
+  twistdance: "动态",
   sad: "动态",
   sadpose: "动态",
   sneakpose: "动态",
@@ -36751,6 +36785,8 @@ const AO = {
   block: "格斗",
   dodge: "格斗",
   boxing: "格斗",
+  sidekick: "格斗",
+  mmakick: "格斗",
   /* 射箭 */
   aim: "射箭",
   draw: "射箭",

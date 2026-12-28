@@ -70,6 +70,86 @@
       "character": "waving",
       "duration": 0.533,
       "tracks": 53
+    },
+    {
+      "file": "clapping.clip.json",
+      "key": "clapping_glb",
+      "label": "鼓掌",
+      "group": "手势",
+      "cyclical": false,
+      "character": "clapping",
+      "duration": 1.167,
+      "tracks": 54
+    },
+    {
+      "file": "jumpingjacks.clip.json",
+      "key": "jumpingjacks_glb",
+      "label": "开合跳",
+      "group": "移动",
+      "cyclical": false,
+      "character": "jumpingjacks",
+      "duration": 1.067,
+      "tracks": 54
+    },
+    {
+      "file": "mmakick.clip.json",
+      "key": "mmakick_glb",
+      "label": "MMA踢",
+      "group": "格斗",
+      "cyclical": false,
+      "character": "mmakick",
+      "duration": 2.033,
+      "tracks": 54
+    },
+    {
+      "file": "sidekick.clip.json",
+      "key": "sidekick_glb",
+      "label": "侧踢",
+      "group": "格斗",
+      "cyclical": false,
+      "character": "sidekick",
+      "duration": 2,
+      "tracks": 54
+    },
+    {
+      "file": "sneakingforward.clip.json",
+      "key": "sneakingforward_glb",
+      "label": "潜行",
+      "group": "移动",
+      "cyclical": true,
+      "character": "sneakingforward",
+      "duration": 1.667,
+      "tracks": 54
+    },
+    {
+      "file": "throw.clip.json",
+      "key": "throw_glb",
+      "label": "投掷",
+      "group": "动态",
+      "cyclical": false,
+      "character": "throw",
+      "duration": 2.2,
+      "tracks": 54
+    },
+    {
+      "file": "twistdance.clip.json",
+      "key": "twistdance_glb",
+      "label": "扭扭舞",
+      "group": "动态",
+      "cyclical": true,
+      "character": "twistdance",
+      "duration": 9.433,
+      "tracks": 54
+    },
+    {
+      "file": "ymcadance.clip.json",
+      "key": "ymcadance_glb",
+      "label": "YMCA舞",
+      "group": "动态",
+      "cyclical": true,
+      "character": "ymcadance",
+      "duration": 4.5,
+      "tracks": 54
     }
   ]
 }

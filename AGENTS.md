@@ -40,17 +40,22 @@
 `motion/index.json` → 硬刷新页面。**烘好的产物随仓库入库**（克隆即用，使用者不用下载 FBX / 跑转换）；
 FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX**（`clipRegistry` 读 index.json，
 `addMotionClip` fetch clip json → `prepareBakedClip`），ybot/soldier 的 GLB 自带动画仍走
-`makeGlbClip` 现导。新增动画时才需要 FBX + `motion:bake`。
+`makeGlbClip` 现导。新增动画时才需要 FBX + `motion:bake`。**bake 是增量的**：只烘 `models/` 里
+在场的 FBX，`index.json` 里其余条目原样保留 —— 加一条新动画只需放那一个 FBX 跑 bake，
+**不必恢复/保留全部旧 FBX**（烘完即可删 FBX，产物 .clip.json + index.json 入库）。
 
 踩过的坑（别再来一遍）：
 
 - **FBX 内部动画名都叫 `mixamo.com`**（另有一个 0 tracks 的 `Take 001`）：用**文件名**派生
   key（`waving`），空动画过滤；`< 0.3s` 的是 Mixamo 导出的「姿势捕获」（sad_pose 等），
   当可播放片段会一闪而过 —— `clipRegistry.scanAnimations` 已过滤。
-- **单位陷阱**：Mixamo FBX 骨骼世界 scale = 1 但 position 轨道值是**厘米**（Hips y ≈ 100）；
-  ybot/soldier GLB 是 Armature scale 0.01（unitComp = 100）；bodyMale/bodyFemale 米制
-  （unitComp = 1）。统一按 `value × (targetUnitComp / sourceUnitComp)` 换算，**只换 position，
-  不要换 quaternion**（scale 通道 importThreeClip 已按设计丢弃）。
+- **单位陷阱**：Mixamo FBX 骨骼世界 scale = 1 但 position 轨道值的尺度**逐文件不同** —— 旧批
+  Hips y ≈ 100（厘米）、新批 Hips y ≈ 10（分米），硬编码 `unitComp:100` 会把新批压陷进地板
+  （hips 被缩到 0.08~0.1m）。`bakeMotionClips.loadFBXPack` 改为按 **hips rest 世界高度**推
+  「源单位/米」（hips rest 应≈1m，故 `unitComp = hipsWorldY`），不要写死。ybot/soldier GLB 是
+  Armature scale 0.01（unitComp = 100）；bodyMale/bodyFemale 米制（unitComp = 1）。统一按
+  `value × (targetUnitComp / sourceUnitComp)` 换算，**只换 position，不要换 quaternion**
+  （scale 通道 importThreeClip 已按设计丢弃）。
 - **rest pose 朝向不一致**：Mixamo FBX 的骨骼 rest 局部旋转非 identity（如 LeftUpLeg 绕 Z
   ~180°），bodyMale 全 identity。直接把源 local quaternion 抄到目标会四肢错位 —— 必须做
   **世界空间 delta 重定向**（`motionClips.retargetQuatsWorld`）：

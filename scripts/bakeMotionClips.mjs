@@ -60,6 +60,14 @@ const PACK_LABELS = {
   sittingtalking: '坐姿说话',
   standup: '起身',
   waving: '挥手',
+  jumpingjacks: '开合跳',
+  sneakingforward: '潜行',
+  clapping: '鼓掌',
+  sidekick: '侧踢',
+  throw: '投掷',
+  ymcadance: 'YMCA舞',
+  twistdance: '扭扭舞',
+  mmakick: 'MMA踢',
 };
 
 function shortBoneName(n) { return String(n ?? '').replace(/^mixamorig\d*[:._\-]*/i, ''); }
@@ -109,8 +117,16 @@ async function loadFBXPack(file) {
     const s = shortBoneName(b.name);
     if (s && !restQuats.has(s)) restQuats.set(s, b.quaternion.clone());
   }
-  /* Mixamo FBX：Armature 无缩放（world scale=1）但位置是厘米 → unitComp=100 */
-  return { key: packKey, animations: [renamed], unitComp: 100, bones, restQuats, root: object };
+  /* 单位：按 hips rest 高度推「源单位/米」。Mixamo FBX 各文件尺度不一（旧批 hips≈100=cm，
+     新批 hips≈10=dm），硬编码 100 会把新批压陷进地板。hips rest 应≈1m，故 unitComp=hipsWorldY。 */
+  object.updateMatrixWorld(true);
+  const hips = bones.find((b) => /Hips$/i.test(b.name));
+  let unitComp = 100;
+  if (hips) {
+    const y = hips.getWorldPosition(new THREE.Vector3()).y;
+    if (y > 1e-3) unitComp = y;
+  }
+  return { key: packKey, animations: [renamed], unitComp, bones, restQuats, root: object };
 }
 
 /**
@@ -176,6 +192,10 @@ async function main() {
   const fbxFiles = fs.readdirSync(modelsDir).filter((f) => /\.fbx$/i.test(f)).sort();
   console.log(`baking ${fbxFiles.length} FBX → ${path.relative(process.cwd(), outDir)}`);
 
+  /* 增量：读现有 index，保留未在本次重烘的条目（不必为加一条而恢复全部 FBX） */
+  let existing = [];
+  try { existing = JSON.parse(fs.readFileSync(path.join(outDir, 'index.json'), 'utf8')).clips ?? []; } catch { existing = []; }
+  const byFile = new Map(existing.map((c) => [c.file, c]));
   const clips = [];
   for (const file of fbxFiles) {
     const srcChar = await loadFBXPack(file);
@@ -210,6 +230,7 @@ async function main() {
     const outFile = `${packKey}.clip.json`;
     fs.writeFileSync(path.join(outDir, outFile), JSON.stringify(out));
     const sizeKb = (fs.statSync(path.join(outDir, outFile)).size / 1024).toFixed(1);
+    byFile.delete(outFile);
     clips.push({
       file: outFile,
       key,
@@ -223,6 +244,8 @@ async function main() {
     console.log(`  ${file} → ${outFile}  ${sizeKb} KB, ${clip.duration.toFixed(2)}s, ${clip.tracks.length} tracks, keys ${keysBefore}→${keysAfter}`);
   }
 
+  /* 保留未重烘的既有条目 */
+  for (const c of byFile.values()) clips.push(c);
   fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 1, clips }, null, 2));
   console.log(`\nindex.json: ${clips.length} clips`);
 }
