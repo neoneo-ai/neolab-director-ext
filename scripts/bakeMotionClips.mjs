@@ -79,6 +79,25 @@ const PACK_LABELS = {
   fightidle: '格斗待机',
   standingaimrecoil: '射箭后坐',
   armada: 'Armada 舞',
+  shrugging: '耸肩',
+  armstretching: '伸臂拉伸',
+  yawn: '打哈欠',
+  /* 新增批（复杂 / AIGC 引导向） */
+  beckoning: '招手',
+  flair: '霹雳舞花式',
+  hiphopdancing: '嘻哈舞',
+  hurricanekick: '旋风踢',
+  'quick-formal-bow': '正式鞠躬',
+  salute: '军礼',
+  startplank: '平板支撑',
+  thinking: '思考',
+  thankful: '感恩',
+  cheering: '欢呼',
+  cartwheel: '侧手翻',
+  'sprint-to-wall-climb': '冲刺攀墙',
+  'great-sword-slash': '巨剑连斩',
+  'strut-walking': '昂首阔步',
+  'aerial-evade': '空中规避',
 };
 
 function shortBoneName(n) { return String(n ?? '').replace(/^mixamorig\d*[:._\-]*/i, ''); }

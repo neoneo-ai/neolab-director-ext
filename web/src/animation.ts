@@ -203,8 +203,6 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   );
   const clipList = el("div", { class: "ns-director-clip-list" });
   let selectedClipKey = "";
-  /* 当前选中行的播放钮：播放中显示 ⏸（点它=暂停），空闲显示 ▶（点它=挂上并播） */
-  let curPlayBtn: HTMLButtonElement | null = null;
   /* 秒 = 挂载时截断（只对原语片段有意义；素体动画时长跟动画自身）。
      倍速 / 循环不在这：片段组里那两颗挂载后就是死控件（倍速只烘进原语、循环只读挂载瞬间），
      全局活控制归下面播放块（倍速 / 循环改了立刻生效）。 */
@@ -262,6 +260,14 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     }));
   }
 
+  /** 播放钮字形统一同步：只有「选中且正在播」的那行显示 ⏸，其余一律 ▶。
+   *  切换 / 暂停 / 停 / 重画都调它 —— 单点改一个钮会留下旧 ⏸ 残影。 */
+  function syncPlayGlyphs(): void {
+    for (const btn of clipList.querySelectorAll<HTMLButtonElement>(".ns-director-clip-play")) {
+      btn.textContent = playing && btn.dataset.clipKey === selectedClipKey ? "⏸" : "▶";
+    }
+  }
+
   /** 展开列表（不再是下拉）：按组排序 + 组头分隔；点行 = 选中 + 直接挂到当前角色 */
   function renderClipList(): void {
     const filtered = sourceFiltered()
@@ -283,9 +289,9 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       const pick = (btn: HTMLElement): void => {
         selectedClipKey = m.key;
         secRow.style.display = isGlb ? "none" : "";
-        curPlayBtn = playBtn;
         for (const n of clipList.children) n.classList.remove("ns-director-clip-on");
         btn.classList.add("ns-director-clip-on");
+        syncPlayGlyphs();
       };
       /* 行内钮：选中行播放中 = ⏸（点它暂停当前播放）；否则 ▶ 挂上并播。点行身仍只挂不播 */
       const playBtn = el("button", {
@@ -293,6 +299,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
         attrs: { type: "button", title: t("播放 / 暂停当前片段") },
         text: "▶",
       }) as HTMLButtonElement;
+      playBtn.dataset.clipKey = m.key;
       const rowBtn = el("div", {
         class: "ns-director-clip-row" + (m.key === selectedClipKey ? " ns-director-clip-on" : ""),
         attrs: { role: "button", tabindex: "0", title: m.key },
@@ -310,14 +317,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       nodes.push(rowBtn);
     }
     clipList.replaceChildren(...nodes);
-    /* 重画后把「当前选中行」的播放钮接回来，并按播放态定字形（⏸ / ▶） */
-    curPlayBtn = null;
-    for (const n of clipList.children) {
-      const rowEl = n as HTMLElement;
-      if (!selectedClipKey || rowEl.getAttribute("title") !== selectedClipKey) continue;
-      curPlayBtn = rowEl.querySelector(".ns-director-clip-play") as HTMLButtonElement | null;
-      if (curPlayBtn) curPlayBtn.textContent = playing ? "⏸" : "▶";
-    }
+    syncPlayGlyphs();
   }
 
   async function loadMotionVocab(): Promise<void> {
@@ -347,6 +347,15 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     try {
       /* 判断走原语还是 GLB 路径 */
       const meta = motionMetaCache.get(key);
+      /* soldier 的骨架带 Character 朝向节点（-90° 俯仰）+ bind 翻转，canonical 片段
+         在最小重定向路径上会整身趴地 —— 拦截挂载并引导换男女素体（rig 边界见 AGENTS.md） */
+      if (meta?.baked) {
+        const curKey = stage.memberTransforms().find((m) => m.active)?.key;
+        if (curKey === "soldier") {
+          toast(t("soldier 与男女素体是不同骨架，canonical 片段挂上会朝向错乱；请换男女素体"));
+          return;
+        }
+      }
       const args: Record<string, unknown> = {
         seconds: Number(secInput.value) || undefined,
       };
@@ -419,7 +428,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       timeRead.textContent = `${(Number(st.time) || 0).toFixed(1)}s / ${dur.toFixed(1)}s`;
       playing = !!st.isPlaying;
       playBtn.textContent = playing ? t("暂停") : t("播放");
-      if (curPlayBtn) curPlayBtn.textContent = playing ? "⏸" : "▶";
+      syncPlayGlyphs();
     } catch { /* 无播放通道：保持上一帧 */ }
   }
 

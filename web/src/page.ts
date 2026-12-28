@@ -69,10 +69,27 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     { value: "bodyMale", label: t("标准男") },
     { value: "bodyFemale", label: t("标准女") },
     { value: "ybot", label: "Y Bot" },
-    { value: "soldier", label: t("士兵") },
+    /* soldier 不进可选列表（2026-12-28）：骨架带 Character 朝向节点 + bind 翻转，
+       canonical 片段朝向错乱；characterOptions() 同口径过滤，老场景仍能加载 */
   ];
   let castKey = "bodyMale";
-  const castSel = sel(castOptions, castKey, (v) => { castKey = v; });
+  /* 素体下拉 = 当前角色的素体：换档就换当前素体的模型（switchCharacter），
+   * 不是只「记下来给下次加角色用」—— 旧行为只记不换，换角色只能加+减绕路 */
+  const castSel = sel(castOptions, castKey, (v) => {
+    castKey = v;
+    void (async () => {
+      try {
+        await stage.ready;
+        const act = stage.memberTransforms().find((m) => m.active);
+        if (act && act.key === v) return;
+        await stage.switchCharacter(v);
+        refreshCount();
+      } catch (exc) {
+        toast(String(exc instanceof Error ? exc.message : exc));
+      }
+    })();
+  });
+  castSel.title = t("换素体 = 直接换当前角色的模型（场上仍一个人）；要多人用「加角色」，成员卡可点选切换");
   // 外观 / 环境档：库的 look（暗场 / 摄影棚 / HDRI 等），从 meta/list 现读，宿主不复刻定义。
   const lookSel = sel([{ value: "", label: t("外观") }], "", (v) => { if (v) void stage.applyLook(v); });
   async function loadLooks(): Promise<void> {
@@ -87,9 +104,31 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     } catch { /* 读不到就留一个空档 */ }
   }
   const countEl = el("span", { class: "ns-director-status", text: t("场上 1 人") });
+  // 成员卡行：多人时点卡 = 切当前角色（selectMember）；单人时隐藏（下拉框已够）。
+  const memberRow = el("div", { class: "ns-director-row" });
   const refreshCount = (): void => {
     try {
-      countEl.textContent = tf("场上 {0} 人", stage.members().length);
+      const list = stage.memberTransforms();
+      countEl.textContent = tf("场上 {0} 人", list.length);
+      const act = list.find((m) => m.active) ?? list[0];
+      if (act) {
+        if ([...castSel.options].some((o) => o.value === act.key)) castSel.value = act.key;
+        castKey = act.key;
+      }
+      memberRow.replaceChildren(
+        ...list.map((m, i) => {
+          const label = castOptions.find((o) => o.value === m.key)?.label ?? m.key;
+          return btn(m.active ? `● ${label} ${i + 1}` : `${label} ${i + 1}`, "", () => {
+            try {
+              stage.selectMember(m.id);
+              refreshCount();
+            } catch (exc) {
+              toast(String(exc instanceof Error ? exc.message : exc));
+            }
+          });
+        }),
+      );
+      memberRow.style.display = "";
     } catch {
       /* 未就绪：保持上一帧 */
     }
@@ -191,7 +230,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
 
   const popCast = chrome.popPanel({ key: "cast", label: t("角色"), iconKey: "user", side: "left" });
   popCast.append(
-    group(t("素体"), row(castSel), row(addBtn, removeBtn), row(countEl, subjectsBtn)),
+    group(t("素体"), row(castSel), memberRow, row(addBtn, removeBtn), row(countEl, subjectsBtn)),
     group(t("外观"), row(lookSel, matBtn)),
     group(t("走位"), moveRow),
     group(t("参考图"), refFile, row(refClearBtn, refCount)),

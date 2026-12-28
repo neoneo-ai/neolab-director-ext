@@ -88,3 +88,31 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
 - **Clip 体积已做三级压缩**（`bakeMotionClips.mjs`）：① 关键帧抽稀（RDP，slerp 口径 0.5° / 位置 1mm 容差；
   恒定轨道只留首帧）② 数值四舍五入 ③ 去 `easing:null`。7 条合计 **~0.5MB**（抽稀前 4.9MB / keys 4 万→8 千）；
   sittingtalking 45s 是最长的一条（279KB）。实测重建误差 ≤0.499° / 0.99mm。新增动画注意别把抽稀关掉。
+
+## 素体 / 动画 rig 边界与角色切换（2026-12-28 踩过一轮）
+
+- **rig 边界**：canonical clip（预烘 .clip.json）的目标 rig 是**男女素体 bodyMale/bodyFemale**，
+  这两个互换一切照跑（clip / 站姿 / 换模型）。**ybot 同轴约定、canonical 片段正常可用**；
+  **soldier 是另一套骨架**：root 与 Hips 之间带 -90° 俯仰的静态 `Character` 节点 + Hips/UpLeg
+  等 7 根 bind 翻转（`.scratch-verify/probe-rest.mjs` 可复测），最小重定向路径把这些朝向差
+  直接套上去（整身趴地）—— 动画面板在 soldier 上**拦截 canonical 挂载**并 toast 引导换男女素体；
+  soldier 自带动画（若有）走 `makeGlbClip`，那条是准的。别把「soldier 上动作趴地」当重定向 bug 追。
+- **soldier 已从可选素体移除**（2026-12-28，用户拍板）：`characterOptions()` 过滤掉 soldier
+  （下拉 / 加角色 / hostCommands 校验同走此出口）；模型文件与 CHARACTERS 注册保留，老场景 cast
+  引用 soldier 仍能加载。原因：root 与 Hips 之间带 -90° 静态 `Character` 节点 + 7 根 bind 翻转
+  （`.scratch-verify/probe-rest.mjs` 可复测），最小重定向路径上 canonical 片段整身趴地；矩阵补偿
+  路径在 soldier 单套实测正确但让 male/female 进路即回归坏（运行时 restQuats 快照与 bind 不一致）
+  —— 已回退。将来真要支持：① 先修「switchCharacter 后点已选中的行不重挂、旧目标 prepared clip
+  串进新角色」；② 每素体目视验证后才进白名单。动画面板仍拦截 soldier 挂 canonical（facade /
+  agent 路径兜底）。
+- **角色面板「素体」下拉 = 切当前角色的模型**（`switchCharacter`；非姿势模式换完自动套 stand，
+  不套就停 T-pose）。旧行为只「记下来给下次加角色用」并不换模型，换角色只能加+减绕路。
+  **成员卡行**常显（● = 当前；点卡 = `selectMember` 切当前成员）；加/减角色只在要多人时用。
+- **没播放器的实例由 `activate()` 补**：addMember 新增实例的首次激活、removeMember 后重新激活、
+  点场景中人像切换、批量套姿势 activate 过去 —— 这些腿都走 `activate()`；不补 player 的话
+  clip 挂得上、播放头会走、骨骼不动。已有播放器的实例保持原 clips 与泳道绑定，不重建。
+- **`createStage({ui:false})` 时 stage 内所有 `ui?.toast` 静默**：导演台页面用 ./ext 自己的
+  toast（page.ts），stage 层「已切换素体 / 已添加素体」之类提示从来不显示。要让用户看见的
+  新提示放页面层（animation.ts / page.ts），stage 里的 `ui?.toast` 只对 ui:true 消费方有效。
+- **动作片段行是 div 不是 button**（`.ns-director-clip-row`；点行 = 选中 + 直接挂到当前角色，
+  `▶`/`⏸` 是内嵌子按钮）：e2e / 脚本别用 `querySelectorAll('button')` 找片段，会点空。
