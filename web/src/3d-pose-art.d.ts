@@ -100,6 +100,8 @@ declare module "3d-pose-art" {
     switchCharacter(key: string): Promise<unknown>;
     addMember(key?: string): Promise<unknown>;
     removeMember(): boolean;
+    selectMember(id: string | number): boolean;
+    addMotionClip(args: Record<string, any>): Promise<Record<string, any>>;
 
     /* ---- 相机与渲染句柄：机位（fov / 重置视角）与自取截图都要这几个 ---- */
     camera: StageCamera;
@@ -171,7 +173,8 @@ declare module "3d-pose-art" {
     deleteSelected(): boolean;
     /** 走位（D8）：读 / 改每个角色的位置与朝向。layout() 会按人数重排 x，故「排完再改」。 */
     memberTransforms(): Array<{ id: number; key: string; x: number; y: number; z: number; rotationY: number; active: boolean }>;
-    setMemberTransform(id: number, patch: { x?: number; y?: number; z?: number; rotationY?: number }): { id: number; x: number; y: number; z: number; rotationY: number };
+    setMemberTransform(id: string | number, patch: { x?: number; y?: number; z?: number; rotationY?: number }): { id: number; x: number; y: number; z: number; rotationY: number };
+    fitMembers(): { x: number; z: number; width: number } | null;
     /** 座位自动落座：给第 id 个（或下标）成员套姿态预设——setMemberTransform 摆到位后套坐姿用。 */
     applyPresetToMember(id: number, key: string): boolean;
     /** 参考图平面（D10）：描图板层。导出截图时整层照旧隐藏。 */

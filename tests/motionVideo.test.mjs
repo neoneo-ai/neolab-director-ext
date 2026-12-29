@@ -15,6 +15,7 @@ import {
   bakeSourceToClipJson, clipKeyOf, decimateKeyframes, loadCanonicalTarget,
   loadGlbPack, pickMainAnimation, updateMotionIndex, writeClipFile,
 } from '../scripts/clipBake.mjs'
+import { intArg, listMultiPeople } from '../scripts/motionFromVideo.mjs'
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const modelsDir = path.join(repoRoot, 'lib', 'public', 'models')
@@ -124,4 +125,47 @@ test('烘焙全链路：ybot 动画 → canonical clip（米制 + 四元数轨�
   const parsed = JSON.parse(fs.readFileSync(path.join(tmp, 'index.json'), 'utf8'))
   assert.equal(parsed.version, 1)
   assert.equal(parsed.clips.length, 2)
+})
+
+test('intArg：--people 0 解析为 0（多人视频全抽）', () => {
+  const saved = [...process.argv]
+  process.argv.push('--people', '0')
+  try {
+    assert.equal(intArg('people', 1), 0)
+  } finally {
+    process.argv.splice(0, process.argv.length, ...saved)
+  }
+})
+
+test('listMultiPeople：读 run.json 多人产物并排序', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'multirun-'))
+  fs.writeFileSync(path.join(tmp, 'run.json'), JSON.stringify({
+    people: [
+      { index: 2, n_frames: 100, fps: 30, mixamo_character_glb: 'mixamo_character_p2.glb' },
+      { index: 1, n_frames: 110, fps: 30, mixamo_character_glb: 'mixamo_character_p1.glb' },
+    ],
+  }))
+  fs.writeFileSync(path.join(tmp, 'mixamo_character_p1.glb'), '')
+  fs.writeFileSync(path.join(tmp, 'mixamo_character_p2.glb'), '')
+  assert.deepEqual(
+    listMultiPeople(tmp).map((r) => ({ index: r.index, file: r.file, frames: r.nFrames })),
+    [
+      { index: 1, file: 'mixamo_character_p1.glb', frames: 110 },
+      { index: 2, file: 'mixamo_character_p2.glb', frames: 100 },
+    ],
+  )
+})
+
+test('listMultiPeople：无 run.json 退回扫 mixamo_character_p*.glb', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'multiscan-'))
+  fs.writeFileSync(path.join(tmp, 'mixamo_character_p10.glb'), '')
+  fs.writeFileSync(path.join(tmp, 'mixamo_character_p2.glb'), '')
+  fs.writeFileSync(path.join(tmp, 'mixamo_character.glb'), '')
+  assert.deepEqual(
+    listMultiPeople(tmp).map((r) => ({ index: r.index, file: r.file })),
+    [
+      { index: 2, file: 'mixamo_character_p2.glb' },
+      { index: 10, file: 'mixamo_character_p10.glb' },
+    ],
+  )
 })

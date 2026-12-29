@@ -226,22 +226,77 @@ export function decimateKeyframes(keys, channel, { quatDeg = 0.5, posMm = 1 } = 
   return out;
 }
 
-/** 体积压缩：抽稀（0.5° / 1mm 容差）→ 数值四舍五入（时间 4 位、值 5 位）→ 去掉 easing:null 键 */
-export function compressClip(clip) {
+/**
+ * 体积压缩：抽稀 → 数值四舍五入 → 去掉 easing:null 键。
+ * 默认口径 0.5° / 1mm；传 `maxKb` 时逐级放宽抽稀与小数位，直到 JSON 不超过目标体积。
+ */
+export function compressClip(clip, opts = {}) {
   const round = (v, d) => { const m = 10 ** d; return Math.round(v * m) / m; };
-  let keysBefore = 0;
-  let keysAfter = 0;
-  for (const t of clip.tracks) {
-    keysBefore += t.keys.length;
-    t.keys = decimateKeyframes(t.keys, t.channel);
-    keysAfter += t.keys.length;
-    for (const k of t.keys) {
-      k.time = round(k.time, 4);
-      k.value = k.value.map((v) => round(v, 5));
-      if (k.easing === null || k.easing === undefined) delete k.easing;
+  const original = (clip.tracks ?? []).map((t) => ({ channel: t.channel, keys: t.keys.map((k) => ({ ...k, value: k.value.slice() })) }));
+  const sizeOf = () => JSON.stringify(clip).length / 1024;
+  const apply = ({ quatDeg, posMm, decimals }) => {
+    for (let i = 0; i < (clip.tracks ?? []).length; i++) {
+      const src = original[i];
+      const track = clip.tracks[i];
+      track.keys = decimateKeyframes(
+        src.keys.map((k) => ({ ...k, value: k.value.slice() })),
+        src.channel,
+        { quatDeg, posMm },
+      );
+      for (const k of track.keys) {
+        k.time = round(k.time, Math.min(4, decimals));
+        k.value = k.value.map((v) => round(v, decimals));
+        delete k.easing;
+      }
     }
+  };
+
+  let keysBefore = 0;
+  for (const t of original) keysBefore += t.keys.length;
+  const ladder = [
+    { quatDeg: 0.5, posMm: 1, decimals: 5 },
+    { quatDeg: 0.8, posMm: 2, decimals: 4 },
+    { quatDeg: 1.2, posMm: 4, decimals: 4 },
+    { quatDeg: 2.0, posMm: 8, decimals: 3 },
+    { quatDeg: 3.0, posMm: 12, decimals: 3 },
+  ];
+  let used = ladder[0];
+  const maxKb = Number(opts.maxKb) || 0;
+  for (const step of ladder) {
+    used = step;
+    apply(step);
+    if (!maxKb || sizeOf() <= maxKb) break;
   }
-  return { keysBefore, keysAfter };
+  if (maxKb && sizeOf() > maxKb) apply(ladder[ladder.length - 1]);
+  let keysAfter = 0;
+  for (const t of clip.tracks ?? []) keysAfter += t.keys.length;
+  return { keysBefore, keysAfter, sizeKb: Number(sizeOf().toFixed(1)), thresholds: used };
+}
+
+/**
+ * 给 canonical clip 的 Hips/Root 位置加逐帧源片布局偏移。
+ * track = {fps, xs[], zs[]}，按 time * fps 线性采样，适合多人视频动态走位。
+ */
+export function applyRootOffsetTrack(clip, track) {
+  const xs = Array.isArray(track?.xs) ? track.xs.map(Number) : [];
+  const zs = Array.isArray(track?.zs) ? track.zs.map(Number) : [];
+  if (xs.length < 2 || zs.length < 2) return false;
+  const bone = (clip.tracks ?? []).find((t) => (t.bone === 'Hips' || t.bone === 'Root') && t.channel === 'position');
+  if (!bone?.keys?.length) return false;
+  const fps = Number(track?.fps) > 0 ? Number(track.fps) : 30;
+  const sample = (arr, time) => {
+    const f = Math.max(0, Math.min(arr.length - 1, time * fps));
+    const i = Math.floor(f);
+    const u = f - i;
+    const a = Number(arr[i]) || 0;
+    const b = Number(arr[Math.min(arr.length - 1, i + 1)]) || 0;
+    return a + (b - a) * u;
+  };
+  for (const key of bone.keys) {
+    key.value[0] += sample(xs, Number(key.time) || 0);
+    key.value[2] += sample(zs, Number(key.time) || 0);
+  }
+  return true;
 }
 
 /**
@@ -251,7 +306,7 @@ export function compressClip(clip) {
  * @param {object} sourceChar loadGlbPack / loadFBXPack 返回值
  * @param {object} targetChar loadCanonicalTarget 返回值
  * @param {string} packKey clip 键（文件 <packKey>.clip.json，轨道 id glb-<packKey>-<packKey>_glb）
- * @param {object} [opts] { name, originalName, extraSource }
+ * @param {object} [opts] { name, originalName, extraSource, rootOffsetTrack, maxClipKb, maxDurationSeconds }
  * @returns {{ out: object, clip: object, keysBefore: number, keysAfter: number } | null}
  */
 export function bakeSourceToClipJson(sourceChar, targetChar, packKey, opts = {}) {
@@ -262,7 +317,9 @@ export function bakeSourceToClipJson(sourceChar, targetChar, packKey, opts = {})
   });
   if (!result) return null;
   const clip = result.clip;
-  const { keysBefore, keysAfter } = compressClip(clip);
+  if (opts.rootOffsetTrack) applyRootOffsetTrack(clip, opts.rootOffsetTrack);
+  const { keysBefore, keysAfter } = compressClip(clip, { maxKb: opts.maxClipKb });
+  if (opts.maxDurationSeconds) truncateClipJson(clip, opts.maxDurationSeconds);
   const out = {
     id: clip.id,
     name: clip.name,
@@ -277,6 +334,65 @@ export function bakeSourceToClipJson(sourceChar, targetChar, packKey, opts = {})
     },
   };
   return { out, clip, keysBefore, keysAfter };
+}
+
+/**
+ * 裁短 canonical clip：末尾超过 `seconds` 的轨道补插一个终止键。
+ * 只动 tracks / duration，不重做压缩，适合视频来源的 15s 上限。
+ */
+export function truncateClipJson(out, seconds) {
+  const limit = Number(seconds);
+  const original = Number(out.duration) || 0;
+  if (!Number.isFinite(limit) || limit <= 0) return original;
+  const cut = Math.min(original, limit);
+  if (cut >= original - 1e-4) return original;
+  const at = Number(cut.toFixed(4));
+
+  const sample = (track, time) => {
+    const keys = track.keys;
+    if (!keys.length) return null;
+    if (time <= keys[0].time) return keys[0].value.slice();
+    const last = keys[keys.length - 1];
+    if (time >= last.time) return last.value.slice();
+    let lo = 0, hi = keys.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (keys[mid].time <= time) lo = mid; else hi = mid;
+    }
+    const a = keys[lo], b = keys[hi];
+    const span = b.time - a.time;
+    const u = span > 0 ? (time - a.time) / span : 0;
+    if (track.channel === 'quaternion') {
+      const qa = new THREE.Quaternion(a.value[0], a.value[1], a.value[2], a.value[3]);
+      const qb = new THREE.Quaternion(b.value[0], b.value[1], b.value[2], b.value[3]);
+      const q = qa.slerp(qb, u);
+      return [q.x, q.y, q.z, q.w];
+    }
+    return a.value.map((v, i) => v + (b.value[i] - v) * u);
+  };
+
+  let maxTime = 0;
+  for (const track of out.tracks ?? []) {
+    const keys = track.keys ?? [];
+    if (!keys.length) continue;
+    const maxKey = keys[keys.length - 1].time;
+    if (maxKey <= at + 1e-4) {
+      maxTime = Math.max(maxTime, maxKey);
+      continue;
+    }
+    const value = sample(track, at);
+    const kept = keys.filter((k) => k.time <= at + 1e-4);
+    const last = kept[kept.length - 1];
+    if (last && Math.abs(last.time - at) <= 1e-4) {
+      last.time = at;
+    } else if (value) {
+      kept.push({ time: at, value: value.map((v) => Math.round(Number(v) * 1e5) / 1e5), easing: null });
+    }
+    track.keys = kept;
+    maxTime = Math.max(maxTime, kept.length ? kept[kept.length - 1].time : 0);
+  }
+  out.duration = Number(Math.max(0, Math.min(original, Math.max(cut, maxTime))).toFixed(4));
+  return out.duration;
 }
 
 /** 写 .clip.json（mkdir -p），返回体积 KB（1 位小数） */

@@ -96,11 +96,17 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   `.clip.json` + `index.json`（与 `motion:bake` 同口径，共享 `scripts/clipBake.mjs`）。
   真 reload 导演台页后新动作进「动作片段」面板，挂男女素体即播。视频动作默认**不循环**
   （单次录制没做循环归一，`isCyclicalAnim` 那套启发式只适用于 Mixamo 包；`--cyclical` 显式标周期动作）。
-- **CLI**：`npm run motion:video -- --video <mp4> [--name 键] [--label 中文名] [--rig fbx]
-   [--m2mr 仓库dir] [--skeleton npz] [--device cpu|cuda|mps] [--detect-hands] [--out dir]`；
+  `motion:video` 的视频来源 canonical clip 默认裁到 **≤15s**，并用 `clipBake.compressClip({maxKb:700})`
+  逐级放宽抽稀，避免手部版 / 长舞蹈把 `.clip.json` 烘成近 1MB 的大文件。
+- **CLI**：`npm run motion:video -- --video <mp4> [--name 键] [--label 中文名] [--rig fbx] [--people N]
+   [--m2mr 仓库dir] [--skeleton npz] [--device cpu|cuda|mps] [--no-detect-hands] [--out dir]`；
+   `--video` 默认开启手部检测并给输出键名追加 `_hands`；显式 `--no-detect-hands` 才导出身体-only 版本。
    `--glb <mixamo_character.glb>` 跳过 m2mr 直接烘现成 GLB —— **Blender 路线**：m2mr 自带 Blender
    扩展（N 面板跑同一条管线），在 Blender 里导出 glb 后走这个模式，本机不必装 Python 环境。
    `--note <说明>` 把预处理口径写进 clip.json `source.note`（切镜裁段 / 平滑 / 关 foot-lock 等）。
+   `--people 0` 多人视频：m2mr 跟踪画面人物，逐人写 `skeleton_motion_p<i>.npz` /
+   `mixamo_character_p<i>.glb`，本脚本烘成 `<name>_p<i>.clip.json`；`--people N` 只取前 N 个。
+   `--glb` 不支持 `--people`，`--skeleton` 也不能和 `--people` 共用。
 - **m2mr 不在本仓库**（Apache-2.0，Python 3.11+）：定位顺序 `--m2mr` > 环境变量 `M2MR_HOME` >
   PATH 上的 `m2mr`；找不到时打印安装步骤（venv + `pip install -e .`，chumpy 要 `--no-build-isolation`）。
   首次 run 自动下 ~5GB 权重（可先 `gvhmr download demo` 预下，env `GVHMR_CHECKPOINTS`/`GVHMR_BODY_MODELS`
@@ -122,23 +128,40 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
 - **手机竖屏视频无 focal 元数据**：gvhmr 用对角 FOV 启发式（~43mm 等效），in-cam 深度会偏高
   （~65%），但「Pose and bearing are unaffected」——骨骼旋转/朝向不受影响， hips 平移尺度可能偏大；
   m2mr CLI 没暴露 --f_px/--f_mm，属上游行为，见 warning 即可。
-- **手指默认冻结，要 `--detect-hands`**：不开手部通道时 30 根手指骨整段 rest（clip 里是单键
+- **`motion:video` 默认含手；身体-only 要显式 `--no-detect-hands`**：不开手部通道时 30 根手指骨整段 rest（clip 里是单键
   identity 轨道、run.json `hands=null`），面板里「身体在跳手是死的」。手部通道依赖：MANO 注册
   （mano.is.tue.mpg.de → `models/MANO_RIGHT.pkl` 放 m2mr `assets/body_models/mano/`，首跑自动转 npz）
   + HaMeR 权重 ~2.7GB（UTexas 源自动下）。CPU 手检 ~17min/1063 帧。事后补手：
   `m2mr run --skeleton <旧run>/skeleton_motion.npz --detect-hands --output-dir <新dir>`——**body cache
   必须跟在新产物目录旁**（`<新dir>/cache/`，从旧 run 拷），否则 `find_body_cache` 报 FileNotFoundError；
   烘回同名 clip 用 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键>`（updateMotionIndex
-  按 file 名替换，不增殖）。
+  按 file 名替换，不增殖）。多人视频逐人补手：`--people 0` 的逐人缓存住在
+  `cache/<video_stem>/p<i>/`，`--skeleton` 单跑只看 `cache/*/preprocess/vitpose.pt`；给第 i 人补手时
+  新建 `<新dir>/cache/p<i>/`，把旧 run 的 `cache/<video_stem>/p<i>/{0_input_video.mp4,preprocess,hmr4d_results.pt}`
+  整包拷进去，再跑 `m2mr run --skeleton <新dir>/skeleton_motion.npz --detect-hands --no-preview`。
+  2026-12-29 的「超甜三人组」手部版就按这条路补出来的，键是 `chaotian3renzu_p<i>_hands`。
 - **戴手套/遮挡的手：手部通道质量不可靠（2026-12-29 实测）**：黑纱手套下 HaMeR 的 MANO 拟合出
   恒定握拳 + 手 frame 歪（带歪手腕）——源视频张手 gesture 在 GLB 里是拳头（Blender headless 渲 GLB
   对比：`.scratch-verify/render_glb_frame.py`）。属输入质量而非管线 bug；裸手/浅色手套手部通道才可用。
   处置：身体-only 版做默认（`dance`），手部版另存（`dance_hands`）面板 A/B。`--glb` 重烘用
   `--source-video` 保溯源（via 推断 m2mr）、`--group` 覆盖分组（视频名一般不命中 Mixamo 组表）。
-- **单人预检是硬闸；带观众的舞台素材先糊观众区**：`check_video` 采样帧任何一帧 ≥2 人直接拒。
-  `scripts/blur_crowd.py --in <v> --out <mp4> --regions "x0,y0,x1,y1;…"` 把观众区降采样块状模糊
-  （默认倍率 14；中心主体不动、不改构图），处理后 `check_video` 过（千年的祈禱全身版实测：
-  两侧底部观众席糊掉即过）。模糊块碰到裙摆/飘带边缘无碍（网格不进烘焙）。
+- **单人默认是硬闸；多人视频要显式开 `--people`**：默认 `check_video` 采样帧任何一帧 ≥2 人直接拒。
+  `--people 0` 允许多人，m2mr 逐 YOLO track 产一份骨架/GLB；`scripts/blur_crowd.py --in <v> --out <mp4>
+  --regions "x0,y0,x1,y1;…"` 把观众区降采样块状模糊（默认倍率 14；中心主体不动、不改构图），处理后
+  单人 `check_video` 也过（千年的祈禱全身版实测：两侧底部观众席糊掉即过）。模糊块碰到裙摆/飘带边缘无碍（网格不进烘焙）。
+- **m2mr 多人 patch（2026-12-29 本地）**：`motion2mixamorig/extractors/gvhmr.py` 新增 `_extract_video_people`
+  （YOLO track 多人 → 逐 track RTMPose/HMR2 特征 → 逐人 `recover_motion` → `skeleton_motion_p<i>.npz`），
+  `pipeline._run_multi_pipeline` 逐人重定向/写 GLB，`cli.py` / `checks.py` 支持 `--people`。
+  默认单人路径不变；`--people 1` 仍走旧 `check_video` 闸。m2mr clone 升级后这个 patch 要一起重打。
+- **头部冻结 / 细节不足（2026-12-29 修，m2mr 本地 patch #3）**：旧 m2mr 只重定向关节位置，Head 骨
+  的 aim 只能把头颈“抬起方向”转到 Neck/Head 链上，不能表达 SMPL head 的 yaw/roll，烘出的 canonical
+  clip Head 轨全 identity。修法：`extractors/smpl_rotations.py` 从 `hmr4d_results.pt` 的
+  `smpl_params_global`（global_orient + 21×3 body_pose）算 SMPL-24 全局旋转矩阵；`gvhmr.py` 写进
+  `skeleton_motion.npz` 的 `joint_rotations`，`retarget.py::_head_rotation` 用
+  `R_BODY_ALIGN @ R_head[:,0/1]` 作 Mixamo Head rest 左/上轴，让 head 的局部 +Z 自然落在脸部朝向上。
+  旧 skeleton 缺字段时用 `.scratch-verify/augment_head_rotations_all.py` 补；重烘只跑
+  `m2mr run --skeleton <npz> --output-dir head2_<name> --no-preview --device cpu`，再
+  `node .scratch-verify/rebake_head_all.mjs`。
 - **手腕 90° 折断（2026-12-29 修，m2mr 本地 patch）**：所有视频 clip 的腕都被弯 90°（身体-only 也中招）。
   根因在 m2mr `mixamo/retarget.py` 的 `_hand_rotation`：硬编码 `HAND_LOCAL_AXIS=[0,1,0]` 把 Hand 骨
   local +Y aim 向 wrist→hand 方向，但 Y_Bot.fbx（源于 ybot.glb）的 Hand 骨 local +Y 是**掌面法线**
@@ -150,6 +173,12 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   量化探针：`.scratch-verify/wrist_probe.mjs`（canonical clip，rest 6°）、`glb_wrist_probe.mjs`（源 GLB）。
   只改重定向不需重提取：`m2mr run --video <原视频> --skeleton <旧run>/skeleton_motion.npz --output-dir <新dir> --no-preview`
   （纯 numpy，12-22s/条，不走 GPU 窗口），再 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键> --source-video <原名>`。
+- **手掌方向（2026-12-29 修，m2mr 本地 patch #4）**：旧 `_hand_rotation` 只把手腕→手指方向 aim 到
+  Mixamo Hand 的 rest 轴上，手掌 twist 没约束；视频里手掌朝大腿/朝前时，烘出来仍会拧成拳心歪。
+  修法：有 `hand_pose` 时读 MANO 腕部全局旋转，通过 `hand_retarget` 实测的 MANO→Mixamo basis
+  同时锁定 Finger / Lateral 两根轴，让 palm normal 跟着源动作走。重烘不需要重跑 HaMeR，只重跑
+  `m2mr run --skeleton <hand skeleton> --output-dir head2_hands_* --no-preview --device cpu`，
+  再 `node .scratch-verify/rebake_head_all.mjs`。
 - **手指逐帧开/握跳变（2026-12-29 修，m2mr 本地 patch #2）**：HaMeR 单帧手指估计会在张开↔握拳间
   逐帧闪（实测 R index2：15°→97°→21°→43°→90°→11° 前后帧互不相关）；原 Gaussian（σ=0.08s）把尖峰
   平均成「半弯」，跟原视频手指差异大。修法：`hand_retarget.smooth_hand_pose` 在 Gaussian **前**加
@@ -216,3 +245,17 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   新提示放页面层（animation.ts / page.ts），stage 里的 `ui?.toast` 只对 ui:true 消费方有效。
 - **动作片段行是 div 不是 button**（`.ns-director-clip-row`；点行 = 选中 + 直接挂到当前角色，
   `▶`/`⏸` 是内嵌子按钮）：e2e / 脚本别用 `querySelectorAll('button')` 找片段，会点空。
+- **动作片段来源/分类**（2026-12-29）：来源下拉有「全部 / 仅原语 / 仅素体动画 / 仅视频导入」；
+  预烘 index 条目带 `via: "m2mr"` 时 runtime 行 source 为 `video`。`clipArgsFor` 要把 `video`
+  当 GLB 片段挂，不能再走原语 `key`。Mixamo/视频里的舞蹈动作进
+  「舞蹈」组，不混在「运动」；ybot / soldier 的 `idle` 不进面板。
+- **多人视频动作自动铺人**（2026-12-29）：点同一视频产生的 `*_p1/*_p2/...` 任意一行，
+  动画面板会按这组 `_p<i>` 数量 `setMembers(n)`，再逐个 `selectMember` 后挂对应片段；场上限 4 人。
+  单条非 `_p` 动作仍只挂当前角色。多人分组要按「基础名 + 变体」认，手部版 key 是
+  `*_p1_hands_glb`，不能只认 `*_p1_glb`。
+- **多人布局侧车**（2026-12-29）：m2mr 多人提取会把每个 track 的源片 x/z 位置写进
+  `run.json.people[].source_position` / `source_position_track` 和 skeleton npz 的
+  `source_position` / `source_position_track`；`motion:video` 多人烘完落 `<base>.layout.json`
+  到 `lib/public/motion/`，并把逐帧 x/z 加进 clip 的 Hips 位置轨道。页面自动铺人读这个侧车，
+  按 `medianX` 左右顺序排人，`setMemberTransform` 只做原点归零，再 `fitMembers()` 取景；
+  没有侧车的旧 clip 退回默认等距 1.5m。x 用 YOLO 框宽度换算（目标人体宽约 0.55m），z 用框高估深度。

@@ -200,6 +200,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     Object.assign(document.createElement("option"), { value: "all", textContent: "全部" }),
     Object.assign(document.createElement("option"), { value: "primitive", textContent: "仅原语" }),
     Object.assign(document.createElement("option"), { value: "glb", textContent: "仅素体动画" }),
+    Object.assign(document.createElement("option"), { value: "video", textContent: "仅视频导入" }),
   );
   const clipList = el("div", { class: "ns-director-clip-list" });
   let selectedClipKey = "";
@@ -220,11 +221,77 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   const motionMetaCache = new Map<string, { source?: string; character?: string; baked?: boolean }>();
   /** 完整词表（过滤前）—— clipFilter 切换时重新渲染 clipSel */
   let fullMotionList: Array<{ key: string; label: string; cycle?: boolean; cyclical?: boolean; source?: string; character?: string; group?: string; baked?: boolean }> = [];
+  const MAX_MULTI_MEMBERS = 4;
+  const MULTI_PERSON_SUFFIX = /_p(\d+)(?:_[A-Za-z0-9]+)*$/;
+  const multiIndex = (key: string): number | null => {
+    const m = MULTI_PERSON_SUFFIX.exec(key);
+    return m ? Number(m[1]) : null;
+  };
+  const multiBase = (key: string): string | null => {
+    const m = MULTI_PERSON_SUFFIX.exec(key);
+    return m ? key.slice(0, -m[0].length) : null;
+  };
+  const multiVariant = (key: string): string | null => {
+    const m = MULTI_PERSON_SUFFIX.exec(key);
+    if (!m) return null;
+    return m[0].replace(/^_p\d+/, "").replace(/_glb$/, "");
+  };
+  const isMultiPersonMeta = (key: string): boolean => {
+    const meta = motionMetaCache.get(key);
+    return !!meta && (meta.baked === true || meta.source === "glb");
+  };
+  /** 一组多人视频动作：同一个 base / 变体、带 `_p<i>` 后缀、至少两条。 */
+  function multiGroupOf(key: string): { base: string; rows: typeof fullMotionList } | null {
+    const base = multiBase(key);
+    const variant = multiVariant(key);
+    if (!base || variant === null || !isMultiPersonMeta(key)) return null;
+    const rows = fullMotionList
+      .filter((m) => multiBase(m.key) === base && multiVariant(m.key) === variant && isMultiPersonMeta(m.key))
+      .sort((a, b) => (multiIndex(a.key) ?? 0) - (multiIndex(b.key) ?? 0));
+    return rows.length > 1 ? { base, rows } : null;
+  }
+  type MultiLayoutItem = { index: number; key: string; x: number; z: number; rotationY: number; sortX: number };
+  const multiLayoutCache = new Map<string, MultiLayoutItem[] | null>();
+  async function loadMultiLayout(base: string): Promise<MultiLayoutItem[] | null> {
+    if (multiLayoutCache.has(base)) return multiLayoutCache.get(base) ?? null;
+    try {
+      const res = await fetch(stage.assetUrl(`/motion/${base}.layout.json`));
+      if (!res.ok) {
+        multiLayoutCache.set(base, null);
+        return null;
+      }
+      const data = await res.json();
+      const items = Array.isArray(data?.items)
+        ? data.items
+          .map((i: Record<string, any>) => {
+            const x = Number(i.x);
+            const z = Number(i.z);
+            const medianX = Number(i.medianX);
+            return {
+              index: Number(i.index) || 0,
+              key: String(i.key ?? ""),
+              x: Number.isFinite(x) ? x : 0,
+              z: Number.isFinite(z) ? z : 0,
+              rotationY: Number(i.rotationY ?? 0),
+              sortX: Number.isFinite(medianX) ? medianX : x,
+            };
+          })
+          .filter((i: MultiLayoutItem) => Number.isFinite(i.sortX))
+          .sort((a: MultiLayoutItem, b: MultiLayoutItem) => a.sortX - b.sortX)
+        : [];
+      const out = items.length > 1 ? items : null;
+      multiLayoutCache.set(base, out);
+      return out;
+    } catch {
+      multiLayoutCache.set(base, null);
+      return null;
+    }
+  }
 
   const clipChips = el("div", { class: "ns-director-chips" });
   let groupFilter = "";
   /** 组排序词表：与 clipRegistry GROUP_MAP 的值对齐；没登记的组排最后 */
-  const GROUP_ORDER = ["移动", "待机", "手势", "头部", "坐姿", "动态", "格斗", "射箭", "其他"];
+  const GROUP_ORDER = ["移动", "待机", "手势", "头部", "坐姿", "舞蹈", "运动", "格斗", "射箭", "其他"];
   const groupRank = (g: string): number => {
     const i = GROUP_ORDER.indexOf(g);
     return i < 0 ? GROUP_ORDER.length : i;
@@ -235,8 +302,9 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   function sourceFiltered(): typeof fullMotionList {
     const f = clipFilter.value;
     return fullMotionList.filter((m) => {
-      if (f === "primitive") return !m.source || m.source !== "glb";
+      if (f === "primitive") return !m.source || m.source === "primitive";
       if (f === "glb") return m.source === "glb";
+      if (f === "video") return m.source === "video";
       return true;
     });
   }
@@ -285,7 +353,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       const isCyclical = m.cycle ?? m.cyclical ?? false;
       /* 来源标记：预烘包（baked）label 已是中文，不挂来源尾巴；GLB 素体动画显示素体名 */
       const sourceTag = !m.baked && m.source === "glb" && m.character ? `·${m.character}` : "";
-      const isGlb = m.source === "glb" && !!m.character;
+      const isGlb = (m.source === "glb" || m.source === "video") && !!m.character;
       const pick = (btn: HTMLElement): void => {
         selectedClipKey = m.key;
         secRow.style.display = isGlb ? "none" : "";
@@ -340,11 +408,87 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
 
   clipFilter.addEventListener("change", () => { renderClipChips(); renderClipList(); });
 
+  function clipArgsFor(key: string): Record<string, unknown> {
+    const meta = motionMetaCache.get(key);
+    const args: Record<string, unknown> = {};
+    if ((meta?.source === "glb" || meta?.source === "video") && meta.character) {
+      args.source = { kind: "glb", character: meta.character, key };
+    } else {
+      args.key = key;
+      const seconds = Number(secInput.value);
+      if (Number.isFinite(seconds) && seconds > 0) args.seconds = seconds;
+    }
+    return args;
+  }
+
+  async function addClipGroup(group: { base: string; rows: typeof fullMotionList }, primaryKey: string): Promise<boolean> {
+    const layoutItems = await loadMultiLayout(group.base);
+    const layoutByIndex = new Map<number, MultiLayoutItem>(
+      (layoutItems ?? []).map((item) => [item.index, item]),
+    );
+    const sourceRows = [...group.rows].sort((a, b) => {
+      const ax = layoutByIndex.get(multiIndex(a.key) ?? 0)?.sortX ?? (multiIndex(a.key) ?? 0);
+      const bx = layoutByIndex.get(multiIndex(b.key) ?? 0)?.sortX ?? (multiIndex(b.key) ?? 0);
+      return ax - bx;
+    });
+    const wanted = Math.min(sourceRows.length, MAX_MULTI_MEMBERS);
+    const rows = sourceRows.slice(0, wanted);
+    try {
+      const members = await stage.setMembers(wanted);
+      const outLines: string[] = [];
+      for (let i = 0; i < rows.length; i += 1) {
+        const member = members[i];
+        if (!member) continue;
+        const row = rows[i];
+        const meta = motionMetaCache.get(row.key);
+        if (meta?.baked && member.key === "soldier") {
+          await stage.switchCharacter("bodyMale").catch(() => undefined);
+        }
+        const layoutItem = layoutByIndex.get(multiIndex(row.key) ?? 0);
+        if (layoutItem) {
+          stage.setMemberTransform(member.id, {
+            x: layoutItem.x,
+            y: 0,
+            z: layoutItem.z,
+            rotationY: layoutItem.rotationY,
+          });
+        }
+        stage.selectMember(member.id);
+        const res = await stage.addMotionClip(clipArgsFor(row.key));
+        if (!res) throw new Error(tf("挂不上片段：{0}", row.key));
+        outLines.push(tf("{0} → 成员 {1}", row.label ?? row.key, i + 1));
+      }
+      if (layoutItems) stage.fitMembers();
+      const primaryIdx = rows.findIndex((r) => r.key === primaryKey);
+      if (primaryIdx >= 0 && members[primaryIdx]) stage.selectMember(members[primaryIdx].id);
+      selectedClipKey = primaryKey;
+      const secRow = clipList.querySelector<HTMLElement>(".ns-director-clip-on");
+      if (secRow) {
+        for (const n of clipList.children) n.classList.remove("ns-director-clip-on");
+        secRow.classList.add("ns-director-clip-on");
+      }
+      const warning = group.rows.length > wanted ? tf("（场上限 {0} 人，本组取前 {0} 条）", MAX_MULTI_MEMBERS) : "";
+      clipOut.replaceChildren(line(tf("已自动补齐到 {0} 人并挂上 {1} 条动作{2}", wanted, rows.length, warning), "ns-director-anim-line"));
+      for (const text of outLines) clipOut.appendChild(line(text, "ns-director-anim-line"));
+      void syncPlayback();
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      clipOut.replaceChildren(line(tf("多人动作自动挂失败：{0}", msg), "ns-director-anim-err"));
+      return false;
+    }
+  }
+
   async function addClip(pickKey?: string): Promise<void> {
     const key = pickKey ?? selectedClipKey;
     if (!key) { toast(t("先选一个动作")); return; }
     clipBtn.disabled = true;
     try {
+      const group = multiGroupOf(key);
+      if (group?.rows.length) {
+        await addClipGroup(group, key);
+        return;
+      }
       /* 判断走原语还是 GLB 路径 */
       const meta = motionMetaCache.get(key);
       /* soldier 的骨架带 Character 朝向节点（-90° 俯仰）+ bind 翻转，canonical 片段
@@ -356,18 +500,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
           return;
         }
       }
-      const args: Record<string, unknown> = {
-        seconds: Number(secInput.value) || undefined,
-      };
-
-      if (meta?.source === "glb" && meta.character) {
-        /* GLB 路径：传 source: { kind, character, key } */
-        args.source = { kind: "glb", character: meta.character, key };
-      } else {
-        /* 原语路径：传 key */
-        args.key = key;
-      }
-
+      const args = clipArgsFor(key);
       const res = await stage.hostCommands.dispatch("motion/clip", args);
       const d = res.data as { name?: string; duration?: number; loop?: boolean } | undefined;
       if (res.ok && d) {
