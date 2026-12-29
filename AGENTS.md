@@ -89,6 +89,106 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   恒定轨道只留首帧）② 数值四舍五入 ③ 去 `easing:null`。7 条合计 **~0.5MB**（抽稀前 4.9MB / keys 4 万→8 千）；
   sittingtalking 45s 是最长的一条（279KB）。实测重建误差 ≤0.499° / 0.99mm。新增动画注意别把抽稀关掉。
 
+## 视频导出动作（m2mr / Motion2MixamoRig，2026-12-28 接入）
+
+- **链路**：视频 →（外部 **m2mr**，[Motion2MixamoRig](https://github.com/MaxLiu22/Motion2MixamoRig)：
+  GVHMR 提骨架 + 重定向到 Mixamo 骨架）→ `mixamo_character.glb` → 本仓库烘成 canonical
+  `.clip.json` + `index.json`（与 `motion:bake` 同口径，共享 `scripts/clipBake.mjs`）。
+  真 reload 导演台页后新动作进「动作片段」面板，挂男女素体即播。视频动作默认**不循环**
+  （单次录制没做循环归一，`isCyclicalAnim` 那套启发式只适用于 Mixamo 包；`--cyclical` 显式标周期动作）。
+- **CLI**：`npm run motion:video -- --video <mp4> [--name 键] [--label 中文名] [--rig fbx]
+   [--m2mr 仓库dir] [--skeleton npz] [--device cpu|cuda|mps] [--detect-hands] [--out dir]`；
+   `--glb <mixamo_character.glb>` 跳过 m2mr 直接烘现成 GLB —— **Blender 路线**：m2mr 自带 Blender
+   扩展（N 面板跑同一条管线），在 Blender 里导出 glb 后走这个模式，本机不必装 Python 环境。
+   `--note <说明>` 把预处理口径写进 clip.json `source.note`（切镜裁段 / 平滑 / 关 foot-lock 等）。
+- **m2mr 不在本仓库**（Apache-2.0，Python 3.11+）：定位顺序 `--m2mr` > 环境变量 `M2MR_HOME` >
+  PATH 上的 `m2mr`；找不到时打印安装步骤（venv + `pip install -e .`，chumpy 要 `--no-build-isolation`）。
+  首次 run 自动下 ~5GB 权重（可先 `gvhmr download demo` 预下，env `GVHMR_CHECKPOINTS`/`GVHMR_BODY_MODELS`
+  指到 m2mr 仓库的 weights/ 与 assets/body_models）；SMPL-X（门控注册下载）按 m2mr README 放它仓库的
+  `assets/body_models/smplx/SMPLX_NEUTRAL.npz` —— 脚本预检早报链接，不等 m2mr preflight 跑一半。
+- **骨架 FBX 免 Adobe 账号**：`scripts/blender/export_mixamo_rig.py` 把 ybot.glb（CC0）转成
+  `Y_Bot.fbx` 进 m2mr `assets/mixamo/`。配方（实测 v7400）：骨骼/顶点组名加冒号
+  （mixamorigXxx → mixamorig:Xxx）+ **不做 transform_apply** —— Blender 导出器 Pose bind = BU 世界矩阵×100、
+  Lcl Translation 按 BU 原样写，Armature 的 0.01 恰被 ×100 抵消 → 落盘即 Mixamo 厘米口径
+  （apply 过反而错：Pose 线性部分 ×100 → verify_rest_fk 炸 ~171）。验证：`.scratch-verify/verify_rig.py`
+  （m2mr venv 跑 check_rig / rest_fk_err 5.3e-06 / rest_skin_err 8.8e-06）。
+- **速度**：CPU 提取 30s 片段首跑 ~8-15 分钟（权重已在后 ~3-5 分钟）；已带 `--no-preview` 跳预览视频。
+  中间产物（skeleton_motion.npz / glb / run.json）落 `.scratch-m2mr/<name>/`（gitignore）——
+  换骨架重烘用 `--skeleton <该目录>/skeleton_motion.npz` 跳过提取（几十秒）。
+- **坑：中文 / 特殊字符视频名直接炸 gvhmr**：gvhmr 把视频名当 Hydra override 传
+  （`video_name=<stem>`），CJK / 括号让词法器报 `LexerNoViableAltException`
+  （「6月15日(2).mp4」实测，preflight 全过、加载完 ckpt 才炸）。motionFromVideo 已内置：
+  名字不安全的视频自动复制为 `<产物目录>/<ASCII 下划线名>.mp4` 再交给 m2mr（溯源仍记原始名）。
+- **手机竖屏视频无 focal 元数据**：gvhmr 用对角 FOV 启发式（~43mm 等效），in-cam 深度会偏高
+  （~65%），但「Pose and bearing are unaffected」——骨骼旋转/朝向不受影响， hips 平移尺度可能偏大；
+  m2mr CLI 没暴露 --f_px/--f_mm，属上游行为，见 warning 即可。
+- **手指默认冻结，要 `--detect-hands`**：不开手部通道时 30 根手指骨整段 rest（clip 里是单键
+  identity 轨道、run.json `hands=null`），面板里「身体在跳手是死的」。手部通道依赖：MANO 注册
+  （mano.is.tue.mpg.de → `models/MANO_RIGHT.pkl` 放 m2mr `assets/body_models/mano/`，首跑自动转 npz）
+  + HaMeR 权重 ~2.7GB（UTexas 源自动下）。CPU 手检 ~17min/1063 帧。事后补手：
+  `m2mr run --skeleton <旧run>/skeleton_motion.npz --detect-hands --output-dir <新dir>`——**body cache
+  必须跟在新产物目录旁**（`<新dir>/cache/`，从旧 run 拷），否则 `find_body_cache` 报 FileNotFoundError；
+  烘回同名 clip 用 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键>`（updateMotionIndex
+  按 file 名替换，不增殖）。
+- **戴手套/遮挡的手：手部通道质量不可靠（2026-12-29 实测）**：黑纱手套下 HaMeR 的 MANO 拟合出
+  恒定握拳 + 手 frame 歪（带歪手腕）——源视频张手 gesture 在 GLB 里是拳头（Blender headless 渲 GLB
+  对比：`.scratch-verify/render_glb_frame.py`）。属输入质量而非管线 bug；裸手/浅色手套手部通道才可用。
+  处置：身体-only 版做默认（`dance`），手部版另存（`dance_hands`）面板 A/B。`--glb` 重烘用
+  `--source-video` 保溯源（via 推断 m2mr）、`--group` 覆盖分组（视频名一般不命中 Mixamo 组表）。
+- **单人预检是硬闸；带观众的舞台素材先糊观众区**：`check_video` 采样帧任何一帧 ≥2 人直接拒。
+  `scripts/blur_crowd.py --in <v> --out <mp4> --regions "x0,y0,x1,y1;…"` 把观众区降采样块状模糊
+  （默认倍率 14；中心主体不动、不改构图），处理后 `check_video` 过（千年的祈禱全身版实测：
+  两侧底部观众席糊掉即过）。模糊块碰到裙摆/飘带边缘无碍（网格不进烘焙）。
+- **手腕 90° 折断（2026-12-29 修，m2mr 本地 patch）**：所有视频 clip 的腕都被弯 90°（身体-only 也中招）。
+  根因在 m2mr `mixamo/retarget.py` 的 `_hand_rotation`：硬编码 `HAND_LOCAL_AXIS=[0,1,0]` 把 Hand 骨
+  local +Y aim 向 wrist→hand 方向，但 Y_Bot.fbx（源于 ybot.glb）的 Hand 骨 local +Y 是**掌面法线**
+  （T-pose 朝世界正上），与手指方向差 90° → 每帧多转 90°。源数据（skeleton_motion.npz 人类关节）腕角
+  中位 11°，是干净的。修法：从 67 骨 `ybot_rig` 实测 `child_offset_cm(Hand, HandMiddle1)` 作 rest 轴
+  传进 `retarget_one_frame(hand_axes=…)`（改 `animation.py` 两处 + `retarget.py` 三处）。
+  修后腕角 p50：streetdance 11.7°/11.2°、dance 14.5°/13.5°、orientalshow_full 21°（从 86-95° 降下）。
+  **m2mr 仓库是外部 clone（D:\Work\projects\Motion2MixamoRig）——重新克隆/升级后 patch 要重打**。
+  量化探针：`.scratch-verify/wrist_probe.mjs`（canonical clip，rest 6°）、`glb_wrist_probe.mjs`（源 GLB）。
+  只改重定向不需重提取：`m2mr run --video <原视频> --skeleton <旧run>/skeleton_motion.npz --output-dir <新dir> --no-preview`
+  （纯 numpy，12-22s/条，不走 GPU 窗口），再 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键> --source-video <原名>`。
+- **手指逐帧开/握跳变（2026-12-29 修，m2mr 本地 patch #2）**：HaMeR 单帧手指估计会在张开↔握拳间
+  逐帧闪（实测 R index2：15°→97°→21°→43°→90°→11° 前后帧互不相关）；原 Gaussian（σ=0.08s）把尖峰
+  平均成「半弯」，跟原视频手指差异大。修法：`hand_retarget.smooth_hand_pose` 在 Gaussian **前**加
+  5 帧 medoid 预滤（每侧每关节选窗口内「到其它样本角度距离和最小」的候选四元数；einsum 下标要
+  `'ikd,jkd->ijk'` 得 (w,w,15)，写错成 `'wid,wjd->wij'` 会静默算错）。修后 f30 张开 17-21° 对上
+  源帧、f150 微曲；bodyMale 导演台 t=1/3/5 截图与源帧吻合。平滑度：步进 2.5°/帧（原 2.7°）。
+  探针：`.scratch-verify/finger_mapping_check.mjs`（GLB 手指 anim 角度 vs npz hand_pose 角度，
+  验证映射忠实）。导演台 seek 验收：playwright 点行挂片段 → range slider 用 native setter+input
+  事件设 value（t 秒）→ 截图，bodyMale 默认素体即所见。
+- **源素材是 montage 拼贴 / 半身构图 → 身体跳变（2026-12-29 查「东方美女」跳变）**：
+  「歌舞秀·东方美女」源视频是 11 个硬切镜头拼的 20s 拼贴（帧差中位 9、切点帧差 37-56，
+  切点与骨架 spike 帧逐一对上）——GVHMR 逐帧估单人骨架，切点处骨架瞬移，重定向后就是
+  肉眼跳变；**这种 clip 不管怎么平滑都救不了，只能按镜头裁**。先
+  `python scripts/detectVideoCuts.py --in <v>` 看镜头结构，montage 只取最长连续镜头
+  （本例帧 212-456 = 8.1s）。半身构图（裙摆/裁切遮住腿）时腿步态是 SMPL 先验幻觉，
+  甩 60-80°/帧假踢腿：`python scripts/smoothSkeleton.py --in <npz> --out <npz> --frames A-B`
+  （腿关节 σ=3、其余 σ=1.5 逐关节高斯 + median 抗 spike + foot_contact moving average），
+  并加 m2mr `--no-foot-lock`——foot-lock 会把幻觉触地的脚拽回接触点（实测单帧修正 44cm）
+  在腿旋转上制造 snap（本例关后 quat 逐帧 max 80°→22°、p99 37.6→21.4）。
+  重烘带口径：`motion:video --glb <新dir>/mixamo_character.glb --name <键> --note <预处理说明>`
+  （note 进 clip.json source.note）。探针：`.scratch-verify/oriental_jitter_probe.py`、
+  `quat_spike_compare.py`、`oriental_cut_detect.py`；旧 20s 拼贴版备份
+  `.scratch-verify/orientalshow_clip_montage_backup.json`。
+- **GPU 跑法**：`.venv-gpu`（system-site 借到全局 Python313 的 torch+cu132，CUDA True）+
+  neolab `engine/scripts/harness/gpu_window.py --hold-down -- powershell -NoProfile -File <脚本>.ps1`
+  （窗口期 unload Strata 腾整卡，会话必须静默；**ps1 必须 UTF-8 带 BOM**，否则 PS5.1 按 ANSI 读会把
+  CJK 路径乱码 + 吞换行导致 `$env:M2MR_BIN` 失效；脚本里 `Write-Output` 返回值的函数日志用 `Write-Host`）。
+  GPU 提取 1133 帧+手部只要 64s（CPU ~25 分钟）。
+- **单位口径**：GLB 源按 character.js 同源 `unitComp = 1/髖骨世界缩放`（ybot 谱系 0.01→100；米制
+  导出→1）；FBX 源仍按髖骨 rest 世界高度推（Mixamo FBX 各文件 cm/dm 不一）。两者都落到
+  「局部位置单位/米」，跨源换算由 makeGlbClip 统一做。
+- **骨架边界同 FBX 烘焙**：canonical 目标 = bodyMale；soldier 被动画面板拦截（baked 条目带 baked 标）。
+  m2mr GLB 骨骼名归一与 Mixamo 相同（`mixamorig:xxx` → `mixamorigXxx`）；缺 Hips 显式拒（非 Mixamo 骨架，
+  不静默烘废 clip）。
+- **共享烘焙库 `scripts/clipBake.mjs`**：polyfill / loadCanonicalTarget / loadGlbPack / loadFBXPack /
+  pickMainAnimation / decimateKeyframes / compressClip / bakeSourceToClipJson / writeClipFile /
+  updateMotionIndex —— 两个烘焙脚本都 import 它，**改烘焙口径只改这一处**；判据在
+  `tests/motionVideo.test.mjs`（ybot.glb 烘进临时目录验全链路，不需 m2mr / host 构建）。
+
 ## 素体 / 动画 rig 边界与角色切换（2026-12-28 踩过一轮）
 
 - **rig 边界**：canonical clip（预烘 .clip.json）的目标 rig 是**男女素体 bodyMale/bodyFemale**，

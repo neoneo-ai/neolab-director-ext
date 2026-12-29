@@ -130,6 +130,7 @@ FBX 原件（Waving / Pointing / Punching Bag / Boxing / Sitting Idle / Sitting 
 | 产物 | 上游文件 | 授权 | 说明 |
 |---|---|---|---|
 | `motion/<key>.clip.json` + `motion/index.json` | 同名 Mixamo FBX（mixamo.com，Adobe 账号下载） | Mixamo（原始资源仅限个人使用） | 新增动画：自行从 mixamo.com 下载 FBX 放 `lib/public/models/`，跑 `npm run motion:bake` 重新生成（脚本会重写 `index.json`） |
+| `motion/<key>.clip.json`（视频来源） | 用户自备视频 + [Motion2MixamoRig](https://github.com/MaxLiu22/Motion2MixamoRig)（Apache-2.0；GVHMR 权重 + SMPL-X 门控模型）重定向到 Mixamo 骨架后的派生骨骼轨道 | 同上行（Mixamo 骨架）+ SMPL-X 非商用（用户自取；视频 / 权重 / SMPL-X 均不入库） | `npm run motion:video`（`scripts/motionFromVideo.mjs`）生成；m2mr 的 Blender 扩展导出件走 `--glb` 模式。中间产物落 `.scratch-m2mr/`（gitignore） |
 
 > 入库的是**派生数据**（骨骼轨道），不含任何原始网格/贴图。Mixamo 对原始资源的再分发有限制，
 > 对外分发产物前请按自家口径确认授权；`motion/` 不再进 `.gitignore`（与 ch38/ch07 的本地导入

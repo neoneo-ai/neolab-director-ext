@@ -2,6 +2,66 @@
   "version": 1,
   "clips": [
     {
+      "file": "orientalshow.clip.json",
+      "key": "orientalshow_glb",
+      "label": "歌舞秀·东方美女",
+      "group": "动态",
+      "cyclical": false,
+      "character": "orientalshow",
+      "duration": 8.133,
+      "tracks": 68
+    },
+    {
+      "file": "orientalshow_full.clip.json",
+      "key": "orientalshow_full_glb",
+      "label": "歌舞秀·千年祈祷·全身",
+      "group": "动态",
+      "cyclical": false,
+      "character": "orientalshow_full",
+      "duration": 37.733,
+      "tracks": 68
+    },
+    {
+      "file": "dance_hands.clip.json",
+      "key": "dance_hands_glb",
+      "label": "舞蹈·含手部",
+      "group": "动态",
+      "cyclical": false,
+      "character": "dance_hands",
+      "duration": 35.4,
+      "tracks": 68
+    },
+    {
+      "file": "streetdance.clip.json",
+      "key": "streetdance_glb",
+      "label": "街舞·户外",
+      "group": "动态",
+      "cyclical": false,
+      "character": "streetdance",
+      "duration": 19.967,
+      "tracks": 68
+    },
+    {
+      "file": "chocolate.clip.json",
+      "key": "chocolate_glb",
+      "label": "朱古力",
+      "group": "动态",
+      "cyclical": false,
+      "character": "chocolate",
+      "duration": 7.833,
+      "tracks": 68
+    },
+    {
+      "file": "dance.clip.json",
+      "key": "dance_glb",
+      "label": "舞蹈",
+      "group": "动态",
+      "cyclical": false,
+      "character": "dance",
+      "duration": 35.4,
+      "tracks": 68
+    },
+    {
       "file": "aerial-evade.clip.json",
       "key": "aerial-evade_glb",
       "label": "空中规避",

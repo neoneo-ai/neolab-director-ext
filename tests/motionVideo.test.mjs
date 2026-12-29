@@ -1,0 +1,127 @@
+/**
+ * motionVideo.test.mjs —— 视频→动作烘焙链路判据（scripts/clipBake.mjs 共享库 + motionFromVideo 口径）。
+ * 跑法：node --test tests/motionVideo.test.mjs（纯 Node + 仓库内 GLB，不需 host 构建 / m2mr）。
+ *
+ * 不覆盖：m2mr 子进程本身（外部 Python 管线，机器上未装时无法跑）——
+ * 本文件保的是「GLB 进来 → canonical .clip.json 出去」这段确定性烘焙。
+ */
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  bakeSourceToClipJson, clipKeyOf, decimateKeyframes, loadCanonicalTarget,
+  loadGlbPack, pickMainAnimation, updateMotionIndex, writeClipFile,
+} from '../scripts/clipBake.mjs'
+
+const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+const modelsDir = path.join(repoRoot, 'lib', 'public', 'models')
+const ybotGlb = path.join(modelsDir, 'ybot.glb')
+
+test('clipKeyOf：去扩展名 / 小写 / 去空白与非法字符', () => {
+  assert.equal(clipKeyOf('Sitting Idle.fbx'), 'sittingidle')
+  assert.equal(clipKeyOf('dance video 2.mp4'), 'dancevideo2')
+  assert.equal(clipKeyOf('mixamo_character.glb'), 'mixamo_character')
+  assert.equal(clipKeyOf('a-b_c.fbx'), 'a-b_c')
+  assert.equal(clipKeyOf(''), '')
+})
+
+test('pickMainAnimation：滤空 tracks 与 <0.3s 姿势捕获，取最长', () => {
+  const mk = (name, duration, trackCount) => ({ name, duration, tracks: new Array(trackCount).fill({}) })
+  assert.equal(pickMainAnimation([mk('Take 001', 3, 0), mk('mixamo.com', 2, 54)]).name, 'mixamo.com')
+  assert.equal(pickMainAnimation([mk('sad_pose', 0.06, 201), mk('walk', 0.97, 201)]).name, 'walk')
+  assert.equal(pickMainAnimation([mk('a', 5, 3), mk('b', 9, 3)]).name, 'b')
+  assert.equal(pickMainAnimation([]), null)
+  assert.equal(pickMainAnimation(undefined), null)
+})
+
+test('decimateKeyframes：恒定轨道只留首帧；线性轨道只留首尾', () => {
+  const constQ = Array.from({ length: 10 }, (_, i) => ({ time: i * 0.1, value: [0, 0, 0, 1] }))
+  assert.equal(decimateKeyframes(constQ, 'quaternion').length, 1)
+
+  const linPos = Array.from({ length: 11 }, (_, i) => ({ time: i * 0.1, value: [i * 0.01, 0, 0] }))
+  const out = decimateKeyframes(linPos, 'position')
+  assert.equal(out.length, 2)
+  assert.equal(out[0].value[0], 0)
+  assert.equal(out[1].value[0], 0.1)
+})
+
+test('loadGlbPack：ybot → 骨骼 / unitComp≈100 / 单动画改名 / rest 快照', async () => {
+  const pack = await loadGlbPack(ybotGlb, { key: 'ybot' })
+  assert.ok(pack.bones.length > 50, `骨骼数 ${pack.bones.length}`)
+  /* ybot：Armature scale 0.01 → unitComp = 1/0.01 = 100（character.js 同口径） */
+  assert.ok(pack.unitComp > 90 && pack.unitComp < 110, `unitComp ${pack.unitComp}`)
+  assert.equal(pack.animations.length, 1)
+  assert.equal(pack.animations[0].name, 'ybot')
+  assert.ok(pack.sourceAnimName, '保留源动画原名')
+  assert.notEqual(pack.sourceAnimName, 'ybot')
+  assert.ok(pack.restQuats.size > 50)
+})
+
+test('loadGlbPack：缺 Hips 的 GLB 显式报错（不是 Mixamo 骨架）', async () => {
+  /* 静态道具 GLB（无骨骼）走错误路：显式拒，不静默烘出废 clip */
+  const prop = path.join(modelsDir, 'props', 'axe_wood.glb')
+  if (!fs.existsSync(prop)) return /* 缺件跳过，不当失败 */
+  await assert.rejects(() => loadGlbPack(prop, { key: 'axe' }), /Hips/)
+})
+
+test('烘焙全链路：ybot 动画 → canonical clip（米制 + 四元数轨道 + 压缩舍入）+ index 合并', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clipbake-'))
+  const pack = await loadGlbPack(ybotGlb, { key: 'ybot' })
+  const target = await loadCanonicalTarget(modelsDir)
+  const baked = bakeSourceToClipJson(pack, target, 'ybot')
+  assert.ok(baked, 'makeGlbClip 出 clip')
+  const { out, clip } = baked
+  assert.ok(clip.duration > 0.3, `时长 ${clip.duration}`)
+  assert.ok(Array.isArray(clip.tracks) && clip.tracks.length > 10)
+
+  /* 单位：ybot 厘米局部（hips y≈100）→ canonical 米制（hips y≈1） */
+  const hipsPos = clip.tracks.find((t) => t.bone === 'Hips' && t.channel === 'position')
+  assert.ok(hipsPos, 'Hips position 轨道在')
+  for (const k of hipsPos.keys) {
+    assert.ok(k.value[1] > 0.2 && k.value[1] < 2, `hips y 应在米制区间：${k.value[1]}`)
+  }
+  assert.ok(clip.tracks.some((t) => t.bone === 'Hips' && t.channel === 'quaternion'), 'Hips 四元数轨道在')
+
+  /* 压缩舍入：时间 ≤4 位小数、值 ≤5 位小数（JSON 字符串口径） */
+  for (const t of clip.tracks) {
+    for (const k of t.keys) {
+      assert.ok(!/^-?\d*\.\d{5,}/.test(String(k.time)), `time 超 4 位小数：${k.time}`)
+      for (const v of k.value) {
+        assert.ok(!/^-?\d*\.\d{6,}/.test(String(v)), `value 超 5 位小数：${v}`)
+      }
+    }
+  }
+  assert.equal(out.source.type, 'glb')
+  assert.equal(out.source.character, 'ybot')
+
+  /* 落盘 + index 合并：新条目在前、旧条目保留、同名替换 */
+  fs.writeFileSync(path.join(tmp, 'index.json'), JSON.stringify({
+    version: 1,
+    clips: [{ file: 'old.clip.json', key: 'old_glb', label: '旧', group: '其他', cyclical: false, character: 'old', duration: 1, tracks: 2 }],
+  }, null, 2))
+  const sizeKb = writeClipFile(tmp, 'ybot.clip.json', out)
+  assert.ok(sizeKb > 0)
+  assert.ok(fs.existsSync(path.join(tmp, 'ybot.clip.json')))
+
+  let clips = updateMotionIndex(tmp, [{
+    file: 'ybot.clip.json', key: 'ybot_glb', label: 'Y Bot', group: '其他',
+    cyclical: false, character: 'ybot', duration: Number(clip.duration.toFixed(3)), tracks: clip.tracks.length,
+  }])
+  assert.equal(clips.length, 2)
+  assert.equal(clips[0].file, 'ybot.clip.json')
+  assert.equal(clips[1].file, 'old.clip.json')
+
+  clips = updateMotionIndex(tmp, [{
+    file: 'ybot.clip.json', key: 'ybot_glb', label: 'Y Bot', group: '其他',
+    cyclical: false, character: 'ybot', duration: 9.9, tracks: 1,
+  }])
+  assert.equal(clips.length, 2, '同名替换不增殖')
+  assert.equal(clips.find((c) => c.file === 'ybot.clip.json').duration, 9.9)
+
+  const parsed = JSON.parse(fs.readFileSync(path.join(tmp, 'index.json'), 'utf8'))
+  assert.equal(parsed.version, 1)
+  assert.equal(parsed.clips.length, 2)
+})

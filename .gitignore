@@ -6,3 +6,5 @@ node_modules/
 scripts/blender/scenes/out/
 scripts/blender/scenes/__pycache__/
 scripts/blender/out/
+.scratch-m2mr/
+.scratch-verify/

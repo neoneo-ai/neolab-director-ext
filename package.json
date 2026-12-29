@@ -10,7 +10,8 @@
     "test:prepare": "tsc -p tsconfig.host.json && tsc -p tsconfig.test.json",
     "typecheck": "tsc --noEmit -p tsconfig.host.json && tsc --noEmit -p tsconfig.json",
     "ext:reload": "node scripts/ext-reload.mjs",
-    "motion:bake": "node scripts/bakeMotionClips.mjs"
+    "motion:bake": "node scripts/bakeMotionClips.mjs",
+    "motion:video": "node scripts/motionFromVideo.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"
