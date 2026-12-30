@@ -173,12 +173,31 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   量化探针：`.scratch-verify/wrist_probe.mjs`（canonical clip，rest 6°）、`glb_wrist_probe.mjs`（源 GLB）。
   只改重定向不需重提取：`m2mr run --video <原视频> --skeleton <旧run>/skeleton_motion.npz --output-dir <新dir> --no-preview`
   （纯 numpy，12-22s/条，不走 GPU 窗口），再 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键> --source-video <原名>`。
-- **手掌方向（2026-12-29 修，m2mr 本地 patch #4）**：旧 `_hand_rotation` 只把手腕→手指方向 aim 到
-  Mixamo Hand 的 rest 轴上，手掌 twist 没约束；视频里手掌朝大腿/朝前时，烘出来仍会拧成拳心歪。
-  修法：有 `hand_pose` 时读 MANO 腕部全局旋转，通过 `hand_retarget` 实测的 MANO→Mixamo basis
-  同时锁定 Finger / Lateral 两根轴，让 palm normal 跟着源动作走。重烘不需要重跑 HaMeR，只重跑
-  `m2mr run --skeleton <hand skeleton> --output-dir head2_hands_* --no-preview --device cpu`，
-  再 `node .scratch-verify/rebake_head_all.mjs`。
+- **手掌方向（2026-12-30 真修，m2mr 本地 patch #6；旧 #4/#5 作废）**：
+  旧 #4/#5 把 `hands.pose[frame, side, 0]` 当「MANO 腕部全局旋转」——误读：npz 的 `hand_pose` 只存
+  15 个手指关节父相对旋转，**index 0 是 index1 指节**；HaMeR head 真正的腕部 `global_orient` 在
+  `hamer.py::predict` 只取 `params["hand_pose"]` 被丢了 → 掌向从来没跟源动作走（实测 9.0s 左手 /
+  9.5s 两只都翻）。#4/#5 的 basis/去闩/翻 lateral 符号都建立在这个误读上，已废弃（C 补丁的「带手数据
+  手骨不过闩」保留无害）。
+  修法：① `hamer.py::predict` 同时返回 `params["global_orient"]`（左手同样 `_MIRROR@R@_MIRROR`）→
+  npz `hand_orient (F,2,3,3)`；`detect_on_cache` 另存 `hand_cam_to_world (3,3)` = 缓存
+  `hmr4d_results.pt` 里 `gl.global_orient[0] @ ic.global_orient[0]^T`（静态相机，同 gvhmr
+  `_world_transl_from_incam` 口径；本片约 diag(−1,−1,1)）。② `hand_retarget.py` 读出并同口径好平滑，
+  `human_motion.py` 读 `hand_cam_to_world`。③ `retarget.py::_hand_rotation`：
+  `D = R_BODY_ALIGN @ R_c2w @ Q_cam`，`A=_mano_frame(template, side)`，`B=c@A`，
+  `frame_anim_from_axes(bone, parent_r, B[:,0], B[:,1], D@A[:,0], D@A[:,1])`；无 orient 的旧 npz
+  仍走 index1 兜底。④ 重跑：把骨架去掉 hand_* 键、cache 放到骨架旁（`<dir>/cache/<clip>/` 里有
+  `0_input_video.mp4, preprocess/{vitpose.pt,bbx.pt}, hmr4d_results.pt`），
+  `m2mr run --skeleton <无手npz> --detect-hands --output-dir <dir>/run --no-preview --device cuda`
+  （`.venv-gpu` 是 editable 装，改源码即生效；GPU 实测 chaotian 468 帧 26s / dance 1063 帧 100s）。
+  新产物 `head3_hands_p{1,2,3}/run`、`head3_dance_hands/run`、`head3_taitong_p{1,2}/run`；重烘
+  `rebake_chaotian_hands_g.mjs` / `rebake_dance_hands_g.mjs` / `rebake_taitongliao_layout_g.mjs`。
+  ⑤ **掌法线约定（探针必须按这个）**：bodyMale rest 局部帧 identity，**左右两只手掌心法线都是局部 −Y**
+  （T-pose 掌心朝下）；`_hand_frame` 的 e3 列 = cross(along,lat) 是「左手掌、右手背」——别拿 e3 当
+  双手掌法线（上一轮 9.5s 误判就是右手用了 +Y）。几何可验证：`geom_palm_probe.mjs`（由骨骼世界位置
+  算 cross 标定：Left 掌心=+cross，Right=−cross）只认几何，不认局部轴约定。
+  验收：导演台 bodyMale 9.0s 手背朝镜头（视频同）、9.5s 手在头两侧手指探入发间（视频同）；
+  对比图 `chaotian_frames/final_cmp_stage_90_95.png`、`stage3_t95_male.png`。
 - **手指逐帧开/握跳变（2026-12-29 修，m2mr 本地 patch #2）**：HaMeR 单帧手指估计会在张开↔握拳间
   逐帧闪（实测 R index2：15°→97°→21°→43°→90°→11° 前后帧互不相关）；原 Gaussian（σ=0.08s）把尖峰
   平均成「半弯」，跟原视频手指差异大。修法：`hand_retarget.smooth_hand_pose` 在 Gaussian **前**加

@@ -206,7 +206,7 @@
 .ns-director-chip:hover { background: var(--ns-field-hover, #222); border-color: var(--ns-accent, #4a9eff); }
 
 .ns-director-chip-on {
-    border-color: var(--ns-accent, #4a9eff);
+    border-color: transparent;
     background: var(--ns-primary-soft, #1d2733);
     color: var(--ns-accent, #4a9eff);
 }
@@ -388,6 +388,15 @@
 
 .ns-director-clip-label { flex: 1; min-width: 0; }
 
+/* 成员行单行：成员号 + 基座下拉 + 隐藏钮；下拉吃掉剩余宽、成员号不折行
+   （select 固有宽度宽，早期同行把标签挤成一字一行——故标签 nowrap 且不吃 flex） */
+.ns-director-member-row .ns-director-clip-label { flex: 0 0 auto; white-space: nowrap; }
+.ns-director-member-row .ns-director-select { flex: 1; min-width: 0; }
+
+/* 纯图标钮：钮面只有图标，收窄内边距；隐藏态的 eye 钮压暗表状态 */
+.ns-director-icon-btn { padding: 5px 7px; }
+.ns-director-btn-off { opacity: 0.45; }
+
 /* 列表内的组头分隔（按组排序后的分区标题） */
 .ns-director-clip-head {
     padding: 5px 6px 2px;
@@ -413,8 +422,12 @@
 
 .ns-director-clip-row:hover { background: var(--ns-hover, #242424); }
 
+/* 选中态与类别标签 chip-on 同色系：软底 + accent 字，不带边框 / 描边 */
 .ns-director-clip-on,
-.ns-director-clip-on:hover { background: var(--ns-accent, #4a9eff); color: #0b1220; }
+.ns-director-clip-on:hover {
+    background: var(--ns-primary-soft, #1d2733);
+    color: var(--ns-accent, #4a9eff);
+}
 
 /* 卡片包一层：套用钮 + 手动质量标钮 / 选择框（钮中钮不合法，做兄弟绝对定位）。
    包层用普通块、不用 flex —— flex 包层会把网格 auto 行高量塌到 min（96px），

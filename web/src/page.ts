@@ -12,7 +12,8 @@ import "./i18n-ext";
 import { el, EXT, onPageLeave, t, tf, toast } from "./ext";
 import { startAgentBridge } from "./agent-bridge";
 import { DIRECTOR_STATUS_POLL_MS } from "./context";
-import { btn, group, row, sel, field } from "./widgets";
+import { btn, group, row, sel, field, onPopShow } from "./widgets";
+import { createMemberList } from "./members";
 import { createChrome } from "./chrome";
 import { createPropsPanel } from "./props";
 import { applyLibEntry, createPosePanel, loadPoseIndex } from "./pose";
@@ -65,31 +66,6 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
 
   // ── 调度：加 / 减角色（stage.addMember / removeMember / members）──
   // 键名 = 3d-pose-art 的素体键，都是宿主 /director-models/ 伺服得到的标准基座。
-  const castOptions = [
-    { value: "bodyMale", label: t("标准男") },
-    { value: "bodyFemale", label: t("标准女") },
-    { value: "ybot", label: "Y Bot" },
-    /* soldier 不进可选列表（2026-12-28）：骨架带 Character 朝向节点 + bind 翻转，
-       canonical 片段朝向错乱；characterOptions() 同口径过滤，老场景仍能加载 */
-  ];
-  let castKey = "bodyMale";
-  /* 素体下拉 = 当前角色的素体：换档就换当前素体的模型（switchCharacter），
-   * 不是只「记下来给下次加角色用」—— 旧行为只记不换，换角色只能加+减绕路 */
-  const castSel = sel(castOptions, castKey, (v) => {
-    castKey = v;
-    void (async () => {
-      try {
-        await stage.ready;
-        const act = stage.memberTransforms().find((m) => m.active);
-        if (act && act.key === v) return;
-        await stage.switchCharacter(v);
-        refreshCount();
-      } catch (exc) {
-        toast(String(exc instanceof Error ? exc.message : exc));
-      }
-    })();
-  });
-  castSel.title = t("换素体 = 直接换当前角色的模型（场上仍一个人）；要多人用「加角色」，成员卡可点选切换");
   // 外观 / 环境档：库的 look（暗场 / 摄影棚 / HDRI 等），从 meta/list 现读，宿主不复刻定义。
   const lookSel = sel([{ value: "", label: t("外观") }], "", (v) => { if (v) void stage.applyLook(v); });
   async function loadLooks(): Promise<void> {
@@ -104,31 +80,13 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     } catch { /* 读不到就留一个空档 */ }
   }
   const countEl = el("span", { class: "ns-director-status", text: t("场上 1 人") });
-  // 成员卡行：多人时点卡 = 切当前角色（selectMember）；单人时隐藏（下拉框已够）。
-  const memberRow = el("div", { class: "ns-director-row" });
+  // 成员菜单（共用组件 members.ts）：逐行 ● 当前 / 换基座 / 显隐，点行切当前角色。
+  const memberList = createMemberList(stage);
   const refreshCount = (): void => {
     try {
       const list = stage.memberTransforms();
       countEl.textContent = tf("场上 {0} 人", list.length);
-      const act = list.find((m) => m.active) ?? list[0];
-      if (act) {
-        if ([...castSel.options].some((o) => o.value === act.key)) castSel.value = act.key;
-        castKey = act.key;
-      }
-      memberRow.replaceChildren(
-        ...list.map((m, i) => {
-          const label = castOptions.find((o) => o.value === m.key)?.label ?? m.key;
-          return btn(m.active ? `● ${label} ${i + 1}` : `${label} ${i + 1}`, "", () => {
-            try {
-              stage.selectMember(m.id);
-              refreshCount();
-            } catch (exc) {
-              toast(String(exc instanceof Error ? exc.message : exc));
-            }
-          });
-        }),
-      );
-      memberRow.style.display = "";
+      memberList.refresh();
     } catch {
       /* 未就绪：保持上一帧 */
     }
@@ -136,7 +94,7 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   const addBtn = btn(t("加角色"), "plus", async () => {
     try {
       await stage.ready;
-      await stage.addMember(castKey);
+      await stage.addMember();
       refreshCount();
     } catch (exc) {
       toast(String(exc instanceof Error ? exc.message : exc));
@@ -175,8 +133,9 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
     btn(t("右移"), "", () => nudgeMember(STEP, 0)),
     btn(t("前移"), "", () => nudgeMember(0, -STEP)),
     btn(t("后移"), "", () => nudgeMember(0, STEP)),
-    btn(t("左转"), "", () => nudgeMember(0, 0, -ROT_STEP)),
-    btn(t("右转"), "", () => nudgeMember(0, 0, ROT_STEP)),
+    /* 左/右以角色自身为准：rotation.y 正 = 转向角色自己的左（forward +Z → 自身左 +X） */
+    btn(t("左转"), "", () => nudgeMember(0, 0, ROT_STEP)),
+    btn(t("右转"), "", () => nudgeMember(0, 0, -ROT_STEP)),
   );
 
   // ── 参考图平面（D10）：上传描图板。data 模式内嵌 dataURL（>4M 库会拒）。 ──
@@ -230,12 +189,14 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
 
   const popCast = chrome.popPanel({ key: "cast", label: t("角色"), iconKey: "user", side: "left" });
   popCast.append(
-    group(t("素体"), row(castSel), memberRow, row(addBtn, removeBtn), row(countEl, subjectsBtn)),
+    group(t("素体"), memberList.el, row(addBtn, removeBtn), row(countEl, subjectsBtn)),
     group(t("外观"), row(lookSel, matBtn)),
     group(t("走位"), moveRow),
     group(t("参考图"), refFile, row(refClearBtn, refCount)),
     group(t("编辑"), row(undoBtn, redoBtn)),
   );
+  /* 开角色弹窗对一次账：成员数可能在画布上 / 别的面板里变过 */
+  onPopShow(popCast, () => refreshCount());
 
   // ── 机位：fov 滑杆 + 重置视角（stage.camera / orbit）──
   const fovInput = el("input", {

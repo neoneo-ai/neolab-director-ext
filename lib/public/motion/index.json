@@ -2,6 +2,39 @@
   "version": 1,
   "clips": [
     {
+      "file": "dance_hands.clip.json",
+      "key": "dance_hands_glb",
+      "label": "舞蹈·含手部",
+      "group": "舞蹈",
+      "cyclical": false,
+      "character": "dance_hands",
+      "duration": 15,
+      "tracks": 68,
+      "via": "m2mr"
+    },
+    {
+      "file": "taitongliao_p1_hands.clip.json",
+      "key": "taitongliao_p1_hands_glb",
+      "label": "太痛了 #1",
+      "group": "舞蹈",
+      "cyclical": false,
+      "character": "taitongliao_p1_hands",
+      "via": "m2mr",
+      "duration": 15,
+      "tracks": 68
+    },
+    {
+      "file": "taitongliao_p2_hands.clip.json",
+      "key": "taitongliao_p2_hands_glb",
+      "label": "太痛了 #2",
+      "group": "舞蹈",
+      "cyclical": false,
+      "character": "taitongliao_p2_hands",
+      "via": "m2mr",
+      "duration": 15,
+      "tracks": 68
+    },
+    {
       "file": "chaotian3renzu_p1_hands.clip.json",
       "key": "chaotian3renzu_p1_hands_glb",
       "label": "超甜三人组 #1 含手部",
@@ -30,17 +63,6 @@
       "group": "舞蹈",
       "cyclical": false,
       "character": "chaotian3renzu_p3_hands",
-      "duration": 15,
-      "tracks": 68,
-      "via": "m2mr"
-    },
-    {
-      "file": "dance_hands.clip.json",
-      "key": "dance_hands_glb",
-      "label": "舞蹈·含手部",
-      "group": "舞蹈",
-      "cyclical": false,
-      "character": "dance_hands",
       "duration": 15,
       "tracks": 68,
       "via": "m2mr"

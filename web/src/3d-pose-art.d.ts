@@ -168,11 +168,15 @@ declare module "3d-pose-art" {
     resolveIKRoute(bone: string): unknown;
     boneByShortName(name: string): unknown;
     groundPose(): unknown;
-    /** 删画布上当前选中的一样东西：点中的物体优先，没物体选中时删当前素体（只剩一个不删）。
+    /** 删画布上当前选中的一样东西：点中的物体优先，没物体选中时删当前素体（可删到空场：不要人物的纯布景镜头）。
      *  返回 true = 删掉了，调用方该吃掉这个按键（Delete / Backspace 由宿主页面绑）。 */
     deleteSelected(): boolean;
     /** 走位（D8）：读 / 改每个角色的位置与朝向。layout() 会按人数重排 x，故「排完再改」。 */
-    memberTransforms(): Array<{ id: number; key: string; x: number; y: number; z: number; rotationY: number; active: boolean }>;
+    memberTransforms(): Array<{ id: number; key: string; x: number; y: number; z: number; rotationY: number; active: boolean; visible: boolean }>;
+    /** 单成员显隐：隐藏 = 该角色 holder 不可见且拾取跳过；与全场 setSubjectsVisible 独立。 */
+    setMemberVisible(id: string | number, on: boolean): boolean;
+    /** 按 id 删成员（多人裁人）：与 removeMember 同清理口径；删非活动实例不动当前角色。 */
+    removeMemberById(id: string | number): boolean;
     setMemberTransform(id: string | number, patch: { x?: number; y?: number; z?: number; rotationY?: number }): { id: number; x: number; y: number; z: number; rotationY: number };
     fitMembers(): { x: number; z: number; width: number } | null;
     /** 座位自动落座：给第 id 个（或下标）成员套姿态预设——setMemberTransform 摆到位后套坐姿用。 */

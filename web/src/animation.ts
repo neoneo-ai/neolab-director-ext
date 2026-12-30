@@ -14,6 +14,7 @@
  */
 import { EXT, el, onPageLeave, t, tf, toast } from "./ext";
 import { btn, group, onPopShow, row, sel } from "./widgets";
+import { createMemberList } from "./members";
 import { prepRefFrames } from "./camera";
 import type { StageController } from "3d-pose-art";
 
@@ -343,11 +344,21 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       .sort((a, b) => groupRank(groupOf(a)) - groupRank(groupOf(b)) || a.label.localeCompare(b.label, "zh"));
     const nodes: HTMLElement[] = [];
     let curGroup = "";
+    const seenGroups = new Set<string>();
     for (const m of filtered) {
       const g = groupOf(m);
       if (g !== curGroup) {
         curGroup = g;
         nodes.push(el("div", { class: "ns-director-clip-head", text: g }));
+      }
+      /* 多人组只留一条：同 base + 变体的成员行折进首行（点它仍走 multiGroup 整组铺人挂载） */
+      const grp = multiGroupOf(m.key);
+      let rowLabel = m.label;
+      if (grp) {
+        const gid = `${grp.base}|${multiVariant(m.key) ?? ""}`;
+        if (seenGroups.has(gid)) continue;
+        seenGroups.add(gid);
+        rowLabel = `${m.label.replace(/\s*#\d+\s*/, "")}（${grp.rows.length} 人）`;
       }
       /* 周期标记：原语用 cycle，GLB 用 cyclical */
       const isCyclical = m.cycle ?? m.cyclical ?? false;
@@ -372,7 +383,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
         class: "ns-director-clip-row" + (m.key === selectedClipKey ? " ns-director-clip-on" : ""),
         attrs: { role: "button", tabindex: "0", title: m.key },
       }, [
-        el("span", { class: "ns-director-clip-label", text: `${m.label}${sourceTag}${isCyclical ? "（循环）" : ""}` }),
+        el("span", { class: "ns-director-clip-label", text: `${rowLabel}${sourceTag}${isCyclical ? "（循环）" : ""}` }),
         playBtn,
       ]) as HTMLElement;
       playBtn.onclick = (e) => {
@@ -386,6 +397,27 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     }
     clipList.replaceChildren(...nodes);
     syncPlayGlyphs();
+  }
+
+  /* ── 成员列表：共用组件（members.ts）——场上角色逐行（● = 当前），行内换基座 / 显隐；
+     多人组铺人、显隐、裁人之后都要 refresh 对账。 ── */
+  const memberList = createMemberList(stage);
+
+  /* 多人 → 单人：挂单人片段时裁回 1 人（保留当前角色）。只裁「多人组铺进来的」成员
+     （lastGroupMemberIds）——手动「加角色」加的是用户有意摆的场，不动。
+     removeMember 只删活动的那个，裁人得点 id。裁完对账成员列表。 */
+  let lastGroupMemberIds = new Set<number>();
+  function trimMembersToSingle(): void {
+    try {
+      const list = stage.memberTransforms();
+      const keep = list.find((m) => m.active) ?? list[0];
+      for (const m of list) {
+        if (keep && m.id === keep.id) continue;
+        if (!lastGroupMemberIds.has(m.id)) continue;
+        stage.removeMemberById(m.id);
+      }
+    } catch { /* 未就绪：不动场 */ }
+    memberList.refresh();
   }
 
   async function loadMotionVocab(): Promise<void> {
@@ -435,6 +467,8 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     const rows = sourceRows.slice(0, wanted);
     try {
       const members = await stage.setMembers(wanted);
+      /* 本组铺进来的成员 id：切单人片段时只裁这批（手动「加角色」的不动） */
+      lastGroupMemberIds = new Set(members.map((m) => Number(m.id)));
       const outLines: string[] = [];
       for (let i = 0; i < rows.length; i += 1) {
         const member = members[i];
@@ -470,11 +504,13 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       const warning = group.rows.length > wanted ? tf("（场上限 {0} 人，本组取前 {0} 条）", MAX_MULTI_MEMBERS) : "";
       clipOut.replaceChildren(line(tf("已自动补齐到 {0} 人并挂上 {1} 条动作{2}", wanted, rows.length, warning), "ns-director-anim-line"));
       for (const text of outLines) clipOut.appendChild(line(text, "ns-director-anim-line"));
+      memberList.refresh();
       void syncPlayback();
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       clipOut.replaceChildren(line(tf("多人动作自动挂失败：{0}", msg), "ns-director-anim-err"));
+      memberList.refresh();
       return false;
     }
   }
@@ -505,6 +541,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       const d = res.data as { name?: string; duration?: number; loop?: boolean } | undefined;
       if (res.ok && d) {
         clipOut.replaceChildren(line(tf("已挂片段：{0} · {1}s · {2}", d.name ?? "", (Number(d.duration) || 0).toFixed(2), d.loop ? t("循环") : t("单次")), "ns-director-anim-line"));
+        trimMembersToSingle();
       } else {
         clipOut.replaceChildren(line(res.error || t("挂片段失败"), "ns-director-anim-line"));
       }
@@ -569,6 +606,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
      动作片段最顶（展开列表点行直接挂）；播放其次；LLM 生成放最下面。 */
   pop.append(
     group(t("动作片段"), row(clipFilter), clipChips, clipList, secRow, row(clipBtn), clipOut),
+    group(t("成员"), memberList.el),
     group(t("播放"), row(playBtn, loopBtn), row(speedSel, timeRead), row(timeScrub)),
     hint,
     input,
@@ -577,7 +615,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
   );
 
   /* 开面板时读一眼 LLM 配置，给条提示（不硬挡：本机 LM Studio / Ollama 免密钥，真正的闸在 stream 的 409）。 */
-  onPopShow(pop, () => { void checkLlm(); });
+  onPopShow(pop, () => { void checkLlm(); memberList.refresh(); });
 
   /* 播放头对账：scrub / 播放键 / 读数跟 playback/state 同步（拖拽时不抢滑杆）。离页停表。 */
   const playbackPoll = window.setInterval(() => void syncPlayback(), 400);
