@@ -170,6 +170,46 @@ export async function loadFBXPack(file, modelsDir) {
 }
 
 /**
+ * 诊断（**不接入烘焙**）：量同一解剖段在源与目标骨架上的 rest 世界长度比。
+ *
+ * 段：Hips→LeftUpLeg / Hips→RightUpLeg / Hips→Neck 的 rest 世界距离（加载态即 rest，不套
+ * 动画；两包骨骼都已 updateMatrixWorld）。返回 median(target_len / src_len) 与各段明细；
+ * 源缺任一段 → null。
+ *
+ * ⚠ 这**不是单位缩放**：量到的是两套骨架的体型比例差（ybot vs bodyMale ~10%）。单位缩放只能
+ * 靠 GLB 的 Armature scale 节点（loadGlbPack：1/髖骨世界缩放）或 FBX 的髖高≈1m 假设
+ * （loadFBXPack：髖骨 rest 世界 Y）来定。2026-12-31 实测：拿本函数的值覆盖 unitComp 会把
+ * ybot 烘成 hips≈94m（正确 1.04m，正确值 100 由 Armature scale 精确给出）——故
+ * bakeSourceToClipJson **不**调用它，仅作诊断 / 核对（判据见 tests/motionVideo.test.mjs）。
+ */
+export function measureUnitCompByLengths(sourceChar, targetChar) {
+  const SEGMENTS = [['Hips', 'LeftUpLeg'], ['Hips', 'RightUpLeg'], ['Hips', 'Neck']];
+  const shortOf = (b) => String(b?.name ?? '').replace(/^mixamorig\d*[:._\-]*/i, '');
+  const worldOf = (pack, short) => {
+    const b = (pack.bones ?? []).find((x) => shortOf(x) === short);
+    return b ? b.getWorldPosition(new THREE.Vector3()) : null;
+  };
+  const lensOf = (pack) => {
+    pack.root?.updateMatrixWorld(true);
+    return SEGMENTS.map(([a, b]) => {
+      const pa = worldOf(pack, a);
+      const pb = worldOf(pack, b);
+      return pa && pb ? pa.distanceTo(pb) : null;
+    });
+  };
+  const srcLens = lensOf(sourceChar);
+  const tgtLens = lensOf(targetChar);
+  if (srcLens.some((v) => v == null) || tgtLens.some((v) => v == null)) return null;
+  const ratios = srcLens.map((s, i) => tgtLens[i] / s);
+  const sorted = [...ratios].sort((a, b) => a - b);
+  const med = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+  return {
+    unitComp: med,
+    segments: SEGMENTS.map(([a, b], i) => ({ segment: `${a}->${b}`, src: srcLens[i], tgt: tgtLens[i], ratio: ratios[i] })),
+  };
+}
+
+/**
  * 关键帧抽稀（RDP，按播放端采样口径评估误差）：
  *   - 恒定轨道 → 只留首帧（很多骨骼整段不动，30fps 密帧全是重复值）
  *   - 其余 → 递归剔除「相邻保留帧插值能复现到容差内」的中间帧

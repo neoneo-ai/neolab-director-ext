@@ -37,6 +37,7 @@ import {
   animGroup, bakeSourceToClipJson, clipKeyOf,
   loadCanonicalTarget, loadGlbPack, updateMotionIndex, writeClipFile,
 } from './clipBake.mjs';
+import { formatQa, qaClip } from './clipQa.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
@@ -71,6 +72,19 @@ const INSTALL_HINT = [
 function fail(msg) {
   console.error(msg);
   process.exit(1);
+}
+
+/**
+ * 烘后数值质检（scripts/clipQa.mjs）：hard fail → 拒收（clip 已写盘但不进 index）；
+ * warn → 打印报告继续。--qa-off 跳过。
+ */
+async function qaGate(outFile, clip, target) {
+  if (hasFlag('qa-off')) return;
+  const qa = await qaClip(clip, { fps: 30, target });
+  console.log(formatQa(outFile, qa));
+  if (!qa.ok) {
+    fail(`QA hard fail：${outFile} —— clip 已写盘但不进 index；修数据后重烘，或 --qa-off 跳过质检`);
+  }
 }
 
 function arg(name, dflt = '') {
@@ -193,6 +207,8 @@ function usage() {
     '（单次录制，--cyclical 显式标周期动作）；--group 覆盖面板分组（默认按名字查 Mixamo 组表，视频名常不命中）；',
     '--note 写进 clip.json source.note，记预处理口径（切镜裁段 / 平滑 / 关 foot-lock 等）。',
     '--video 默认开启 HaMeR 手部通道并给键名加 _hands；显式 --no-detect-hands 才导出身体-only 版本。',
+    '烘后数值质检（scripts/clipQa.mjs）默认开：NaN/炸骨/瞬移 hard fail 拒收（不进 index），',
+    'hip pop / foot skate warn 打印不阻断；--qa-off 跳过。存量 clip 全量质检用 npm run motion:qa。',
   ].join('\n'));
 }
 
@@ -367,6 +383,7 @@ async function main() {
         if (!baked) fail(`makeGlbClip 返回 null（动画名对不上？）：${file}`);
         const outFile = `${key}.clip.json`;
         const sizeKb = writeClipFile(outDir, outFile, baked.out);
+        await qaGate(outFile, baked.out, target);
         entries.push({
           file: outFile,
           key: `${key}_glb`,
@@ -415,6 +432,7 @@ async function main() {
   const { out, clip, keysBefore, keysAfter } = baked;
   const outFile = `${name}.clip.json`;
   const sizeKb = writeClipFile(outDir, outFile, out);
+  await qaGate(outFile, out, target);
   const clips = updateMotionIndex(outDir, [{
     file: outFile,
     key: `${name}_glb`,

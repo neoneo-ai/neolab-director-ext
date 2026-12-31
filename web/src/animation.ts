@@ -16,7 +16,7 @@ import { EXT, el, onPageLeave, t, tf, toast } from "./ext";
 import { btn, group, onPopShow, row, sel } from "./widgets";
 import { createMemberList } from "./members";
 import { prepRefFrames } from "./camera";
-import type { StageController } from "3d-pose-art";
+import { rigProfile, type StageController } from "3d-pose-art";
 
 /* ── 纯逻辑：词表 → 系统提示；模型回文 → beats 数组 ── */
 
@@ -475,7 +475,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
         if (!member) continue;
         const row = rows[i];
         const meta = motionMetaCache.get(row.key);
-        if (meta?.baked && member.key === "soldier") {
+        if (meta?.baked && !rigProfile(member.key).canonical.compatible) {
           await stage.switchCharacter("bodyMale").catch(() => undefined);
         }
         const layoutItem = layoutByIndex.get(multiIndex(row.key) ?? 0);
@@ -527,14 +527,12 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
       }
       /* 判断走原语还是 GLB 路径 */
       const meta = motionMetaCache.get(key);
-      /* soldier 的骨架带 Character 朝向节点（-90° 俯仰）+ bind 翻转，canonical 片段
+      /* rigProfiles 数据层：soldier 的骨架带 Character 朝向节点（-90° 俯仰）+ bind 翻转，canonical 片段
          在最小重定向路径上会整身趴地 —— 拦截挂载并引导换男女素体（rig 边界见 AGENTS.md） */
-      if (meta?.baked) {
-        const curKey = stage.memberTransforms().find((m) => m.active)?.key;
-        if (curKey === "soldier") {
-          toast(t("soldier 与男女素体是不同骨架，canonical 片段挂上会朝向错乱；请换男女素体"));
-          return;
-        }
+      const curKey = stage.memberTransforms().find((m) => m.active)?.key;
+      if (meta?.baked && curKey && !rigProfile(curKey).canonical.compatible) {
+        toast(t("soldier 与男女素体是不同骨架，canonical 片段挂上会朝向错乱；请换男女素体"));
+        return;
       }
       const args = clipArgsFor(key);
       const res = await stage.hostCommands.dispatch("motion/clip", args);

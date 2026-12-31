@@ -13,8 +13,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   bakeSourceToClipJson, clipKeyOf, decimateKeyframes, loadCanonicalTarget,
-  loadGlbPack, pickMainAnimation, updateMotionIndex, writeClipFile,
+  loadGlbPack, measureUnitCompByLengths, pickMainAnimation, updateMotionIndex, writeClipFile,
 } from '../scripts/clipBake.mjs'
+import { qaClip } from '../scripts/clipQa.mjs'
 import { intArg, listMultiPeople } from '../scripts/motionFromVideo.mjs'
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -168,4 +169,72 @@ test('listMultiPeople：无 run.json 退回扫 mixamo_character_p*.glb', () => {
       { index: 10, file: 'mixamo_character_p10.glb' },
     ],
   )
+})
+
+/* ── clipQa：烘后数值质检闸门 ── */
+
+test('qaClip：ybot 烘焙链产物过 QA（ok，无 hard）', async () => {
+  const pack = await loadGlbPack(ybotGlb, { key: 'ybot' })
+  const target = await loadCanonicalTarget(modelsDir)
+  const baked = bakeSourceToClipJson(pack, target, 'ybot')
+  assert.ok(baked, 'makeGlbClip 出 clip')
+  const qa = await qaClip(baked.out, { target })
+  assert.ok(qa.ok, `hard: ${JSON.stringify(qa.hard)}`)
+  assert.ok(qa.info.frames >= 2)
+})
+
+test('qaClip：NaN 键 → hard nan（坏数据不进 FK）', async () => {
+  const clip = {
+    id: 'x', name: 'x', duration: 0.1,
+    tracks: [{
+      bone: 'Hips', channel: 'quaternion',
+      keys: [{ time: 0, value: [0, 0, 0, 1] }, { time: 1 / 30, value: [Number.NaN, 0, 0, 1] }],
+    }],
+  }
+  const qa = await qaClip(clip)
+  assert.ok(!qa.ok)
+  assert.ok(qa.hard.some((h) => h.check === 'nan'), `hard: ${JSON.stringify(qa.hard)}`)
+})
+
+test('qaClip：90° 尖峰 → hard explosion；Hips 瞬移 → hard teleport', async () => {
+  /* 90°/帧 尖峰（绕 Z 轴 90°：[0,0,sin45,cos45]） */
+  const s = Math.SQRT1_2
+  const spike = {
+    id: 'x', name: 'x', duration: 1 / 30,
+    tracks: [{
+      bone: 'LeftUpLeg', channel: 'quaternion',
+      keys: [{ time: 0, value: [0, 0, 0, 1] }, { time: 1 / 30, value: [0, 0, s, s] }],
+    }],
+  }
+  const qaSpike = await qaClip(spike)
+  assert.ok(!qaSpike.ok)
+  assert.ok(qaSpike.hard.some((h) => h.check === 'explosion'), `hard: ${JSON.stringify(qaSpike.hard)}`)
+
+  /* Hips 0.6m/帧 瞬移 */
+  const tp = {
+    id: 'x', name: 'x', duration: 0.1,
+    tracks: [{
+      bone: 'Hips', channel: 'position',
+      keys: [
+        { time: 0, value: [0, 1, 0] },
+        { time: 1 / 30, value: [0.6, 1, 0] },
+        { time: 2 / 30, value: [0.6, 1, 0] },
+      ],
+    }],
+  }
+  const qaTp = await qaClip(tp)
+  assert.ok(!qaTp.ok)
+  assert.ok(qaTp.hard.some((h) => h.check === 'teleport'), `hard: ${JSON.stringify(qaTp.hard)}`)
+})
+
+test('measureUnitCompByLengths：量到体型比例差（~1.1）而非单位缩放（ybot unitComp=100）——故不接入覆盖', async () => {
+  const pack = await loadGlbPack(ybotGlb, { key: 'ybot' })
+  const target = await loadCanonicalTarget(modelsDir)
+  const m = measureUnitCompByLengths(pack, target)
+  assert.ok(m, '测得出比例')
+  assert.equal(m.segments.length, 3)
+  /* 世界骨长比 ≈ 1.1（ybot vs bodyMale 体型差），远小于单位缩放 100 —— 证明它不能当 unitComp 用
+     （2026-12-31 实测：覆盖会把 ybot 烘成 hips≈94m）。单位缩放由 Armature scale 启发式精确给出。 */
+  assert.ok(m.unitComp > 0.9 && m.unitComp < 1.3, `实测骨长比 ${m.unitComp}`)
+  assert.ok(pack.unitComp > 90 && pack.unitComp < 110, `ybot 启发式 unitComp ${pack.unitComp} ≈ 100`)
 })

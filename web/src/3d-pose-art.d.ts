@@ -80,7 +80,18 @@ declare module "3d-pose-art" {
     x: number;
   }
 
-  export interface StageController {
+  export interface RigProfile {
+    selectable: boolean;
+    canonical: { compatible: boolean; warn: boolean; note: string };
+    idleClips: boolean;
+    presetAxisFix: 'apose' | null;
+    bindFlip: boolean;
+  }
+
+/** 某素体的骨架行为数据（lib/core/rigProfiles.js；新素体接入加一条配置，不碰调用点） */
+export function rigProfile(key: string): RigProfile;
+
+export interface StageController {
     /* ---- 生命周期 ---- */
     /** 素体装载门禁：mount 完成 resolve（失败回落程序化骨架也 resolve true）。 */
     ready: Promise<boolean>;

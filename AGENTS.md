@@ -91,6 +91,12 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
 
 ## 视频导出动作（m2mr / Motion2MixamoRig，2026-12-28 接入）
 
+- **本地改动已版本化：`neolab-patches` 分支（`d847a5f`，基于上游 `f05a718` = v0.1.8）**：全部本地改动
+  （多人 `--people`、patch #1–#7、配套文档）提交在 `D:\Work\projects\Motion2MixamoRig` clone 的
+  `neolab-patches` 分支；远端备份 = GitHub fork（https://github.com/neoneo-ai/Motion2MixamoRig，
+  已推；clone 里 `origin` = 上游、`neolab` = fork）。**重新 clone 不再手打 patch**：clone fork →
+  `git switch neolab-patches`；上游升级 = `git fetch upstream && git rebase upstream/main neolab-patches`。
+  `.scratch-verify/`（多人测试产物）已 gitignore 不入库。
 - **链路**：视频 →（外部 **m2mr**，[Motion2MixamoRig](https://github.com/MaxLiu22/Motion2MixamoRig)：
   GVHMR 提骨架 + 重定向到 Mixamo 骨架）→ `mixamo_character.glb` → 本仓库烘成 canonical
   `.clip.json` + `index.json`（与 `motion:bake` 同口径，共享 `scripts/clipBake.mjs`）。
@@ -145,6 +151,44 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   对比：`.scratch-verify/render_glb_frame.py`）。属输入质量而非管线 bug；裸手/浅色手套手部通道才可用。
   处置：身体-only 版做默认（`dance`），手部版另存（`dance_hands`）面板 A/B。`--glb` 重烘用
   `--source-video` 保溯源（via 推断 m2mr）、`--group` 覆盖分组（视频名一般不命中 Mixamo 组表）。
+- **腕 orient 闸尝试后已回退（2026-12-31）**：计划的手指 curl 闸复核**前提不存在**（1s 窗 curl 均值>70° 且
+  std<5° 扫全部 56 个手部 npz **0 命中**）。真实残差是**腕 orient 噪声**：npz `hand_orient` 逐帧步长 median
+  37–57°/帧（max ~180°），烘进 clip 成 `LeftHand` 炸骨（clipQa 标 hard-fail），裸手/戴手套同样。
+  **归因（实测）**：源错、对应忠实——异常帧原始 orient 逐帧 96–175° 翻转（HaMeR 腕估计噪声），重定向只是忠实
+  映射坏 orient（映射错会是系统性恒定偏折而非逐帧翻转）。修尝试均更差：尖峰闸（丢翻转帧）clip 仍炸；基线闸置
+  中性腕→相机系 identity 经重定向成 ~90° 折腕；重度平滑→手型仍折。用户拍板**还原**。已 git 回退 m2mr patch #8
+  （cli/hand_retarget/pipeline 干净），三人组 clip 从原始 head3 GLB 重烘还原、布局侧车 x/z=medianX 保持铺开。
+  根治改在 **HaMeR 提取侧**（2026-12-31，见下条），head3 版保留为回退基线 `.scratch-verify/chaotian3renzu_p*_hands.head3.bak.json`。
+- **提取侧腕向稳定 + 手部裁剪修正（2026-12-31，m2mr 本地 patch，`extractors/hamer.py`）**：
+  - **根因两个**：① `wrist_box` 用 2D 肘→腕长度定裁剪边长——前臂朝镜头（6s 三人摊掌）时塌到 20–33px（比手还小，
+    手指被裁掉，HaMeR 输出垃圾 orient）；肘/腕关键点跳人时又涨到 160–296px（裁到脸/别人）。改为身体比例：
+    `hand_box_side` = 0.60×肩宽（肩不可见时 0.10×身体框高），钳在 [0.07, 0.35]×框高、≥24px；腕点跑到跟踪框外
+    （x±0.20W / y±0.10H 外）直接判无效不裁（关键点跳到邻人手）。② HaMeR `global_orient` 单帧噪声固有：
+    即使裁剪正常，逐帧仍 60–180° 翻转（`hand_orient_raw` 保留原件对照）。`stabilize_hand_orientation`
+    （`detect_on_cache` 视频路径自动跑）：世界系下 robust 局部 medoid 聚类（窗 ±0.17s，截断距离 90°，
+    离群阈 45°）→ 不合格帧在前臂相对系里按「aim 大圆 + roll 最短」插值（**不能**直接 SO(3) slerp：roll 差 180°
+    时 aim 会扫过反方向）→ 四元数高斯低通（0.10s）→ 前臂屈曲门控（>88° 预剔除候选、>80° 最小旋转钳制，
+    含抗平行退化处理）→ 轻平滑再钳。骨架 `joints_3d` 的前臂方向提供约束（`detect_and_append` 从 npz 读入）；
+    无 cam_to_world/骨架时退化为相机系纯时间滤波。
+  - **产物**：`head4_hands_p{1,2,3}/run`（重跑 `m2mr run --skeleton head3_hands_p{i}/skeleton_motion.npz
+    --detect-hands --output-dir head4_hands_p{i}/run --no-preview --device cuda`，复用 head3 的 cache/p{i}），
+    `rebake_chaotian_hands_h.mjs` 重烘三条 clip（`hand_orient_raw` 新键 ~27KB，稳定化说明写进 source.note）。
+  - **验收**：三人组 3 条 clipQa 全 `[OK]`（原 hard-fail 消失）；腕角 p50 从 ~50° 降到 21.6–33.9°、max 70.6–85.6°
+    （原 max 159.6°）；逐帧 Hand 步长 max 23–31°/帧（源 180°）；6s 掌心法线朝上（与视频摊掌一致），
+    9.0/9.5s 掌向与已验收的 raw 一致（f270 掌法线 +0.98z 远离镜头 = 手背朝镜头）。`motion:config` 侧无改动。
+- **手腕「拧一圈」修在重定向侧（2026-12-31，m2mr `mixamo/retarget.py::_distribute_wrist_twist`）**：
+  HaMeR 给的是 Hand 的**世界**朝向，但身体重定向只做 swing + 前臂 roll 连续（不跟旋前/旋后）——
+  摊掌朝上时整段旋后量全落在 Hand 关节上：Hand 局部旋转相对 rest 达 128–167°（最终掌心方向是对的，
+  但手腕相对前臂拧了快一圈；`wrist_probe` 的「腕角」量的是 aim 偏离前臂，所以看不出来）。修法：
+  对带 MANO orient 的手，每帧在 ForeArm 局部系算手腕相对 rest 的旋回 `delta=(restHand@r_hand)@restHand.T`，
+  绕前臂轴（ForeArm→Hand 子骨偏移轴）取 twist ψ，然后
+  `r_fore' = r_fore @ Rot(axis, ψ)`、`r_hand' = restHand.T @ Rot(axis, -ψ) @ restHand @ r_hand`
+  （ForeArm 绕自身长轴 roll 不改肘/腕位置，也不改 Hand 的世界朝向；Hand 关节只剩屈伸/偏斜）。
+  无手数据/无 orient 的帧跳过。实测量：Hand 世界朝向与 head4 最大偏差 ≤1.3°，Hand 局部旋转
+  median 23–33° / p90 47–59° / max 68–94°（原 p50 43–125 / max 167），ForeArm 承担旋前旋后（p90 151–170°）。
+  重定向不需重提取：`m2mr run --skeleton head4_hands_p{i}/run/skeleton_motion.npz --output-dir
+  head5_hands_p{i}/run --no-preview --device cpu`（11–12s/条）；`.scratch-verify/rebake_chaotian_hands_i.mjs`
+  重烘（head4 版备份 `.scratch-verify/chaotian3renzu_p*_hands.head4.bak.json`）。三 clip clipQa 仍全 `[OK]`。
 - **单人默认是硬闸；多人视频要显式开 `--people`**：默认 `check_video` 采样帧任何一帧 ≥2 人直接拒。
   `--people 0` 允许多人，m2mr 逐 YOLO track 产一份骨架/GLB；`scripts/blur_crowd.py --in <v> --out <mp4>
   --regions "x0,y0,x1,y1;…"` 把观众区降采样块状模糊（默认倍率 14；中心主体不动、不改构图），处理后
@@ -169,10 +213,24 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   中位 11°，是干净的。修法：从 67 骨 `ybot_rig` 实测 `child_offset_cm(Hand, HandMiddle1)` 作 rest 轴
   传进 `retarget_one_frame(hand_axes=…)`（改 `animation.py` 两处 + `retarget.py` 三处）。
   修后腕角 p50：streetdance 11.7°/11.2°、dance 14.5°/13.5°、orientalshow_full 21°（从 86-95° 降下）。
-  **m2mr 仓库是外部 clone（D:\Work\projects\Motion2MixamoRig）——重新克隆/升级后 patch 要重打**。
+  **m2mr 仓库是外部 clone（D:\Work\projects\Motion2MixamoRig）——patch 已入 `neolab-patches` 分支（见本节首条），升级走 rebase 不再手打**。
   量化探针：`.scratch-verify/wrist_probe.mjs`（canonical clip，rest 6°）、`glb_wrist_probe.mjs`（源 GLB）。
   只改重定向不需重提取：`m2mr run --video <原视频> --skeleton <旧run>/skeleton_motion.npz --output-dir <新dir> --no-preview`
   （纯 numpy，12-22s/条，不走 GPU 窗口），再 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键> --source-video <原名>`。
+- **膝盖抖动 foot-lock IK 低通（2026-12-31 修，m2mr 本地 patch #7；源 PR #11 closed 未合并）**：
+  two-bone IK 直接读 FK 的 hip/knee/ankle/ball 世界位置求解，提取器逐帧噪声被放大成膝盖抖动
+  （PR 实测腿 0.53 vs 躯干 0.07 deg/frame²；关 foot-lock 0.30——一半腿抖是 IK 放大输入噪声）。
+  修法：`mixamo/foot_lock.py` 解 IK 前对这 4 个输入做零相位 Gaussian 低通（`smooth_track`，
+  radius=3σ、edge repeat padding；`IK_SMOOTH_S=0.05`，CLI `--foot-lock-smooth SECONDS` 默认 0.05、
+  0 关闭）。钉脚目标用平滑轨的**段均值**——低通不改段内均值，脚不滑（实测 dance correction
+  7.1→6.8cm、hip shift 80→78 帧，几乎不变）。传参链 `cli.run()` → `run_pipeline(foot_lock_ik_smooth_s=)`
+  → `build_animation` → 两处 `lock_feet`；**多人路径 `_run_multi_pipeline` 也透传**（PR 没有，
+  本地扩展保单人/多人一致）。重跑不用重提取：`m2mr run --skeleton <旧run>/skeleton_motion.npz
+  --output-dir <新dir> --no-preview [--foot-lock-smooth 0.05]`。实测（retarget-only ~25s/1063 帧）：
+  腿骨角二阶差分 median dance -14%（0.789→0.679 deg/frame²）、chocolate -5%，`--foot-lock-smooth 0`
+  与旧产物逐位一致（patch 惰性）；|ω| median 几乎不变（真实动作无损）。探针：
+  `.scratch-verify/footlock_jitter_probe.mjs`。高运动 clip 降幅小（真实运动主导抖动）；某条显「肉」
+  可降 0.03 或 0。存量 clip 未重烘，按需逐条决定。**已入 `neolab-patches` 分支**（上游不会收）。
 - **手掌方向（2026-12-30 真修，m2mr 本地 patch #6；旧 #4/#5 作废）**：
   旧 #4/#5 把 `hands.pose[frame, side, 0]` 当「MANO 腕部全局旋转」——误读：npz 的 `hand_pose` 只存
   15 个手指关节父相对旋转，**index 0 是 index1 指节**；HaMeR head 真正的腕部 `global_orient` 在
@@ -228,7 +286,11 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   GPU 提取 1133 帧+手部只要 64s（CPU ~25 分钟）。
 - **单位口径**：GLB 源按 character.js 同源 `unitComp = 1/髖骨世界缩放`（ybot 谱系 0.01→100；米制
   导出→1）；FBX 源仍按髖骨 rest 世界高度推（Mixamo FBX 各文件 cm/dm 不一）。两者都落到
-  「局部位置单位/米」，跨源换算由 makeGlbClip 统一做。
+  「局部位置单位/米」，跨源换算由 makeGlbClip 统一做。**「实测骨长比例定标」不可行（2026-12-31 实测
+  否决）**：量同一解剖段（Hips→UpLeg/Neck）在源与目标上的世界长度比，量到的是两套骨架的**体型比例差**
+  （ybot vs bodyMale ~10%），不是单位缩放——ybot 测得 ~1.1 而正确 unitComp=100（Armature scale 精确
+  给出），覆盖会把 hips 烘成 ~94m。`clipBake.measureUnitCompByLengths` 仅作诊断导出、**不接入烘焙**
+  （判据 tests/motionVideo.test.mjs）；单位缩放只能靠 Armature scale 节点（GLB）或髖高≈1m 假设（FBX）。
 - **骨架边界同 FBX 烘焙**：canonical 目标 = bodyMale；soldier 被动画面板拦截（baked 条目带 baked 标）。
   m2mr GLB 骨骼名归一与 Mixamo 相同（`mixamorig:xxx` → `mixamorigXxx`）；缺 Hips 显式拒（非 Mixamo 骨架，
   不静默烘废 clip）。
@@ -236,6 +298,11 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   pickMainAnimation / decimateKeyframes / compressClip / bakeSourceToClipJson / writeClipFile /
   updateMotionIndex —— 两个烘焙脚本都 import 它，**改烘焙口径只改这一处**；判据在
   `tests/motionVideo.test.mjs`（ybot.glb 烘进临时目录验全链路，不需 m2mr / host 构建）。
+- **烘后质检 `scripts/clipQa.mjs`**（`npm run motion:qa`，motion:video 烘后默认跑、`--qa-off` 跳过）：
+  FK 重放（loadCanonicalTarget 建层级、按 30fps 采轨道）查 NaN/炸骨(>60°/帧)/瞬移(Hips>0.5m/帧)
+  —— hard fail 拒收不进 index；hip pop / foot skate warn 不阻断；腿抖动指标 info。**改烘焙口径
+  （单位/重定向/压缩）同时想 QA 阈值**——阈值是初始值，全量存量标定；现存 6 条 m2mr 手部 clip
+  有腕/前臂/足真实炸骨（108-177°/帧，重烘候选），2 条 Mixamo 快动作贴线（66-70°）。
 
 ## 素体 / 动画 rig 边界与角色切换（2026-12-28 踩过一轮）
 
@@ -246,13 +313,25 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   直接套上去（整身趴地）—— 动画面板在 soldier 上**拦截 canonical 挂载**并 toast 引导换男女素体；
   soldier 自带动画（若有）走 `makeGlbClip`，那条是准的。别把「soldier 上动作趴地」当重定向 bug 追。
 - **soldier 已从可选素体移除**（2026-12-28，用户拍板）：`characterOptions()` 过滤掉 soldier
-  （下拉 / 加角色 / hostCommands 校验同走此出口）；模型文件与 CHARACTERS 注册保留，老场景 cast
+  （现由 `rigProfiles().selectable` 数据层决定；下拉 / 加角色 / hostCommands 校验同走此出口）；模型文件与 CHARACTERS 注册保留，老场景 cast
   引用 soldier 仍能加载。原因：root 与 Hips 之间带 -90° 静态 `Character` 节点 + 7 根 bind 翻转
   （`.scratch-verify/probe-rest.mjs` 可复测），最小重定向路径上 canonical 片段整身趴地；矩阵补偿
   路径在 soldier 单套实测正确但让 male/female 进路即回归坏（运行时 restQuats 快照与 bind 不一致）
   —— 已回退。将来真要支持：① 先修「switchCharacter 后点已选中的行不重挂、旧目标 prepared clip
   串进新角色」；② 每素体目视验证后才进白名单。动画面板仍拦截 soldier 挂 canonical（facade /
   agent 路径兜底）。
+- **rigProfiles 数据层**（2026-12-31，Phase 5）：`lib/core/rigProfiles.js` 集中每套骨架的行为
+  数据（`selectable` / `canonical.compatible·warn·note` / `idleClips` / `presetAxisFix` / `bindFlip`），
+  六处特判改为读它且**行为不变**：`characterOptions`（soldier selectable=false）·
+  `web/src/animation.ts` 多人铺人 + 单人挂载拦截（canonical.compatible=false）· `stage.js`
+  baked 提示（canonical.warn/note）· `clipRegistry`（idleClips=false）· `poseController` 注释
+  （presetAxisFix='apose'：soldier/ch38/ch07；修正仍由统一的 clampPoseLimits 执行，无逐 key 分支）·
+  `motionClips` 注释（bindFlip）。`lib/stage.js` export rigProfile 供页面（`web/src/3d-pose-art.d.ts`
+  已声明）。验证：build 两产物含新逻辑、老 `key==="soldier"` 分支消失；46 tests 过（含 4 条
+  rigProfiles 数据测试）；导演台实测：素体下拉无 Soldier、ybot 挂 baked 成功、词表无 idle·ybot。
+  注意 `createStage({ui:false})` 下 stage 层 toast 静默（AGENTS 同节），ybot 提示在导演台看不到——
+  既有行为，非回归。`lib/ui/animationPanel.js` 里 soldier 只是 HTML 兜底，运行期被 `getOptions`
+  （注册表口径）覆盖，实际下拉不含 soldier。
 - **角色面板「素体」下拉 = 切当前角色的模型**（`switchCharacter`；非姿势模式换完自动套 stand，
   不套就停 T-pose）。旧行为只「记下来给下次加角色用」并不换模型，换角色只能加+减绕路。
   **成员卡行**常显（● = 当前；点卡 = `selectMember` 切当前成员）；加/减角色只在要多人时用。

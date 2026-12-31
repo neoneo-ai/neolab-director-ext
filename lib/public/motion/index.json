@@ -2,6 +2,39 @@
   "version": 1,
   "clips": [
     {
+      "file": "chaotian3renzu_p1_hands.clip.json",
+      "key": "chaotian3renzu_p1_hands_glb",
+      "label": "超甜三人组 #1 含手部",
+      "group": "舞蹈",
+      "cyclical": false,
+      "character": "chaotian3renzu_p1_hands",
+      "via": "m2mr",
+      "duration": 15,
+      "tracks": 68
+    },
+    {
+      "file": "chaotian3renzu_p2_hands.clip.json",
+      "key": "chaotian3renzu_p2_hands_glb",
+      "label": "超甜三人组 #2 含手部",
+      "group": "舞蹈",
+      "cyclical": false,
+      "character": "chaotian3renzu_p2_hands",
+      "via": "m2mr",
+      "duration": 15,
+      "tracks": 68
+    },
+    {
+      "file": "chaotian3renzu_p3_hands.clip.json",
+      "key": "chaotian3renzu_p3_hands_glb",
+      "label": "超甜三人组 #3 含手部",
+      "group": "舞蹈",
+      "cyclical": false,
+      "character": "chaotian3renzu_p3_hands",
+      "via": "m2mr",
+      "duration": 15,
+      "tracks": 68
+    },
+    {
       "file": "dance_hands.clip.json",
       "key": "dance_hands_glb",
       "label": "舞蹈·含手部",
@@ -33,39 +66,6 @@
       "via": "m2mr",
       "duration": 15,
       "tracks": 68
-    },
-    {
-      "file": "chaotian3renzu_p1_hands.clip.json",
-      "key": "chaotian3renzu_p1_hands_glb",
-      "label": "超甜三人组 #1 含手部",
-      "group": "舞蹈",
-      "cyclical": false,
-      "character": "chaotian3renzu_p1_hands",
-      "duration": 15,
-      "tracks": 68,
-      "via": "m2mr"
-    },
-    {
-      "file": "chaotian3renzu_p2_hands.clip.json",
-      "key": "chaotian3renzu_p2_hands_glb",
-      "label": "超甜三人组 #2 含手部",
-      "group": "舞蹈",
-      "cyclical": false,
-      "character": "chaotian3renzu_p2_hands",
-      "duration": 15,
-      "tracks": 68,
-      "via": "m2mr"
-    },
-    {
-      "file": "chaotian3renzu_p3_hands.clip.json",
-      "key": "chaotian3renzu_p3_hands_glb",
-      "label": "超甜三人组 #3 含手部",
-      "group": "舞蹈",
-      "cyclical": false,
-      "character": "chaotian3renzu_p3_hands",
-      "duration": 15,
-      "tracks": 68,
-      "via": "m2mr"
     },
     {
       "file": "aerial-evade.clip.json",
