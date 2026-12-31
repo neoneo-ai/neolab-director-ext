@@ -349,6 +349,68 @@ export function applyRootOffsetTrack(clip, track) {
  * @param {object} [opts] { name, originalName, extraSource, rootOffsetTrack, maxClipKb, maxDurationSeconds }
  * @returns {{ out: object, clip: object, keysBefore: number, keysAfter: number } | null}
  */
+/**
+ * 手指骨旋转重投影到解剖屈伸铰链轴 + ROM 钳制。
+ *
+ * HaMeR/MANO 的手指旋转在源骨架里逐关节轴不一致（小/遮挡手上 hinge 轴歪斜、符号翻转），
+ * 烘到 canonical 素体后把掌心 mesh 撕成风车、指节四散。这里对每根手指骨把局部旋转
+ * 只保留绕「骨长轴 × 掌法线」铰链轴的分量（丢掉侧偏/扭转噪声），并按关节钳 ROM：
+ * 掌指 ≤90°、指间 ≤110°、末节 ≤75°（拇指另表）。canonical rest 全 identity，
+ * 铰链轴由 rest 几何直接算出（骨长轴 × 掌法线 (0,-1,0)），符号取「指尖往掌侧弯」为正。
+ */
+const FINGER_TRACK_RE = /^(Left|Right)Hand(Index|Middle|Ring|Pinky|Thumb)([123])$/;
+const FINGER_ROM = {
+  Index: [-10, 90], Middle: [-10, 90], Ring: [-10, 90], Pinky: [-10, 90],
+  Thumb: null,
+};
+const FINGER_ROM_THUMB = { 1: [-40, 70], 2: [-20, 100], 3: [-20, 90] };
+
+export function cleanFingerHinges(clip, target) {
+  const bones = target.bones ?? [];
+  const byShort = new Map();
+  for (const b of bones) byShort.set(b.name.replace(/^mixamorig/, ''), b);
+  const restWorld = (b) => {
+    let p = b.position.clone();
+    let cur = b.parent;
+    while (cur && cur !== target.root) { p.add(cur.position); cur = cur.parent; }
+    return p;
+  };
+  let touched = 0;
+  for (const track of clip.tracks ?? []) {
+    if (track.channel !== 'quaternion') continue;
+    const m = FINGER_TRACK_RE.exec(track.bone);
+    if (!m) continue;
+    const [, , finger, jStr] = m;
+    const bone = byShort.get(m[1] + 'Hand' + finger + jStr);
+    if (!bone) continue;
+    const child = (bone.children ?? []).find((c) => c.isBone);
+    const d = child
+      ? restWorld(child).sub(restWorld(bone)).normalize()
+      : restWorld(bone).sub(restWorld(bone.parent ?? target.root)).normalize();
+    const palmN = new THREE.Vector3(0, -1, 0);
+    let axis = new THREE.Vector3().crossVectors(d, palmN);
+    if (axis.lengthSq() < 1e-8) axis = new THREE.Vector3(0, 0, 1);
+    axis.normalize();
+    const test = d.clone().applyAxisAngle(axis, Math.PI / 2);
+    const sign = test.dot(palmN) > 0 ? 1 : -1; // 正 = 指尖往掌侧弯
+    axis = axis.multiplyScalar(sign);
+    const rom = finger === 'Thumb' ? FINGER_ROM_THUMB[Number(jStr)] : FINGER_ROM[finger];
+    for (const k of track.keys) {
+      const v = k.value;
+      let w = v[3];
+      let x = v[0], y = v[1], z = v[2];
+      if (w < 0) { w = -w; x = -x; y = -y; z = -z; }
+      const s = 2 * Math.atan2(x * axis.x + y * axis.y + z * axis.z, w);
+      const c = Math.max(rom[0], Math.min(rom[1], (s * 180) / Math.PI));
+      const half = (c * Math.PI) / 360;
+      const sh = Math.sin(half);
+      k.value = [axis.x * sh, axis.y * sh, axis.z * sh, Math.cos(half)];
+      touched += 1;
+    }
+  }
+  return touched;
+}
+
 export function bakeSourceToClipJson(sourceChar, targetChar, packKey, opts = {}) {
   const key = `${packKey}_glb`;
   const result = makeGlbClip(sourceChar, key, targetChar, {
@@ -358,6 +420,7 @@ export function bakeSourceToClipJson(sourceChar, targetChar, packKey, opts = {})
   if (!result) return null;
   const clip = result.clip;
   if (opts.rootOffsetTrack) applyRootOffsetTrack(clip, opts.rootOffsetTrack);
+  cleanFingerHinges(clip, targetChar);
   const { keysBefore, keysAfter } = compressClip(clip, { maxKb: opts.maxClipKb });
   if (opts.maxDurationSeconds) truncateClipJson(clip, opts.maxDurationSeconds);
   const out = {

@@ -189,6 +189,37 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   重定向不需重提取：`m2mr run --skeleton head4_hands_p{i}/run/skeleton_motion.npz --output-dir
   head5_hands_p{i}/run --no-preview --device cpu`（11–12s/条）；`.scratch-verify/rebake_chaotian_hands_i.mjs`
   重烘（head4 版备份 `.scratch-verify/chaotian3renzu_p*_hands.head4.bak.json`）。三 clip clipQa 仍全 `[OK]`。
+- **前臂整圈拧（t≈5s）修在重定向侧（2026-12-31 晚，head8；m2mr `mixamo/retarget.py`，neolab-patches 未提交）**：
+  超甜三人组 t≈4.4–5.0s 有一人（舞台右 = p2）右前臂肉眼拧整圈。根因两层：① 握拳/互握遮挡段 HaMeR raw
+  orient 散在全球，head4 稳定器的 medoid 闸只杀逐帧尖峰、不杀**持续 ramp**（局部一致就放行），stabilized
+  orient 里仍留着 ~300–360° 的持续旋后（慢 ramp 3–8°/帧也能溜：EMA/带宽跟随都挡不住，实测漂到 total -344°）；
+  ② head6 的 50/50 分摊 + turns 分支会把这种总量钉在 ±180°，身体重定向的 aim-twist 闩又让 ForeArm roll 在
+  0/180 两变体间随机游走（run.json `twist_events: 301`）。
+  修法（`_distribute_wrist_twist`）：a) 四条臂骨（Left/Right Arm+ForeArm）退出 aim-twist 闩——臂骨绕自身
+  aim 轴的 roll 是自由的（肘/腕位置定 aim、手的世界朝向另有补偿），前臂 roll 交给分摊全权；b) 目标 twist
+  ** unwrap 连续化**（wrapped 表示在反极点跳 180°，wrapped 空间的任何 clamp 都会翻）；c) 源 ramp 快于手腕
+  物理速度（>8°/帧）时**冻结**输出保持最后一个可信腕姿（cont 一起冻，解冻不跳）；d) 总旋前/旋后钳到
+  ±90°（解剖全弧），ForeArm/Hand 各半 ≤45–61°；e) band 修正 φ 折回 Hand 关节。掌向不变量只在 |total| ≤90°
+  内严格成立：真实动作（含 6s 摊掌等 |total| 超解剖弧的源）超弧部分被钳 → 9.0/9.5s 手到头侧的掌向与
+  head5 备份偏差 40–178°——**用户拍板解剖优先**（「手臂不可能拧 130 度」），掌向精确与解剖有界不可兼得，
+  要掌向精确得另做「中位基线居中 band」（未做）。产物 `head8_hands_p{1,2,3}/run`，
+  `rebake_chaotian_hands_k.mjs` 重烘三条；clipQa 3/3 `[OK]`；`.scratch-verify/roll_probe.mjs` +
+  `roll_ranges.mjs`（gauge-free 骨绕自身长轴 roll，clip/GLB 通吃）实测全片无 |roll|>90°、单帧 ≤25°/帧
+  （head6 是 ±180 钉死 + 89–168° 单帧跳）；掌向对照 `.scratch-verify/palm_invariance.mjs`（GLB）。
+- **手指铰链清理（2026-12-31 晚，本仓库 `scripts/clipBake.mjs::cleanFingerHinges`）**：HaMeR/MANO 手指旋转
+  在源骨架里逐关节 hinge 轴歪斜/符号翻转（小/遮挡手），烘到 canonical 后掌心 mesh 被撕（风车折、指节四散）。
+  烘焙时对每根手指骨把局部旋转只保留绕「骨长轴 × 掌法线 (0,-1,0)」铰链轴的分量（丢侧偏/扭转噪声）并按
+  关节钳 ROM（MCP ≤90°、PIP ≤110°、DIP ≤75°、拇指另表）；判据 `tests/fingerHinge.test.mjs`。
+  **验证面用导演台（playwright + 127.0.0.1:8765），别信 Blender 特写**：`.scratch-verify/render_hand_clip.py`
+  （bodyMale/bodyFemale + clip 逐帧 pose bone）渲出的「掌心风车折」是 Blender LBS/导入伪影——rest mesh 干净、
+  wrist-only 与全 clip 渲图同伪影、stage 上两素体均正常（`.playwright-mcp/stage-{male,female}-78.png`）。
+  残留的手指细节（握拳拇指位置、半握爪）是源估计质量（小/遮挡手 HaMeR 半 curl），管线侧已无杠杆，
+  要更准得动提取侧（手部 crop / 模型），是另一档工作量。
+- **dance_hands 已重处理到现行管线（2026-12-31 晚）**：旧 clip 还是 head3 GLB（未稳定 orient + 旧腕分摊 +
+  无手指铰链清理），用户报「很多手腕弯折」。重跑：head3 npz 的 hand_orient 当 raw 过稳定器
+  （`.scratch-verify/restabilize_orient.mjs` 现在兼容无 hand_orient_raw 的旧 npz）→ `head9_dance_hands/`
+  → `rebake_dance_hands_h.mjs` 重烘（clipQa 过，仅 footSkate warn）→ 导演台 bodyFemale t=3/8 腕部正常。
+  **太痛了（taitongliao）手部 clip 仍是 head3 口径**，要修走同一条路。
 - **单人默认是硬闸；多人视频要显式开 `--people`**：默认 `check_video` 采样帧任何一帧 ≥2 人直接拒。
   `--people 0` 允许多人，m2mr 逐 YOLO track 产一份骨架/GLB；`scripts/blur_crowd.py --in <v> --out <mp4>
   --regions "x0,y0,x1,y1;…"` 把观众区降采样块状模糊（默认倍率 14；中心主体不动、不改构图），处理后
