@@ -60,10 +60,11 @@ MPFB2 的基网格是 CC0 资产，可随仓库分发，所以在 `.gitignore` �
 |---|---|---|---|
 | `bodyMale.glb` | `npm run body:mpfb -- --key bodyMale --label "标准男性素体（CC0）" --gender 0.85 --age 0.35 --muscle 0.6 --weight 0.5 --proportions 0.5 --cupsize 0.5 --height 1.78` | MPFB2（MakeHuman Community，基网格 CC0）+ 本项目生成链 `scripts/mpfbBodyRun.mjs` / `scripts/mpfbBody.py` | 注册键 `bodyMale`；52 根 `mixamorig:` 骨（五指各 3 节）+ 1 套蒙皮 + 1 个网格（26,756 三角面）；米制 `unitComp = 1`（无根缩放，与 Mixamo 的 0.01 差 100 倍 → 跨基座套用的位移换算见 README「骨骼位移与挂点位移带的是源骨架的局部单位」）；无贴图，运行时替换为黏土材质 |
 | `bodyFemale.glb` | 同上，`--key bodyFemale --gender 0 --age 0.35 --muscle 0.4 --weight 0.55 --proportions 0.55 --cupsize 0.8 --height 1.66` | 同上 | 注册键 `bodyFemale`；女性特征要 gender 到底 + cupsize 抬起 + 臀腿比例三条一起给才明显（`src/core/bodyShapePresets.js` 的 female-standard 同值） |
+| `bodyFemaleAdult.glb` | 同上，`--key bodyFemaleAdult --gender 0.1 --age 0.5 --muscle 0.3 --weight 0.85 --proportions 0.5 --cupsize 0.85 --height 1.62` | 同上 | 注册键 `bodyFemaleAdult`；MPFB「丰腴（soft）」预设同值，成年女性基座（NatuPy 胸部惯性会自动启用的测试款；2026-12-31 用 `--rest official` 重烘，旧 `bodyMPFB-mw01vk6e` 是旧 rest、默认姿势错位） |
 | `bodyMPFB.glb` | `npm run body:mpfb -- --key bodyMPFB --label "MPFB 素体" --height 1.75 --gender 0.5 --muscle 0.5 --weight 0.5` | 同上 | 注册键 `bodyMPFB`；体型可调的通用款，面板「MPFB 体型」的基准 |
 
 - 前置：Blender ≥4.2 + MPFB 扩展（`--command extension install-file`）；生成过程与逐骨旋转的取数口径见 README「从 MPFB2 造素体」。
-- 入库的都是**注册表里的三个 key**（`src/core/character.js`）。网页面板调体型产出的一次性变体
+- 入库的都是**注册表里的四个 key**（`src/core/character.js`）。网页面板调体型产出的一次性变体
   （`bodyMPFB-<时间戳>.glb`，`scripts/mpfbBody.mjs`）与照片 → SMPL 派生素体（`body1391.glb`、
   `body-2320_thumbnail.glb` 等，Max Planck 授权）继续不入库。
 - 校验口径（入库前实测）：GLB 魔数 `glTF` / version 2 / 声明长度 == 文件长度；54 nodes、1 skin、52 joints、1 个蒙皮网格、80,268 索引（= 26,756 三角面）、52 根 `mixamorig` 骨、节点无缩放（米制）。

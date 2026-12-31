@@ -278,3 +278,53 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   到 `lib/public/motion/`，并把逐帧 x/z 加进 clip 的 Hips 位置轨道。页面自动铺人读这个侧车，
   按 `medianX` 左右顺序排人，`setMemberTransform` 只做原点归零，再 `fitMembers()` 取景；
   没有侧车的旧 clip 退回默认等距 1.5m。x 用 YOLO 框宽度换算（目标人体宽约 0.55m），z 用框高估深度。
+## NatuPy 胸部惯性（2026-12-31 接入，lib/core/natupy.js + natupySway.js）
+
+- **`lib/core/natupy.js` 是 NatuPy 的 JS 逐函数移植**（MIT，https://github.com/mino-minomushi/NatuPy）：
+  SwayModel / Dynamics / History / Readout400Bra / driveFromPoses，输出 19 点位移（米，胸腔系 x=左 y=上 z=前）。
+  与 Python 原版对称性对拍最大误差 ~1e-16（`tests/natupy.test.mjs` + `tests/fixtures/natupy_ref.json`）。
+  系数数据只打包默认的 `400_none` 在 `lib/public/natupy/data.json.gz`（~120KB，gzip 由
+  DecompressionStream 解；`PACKAGED_PRESETS`，其余 35 组从上游 data 重新合并即可）；
+  **仅成年体型**（SwayModel 构造必须 `adult: true`，作者要求）。
+- **运行时 `createNatupySway(char)`（natupySway.js）**：静止 T-pose 时找左胸最前顶点作 N3 落点
+  （几何空间：直立、朝 +Z、x=左），按身高/1.70 定 size；每顶点到 19 个 rest 点的高斯权重
+  （spread .022 / reach .05，左右各一套；bodyFemale 约 324 顶点、soft 体型 309 顶点）。每帧从
+  Spine2 世界位姿在线估驱动（低通后差分比力/角速度/角加速度，大跳/传送判为断点重置），
+  上臂方向算摆臂 arm；左右两个模型 step → 加权求和 → 乘胸腔旋转 B → 写顶点属性 `aNatupyDisp`
+  （geometry-local 单位），在黏土与轮廓壳 shader 的 `skinning_vertex` 之后 `transformed += aNatupyDisp`。
+  暂停时静止倾斜姿势会保留重力平衡位移（非零），变了才标脏重绘。
+- **成年门禁**：`<key>.json` 体型侧车 params.gender ≤ 0.35 且 age ≥ 0.5 才自动启用（当前
+  `bodyFemale`/`bodyCup*` 是 age 0.35 → 不自动启用；MPFB `soft` 预设 gender 0.1 / age 0.5 /
+  cupsize 0.85 的内置基座 `bodyFemaleAdult`（原 `bodyMPFB-mw01vk6e` 改名入库）会自动启用）。
+  其余素体要显式 `natupy.enable({ adult: true })`。
+- **API**：`stage.natupy`（stageApi 与 `__poseDebug.natupy` 同一对象）：`status()` / `enable(opts?)`
+  / `disable()` / `setOptions({ volume, condition, softness, damping })`（默认 400 / none / 1.25 / 1.0；
+  volume ∈ 100..984.55，condition ∈ none/bra/sports/bikini，softness 1..2，damping .25..1）。
+  `setOptions` 换 volume/condition 会重载系数并重算权重。dispose 挂在 removeMember / replaceMemberAt /
+  switchCharacter；switchCharacter 在 holder.add(next.root) 后、套 stand 预设之前重取静止快照。
+- **摆臂 arm 的矢状面角不能写 `atan2(z, -y)`**（2026-12-31 踩过，开合跳两侧不一致）：侧平举 /
+  举过头顶时 `-y` 变负 → atan2 读成 ±180°，左右差爆到饱和 ±1，左胸和右胸被推成不同方向。
+  用 `atan2(z, hypot(x, y))`：侧举 / 过头都读 0，只有前后摆臂才算角度；输入再加 30ms 低通。
+- **N3 落点不能取「最前一个顶点」**（2026-12-31 踩过，看起来最大动的是内侧不是乳头）：
+  素体胸部正前方是一片 z 差 ~1mm 的等高平台，`max-z` 单点会落在平台内侧边缘（x≈0.084），
+  NatuPy 19 点网格整体内移 ~2cm → 内侧象限位移最大，真正乳头中心（x≈0.10-0.115）只动 ~52%。
+  改为**平台质心**：与最前点水平距 ≤5cm、z 差 ≤4mm 的顶点平均（bodyFemaleAdult 得到
+  `[0.1092, 1.1446, 0.1957]`），开合跳最大位移落在两乳头顶端，旧的内侧点掉到 ~51%。
+- **顶点权重 spread 不能用上游示例的 0.022**（2026-12-31 踩过，尖端动作被抹平）：素体胸部顶点
+  间距只有 ~1cm，spread 0.022 时 N3（乳头尖端）权重被 M3/B3/N2 分走，只剩 0.54（尖端位移
+  只剩 NatuPy N3 值的 ~89%，看着像整块胸平移）。用 **spread 0.012 / reach 0.05**：尖端权重 ~0.97，
+  其余按 NatuPy 19 点原值递减。
+- **暂停 = 冻结当前形变**（2026-12-31）：`stage` 把 `isPlaying` 传给 `natupy.update(dt, playing)`；
+  暂停时不再推进动力学（否则静止驱动会让位移衰减回原状，看着像暂停自动复位）。暂停期间改姿势
+  导致胸腔位姿变化时清零重置（静态姿势不留上一帧的偏移）；继续播放从冻结状态接着算。
+- **暂停拖播放头也有物理**（2026-12-31）：`seekGlobalTime` 暂停时会调 `scrubNatupy(targetTime)`——
+  从 `targetTime - 1s` 起按 60fps 逐帧 `applyLanes(true)` + `syncScriptRoot` + `natupy.update`
+  重放胸腔运动（重置模型/跟踪→重算位移；约 3–7ms/次），结果按时刻确定可重复；无 clip 泳道时只清零。
+  `natupy.resetForScrub()` / `isActive()` 是这条路径的接口。
+- **切换动作时不能抖**（2026-12-31）：`selectAnimation` / 解除接管 / 时间轴跨片段 `applyLanes` 重建绑定时
+  调 `resetNatupyInst(inst)`（`resetForScrub` 清零模型+跟踪+顶点位移）；新动作从静止状态重新积累，
+  不会把旧动作末态→新动作首帧的姿势瞬移当成加速度（实测切换后位移从 0 平滑爬升，无 3cm 突跳）。
+  `natupySway` 连续性阈值也收紧到 `jump > 0.06 + 3*dt` / `ang > 0.2 + 3*dt`（真实开合跳峰值
+  ~3–4cm/帧、1–2°/帧，仍留 2–3 倍余量），未显式通知的姿势跳变也会判为断点清零。
+- **限制**：只支持朝 +Z 的 GLB 素体（程序化骨架 / 缺 Spine2 不支持）；source 贴图材质档未注入
+  shader（黏土档与轮廓壳有效）；NatuPy 本身不支持举臂 / 躺卧 / 倒立，sports bra 结果不可靠。

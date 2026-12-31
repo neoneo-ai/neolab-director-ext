@@ -1,6 +1,6 @@
 /**
  * members.ts — 成员列表共用组件：场上角色逐行（● = 当前），一行一成员。
- * 行内操作：换基座（白名单 = 工具栏角色菜单那三个）、隐藏 / 显示；点行身 = 切当前角色。
+ * 行内操作：换基座（白名单 = 工具栏角色菜单那四个）、隐藏 / 显示；点行身 = 切当前角色。
  * 消费方两处：导演台动画面板「成员」区（animation.ts）与角色弹窗「素体」区（page.ts）——
  * 同一套行式菜单，避免两处各写一份走样。
  */
@@ -8,11 +8,12 @@ import { el, icon, t, tf, toast } from "./ext";
 import { sel } from "./widgets";
 import type { StageController } from "3d-pose-art";
 
-/* 换基座白名单 = 工具栏角色菜单那三个：其余注册基座没测过、直接换会乱；
+/* 换基座白名单 = 工具栏角色菜单那四个：其余注册基座没测过、直接换会乱；
    当前基座不在白名单里（老场景 / 自定义基座）时补一个显示档，别空着 */
 const MEMBER_CHAR_KEYS = [
   { value: "bodyMale", label: t("标准男") },
   { value: "bodyFemale", label: t("标准女") },
+  { value: "bodyFemaleAdult", label: t("成年女性") },
   { value: "ybot", label: "Y Bot" },
 ];
 

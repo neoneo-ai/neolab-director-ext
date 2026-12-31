@@ -26,6 +26,7 @@ export const DIRECTOR_EN: Record<string, string> = {
   "关闭面板（Esc）": "Close panel (Esc)",
   "标准男": "Standard male",
   "标准女": "Standard female",
+  "成年女性": "Adult female",
   "士兵": "Soldier",
   "加角色": "Add cast",
   "减角色": "Remove cast",
