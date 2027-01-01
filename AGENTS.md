@@ -1,6 +1,95 @@
 # AGENTS.md — neolab-director-ext 工作约定
 
 改代码 / 排查「改了没生效」时先读这页。
+English readers / agents: the TL;DR below summarizes the operational rules; **the Chinese body
+is the single source of truth** — if they ever diverge, the Chinese wins. Headings in parentheses
+map to the Chinese sections.
+
+## English TL;DR
+
+**Build & reload**（改完怎么生效）
+- `host/*.js`: `npm run build` → `node scripts/ext-reload.mjs` takes effect (`?gen=` busts the
+  ESM cache; no studio restart). But the cache-bust only covers `index.js` — new exports added to
+  `host/src/director.ts` won't load. Keep new route/sidecar logic self-contained in
+  `host/src/index.ts`, or restart studio.
+- `web/page.js` / `web/stage.js`: vite bundles. The page is an SPA — hash navigation does
+  **not** re-import ESM modules; a real reload (`location.reload()`) is required. "It's in the
+  bundle but doesn't run" ≈ skipped this.
+- Studio runs a **copy** at `<data root>/plugins/director/` (ext-reload syncs it) — judge
+  freshness after build + ext-reload, not by the repo directory alone.
+- Scrubbing the timeline while paused only repaints when `renderDirty = true` is set
+  (`seekGlobalTime` already does); otherwise the canvas shows a stale frame.
+
+**Stage facade**（页面里的 stage 门面）
+- No `instances` getter — use `members()` / `removeMember()` /
+  `setMemberTransform(id, {x, z, rotationY})` / `applyPresetToMember(id, key)` / `setMembers(n)`.
+- `createStage({ui:false})` silences all stage-level toasts — user-visible messages must live in
+  the page layer.
+- Animation clip rows are `div`s (`.ns-director-clip-row`), **not** buttons.
+
+**Motion baking**（Mixamo 动画导入）
+- FBX → `npm run motion:bake` → committed `.clip.json` + `index.json`. FBX originals are
+  **never committed** (Mixamo license = personal use). Baking is incremental (one new FBX suffices;
+  old ones can be deleted afterwards).
+- Never hardcode `unitComp` — Mixamo FBX hip scale varies per file (cm vs dm); derive it from the
+  hip rest world height (≈1 m). GLB sources: `1 / hip world scale`. Convert **positions only**,
+  never quaternions.
+- Source rest poses are non-identity → world-space delta retargeting is required; use the
+  load-time `restQuats` snapshot (the stage applies "stand" right after mounting). Verify with
+  bone direction vectors, not world quaternions.
+- `.clip.json` is canonical form (bodyMale baseline: identity rest + meters). Re-baking the same
+  id must **replace** the old entry (`selectAnimation` uses `.find`).
+- Keep RDP decimation on (~0.5 MB budget). Shared bake semantics live in `scripts/clipBake.mjs` —
+  change them in that one place only. Gate tests: `tests/motionVideo.test.mjs`. Post-bake QA:
+  `scripts/clipQa.mjs` (hard fails reject the clip from the index).
+
+**Video → motion**（视频导出动作 / m2mr）
+- m2mr (Motion2MixamoRig) is an **external** repo, not here. All local patches are versioned on
+  its **`neolab-patches`** branch (backup fork: neoneo-ai/Motion2MixamoRig). After re-cloning,
+  `git switch neolab-patches` — do not re-apply patches by hand.
+- `npm run motion:video -- --video <mp4> [...]`; `--glb <file>` skips m2mr entirely. Video clips
+  are **non-looping** by default, trimmed to ≤15 s, compressed to ≤700 KB.
+- Single-person is a hard gate (≥2 people in any sampled frame → reject); multi-person requires
+  explicit `--people N|0` → per-person `<name>_p<i>.clip.json` + `<base>.layout.json` sidecar
+  (page auto-places members by `medianX`; max 4 on stage).
+- CJK / special-character video filenames crash gvhmr (Hydra lexer) — the script auto-copies to an
+  ASCII name.
+- **Provenance stays local**: source video paths / run dirs / final GLBs go to
+  `motion-sources.local.json` at the repo root (gitignored). **Never** into clip.json (it ships).
+- Intermediates live in `.scratch-m2mr/` (gitignored); `--skeleton <npz>` skips extraction.
+  GPU runs: `.venv-gpu` + `gpu_window.py --hold-down`; ps1 scripts must be UTF-8 **with BOM**.
+- Hands are on by default (`_hands` key suffix); `--no-detect-hands` for body-only. Gloved /
+  occluded hands → unreliable hand channel; keep body-only as default, hands version for A/B.
+- "Measure bone lengths to infer units" was tested and **rejected** (it measures body-proportion
+  differences, not scale — would bake hips at ~94 m). Units come only from Armature scale (GLB) /
+  hip rest height (FBX).
+- Bad sources: montage videos → cut per shot, keep the longest continuous shot (smoothing cannot
+  fix it); half-body videos → `scripts/smoothSkeleton.py` + `--no-foot-lock`.
+
+**Rig boundaries**（素体 / 动画 rig 边界与角色切换）
+- Canonical clips target **bodyMale/bodyFemale** (interchangeable). ybot mounts fine (same axis
+  convention). **soldier is blocked** (different skeleton: −90° `Character` node + bind flips →
+  whole body lies prone) and was **removed from selectable bodies**.
+- Per-skeleton behavior is data in `lib/core/rigProfiles.js` (`selectable` / `canonical.*` /
+  `idleClips` / `presetAxisFix` / `bindFlip`) — do not sprinkle `key === "soldier"` checks.
+- Instances created without a player get one via `activate()` (add / re-activate / click-to-seat /
+  batch preset) — without it, clips mount and the playhead moves but bones don't.
+- Multi-person `_p<i>` clips auto-place members; group by base name + variant (hands key is
+  `*_p<i>_hands_glb`, not just `*_p<i>_glb`).
+
+**NatuPy chest physics**（NatuPy 胸部惯性）
+- `lib/core/natupy.js` = function-by-function JS port of NatuPy (MIT); only the `400_none`
+  coefficient pack ships; **adult body types only**.
+- Auto-enable gate: sidecar `params.gender ≤ 0.35 && age ≥ 0.5` (currently only `bodyFemaleAdult`
+  / the MPFB soft base); otherwise require explicit `natupy.enable({ adult: true })`. API:
+  `stage.natupy` → `status / enable / disable / setOptions`.
+- Pitfalls already fixed in code (don't regress): arm-swing sagittal angle = `atan2(z, hypot(x,y))`,
+  **not** `atan2(z, -y)`; N3 anchor = platform centroid, **not** the single front-most vertex;
+  vertex weight spread = 0.012 (not upstream's 0.022); pause freezes the current deformation;
+  paused scrubbing replays 1 s of physics (`scrubNatupy`); clip switching resets the model
+  (`resetNatupyInst`).
+- Limits: +Z-facing GLB bodies with Spine2 only; no raised arms / lying / inverted; sports-bra
+  results unreliable.
 
 ## 改完怎么生效（reload 坑，2026-12-27 踩过一轮）
 

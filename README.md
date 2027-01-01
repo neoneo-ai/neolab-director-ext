@@ -112,7 +112,8 @@ npm run build        # 或手动一次（page + stage 两条产物）
 - **Mixamo / SMPL 衍生资源不入库**：Mixamo 素材授权仅限个人使用；相应素体 GLB 与原始 FBX
   都不随仓库分发（见 `lib/public/models/ATTRIBUTION.md`）。
 - **NatuPy 胸部惯性**只支持朝 +Z 的 GLB 素体与成年体型（侧车 params 门禁），程序化骨架不适用。
-- **Blender 出帧 / 建景**（`director_scene_build`、布景烘焙）需要本机 Blender ≥4.2。
+- **Blender 出帧 / 建景**（`director_scene_build`、布景烘焙）需要本机 Blender ≥4.2
+  （发现顺序：`--blender` > `BLENDER_EXE` 环境变量 > 标准安装位 > PATH；非默认盘安装请设 `BLENDER_EXE`）。
 
 ## 许可
 

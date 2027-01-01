@@ -3,7 +3,8 @@
 English | [中文](CONTRIBUTING.md)
 
 Thanks for your interest in neolab-director-ext. Before contributing, please read this file and
-`AGENTS.md` (development conventions / pitfalls log — Chinese).
+`AGENTS.md` (development conventions / pitfalls log; Chinese is the source of truth, with an
+English TL;DR at the top).
 
 ## Reporting issues
 

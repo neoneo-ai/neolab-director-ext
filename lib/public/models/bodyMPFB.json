@@ -4,9 +4,9 @@
   "height": null,
   "pose": "official T-pose (default_fk/t-pose.json + joint cube 名对齐)",
   "dirs": null,
-  "poseDirs": "D:\\Work\\projects\\3d-pose-art\\public\\models\\bodyMPFB.dirs.json",
+  "poseDirs": "bodyMPFB.dirs.json",
   "axisTol": 35,
-  "blender": "D:/Program Files/Blender Foundation/Blender 5.2/blender.exe",
+  "blender": "Blender 5.2",
   "bytes": 927016,
   "generatedAt": "2026-11-04T04:21:14.379Z"
 }
