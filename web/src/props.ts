@@ -68,8 +68,8 @@ export function propChoiceName(text: unknown): string {
 }
 
 /**
- * 自由填写的道具名 → 舞台认的 propKey（内置 `builtin:chair`、注册表 `glb:arrow.glb`）。
- * 认四种写法：全 key、裸 id（chair / arrow.glb）、中文 label（椅子 / 细剑）。
+ * 自由填写的道具名 → 舞台认的 propKey（内置 `builtin:chair`、注册表 `glb:katana.glb`）。
+ * 认四种写法：全 key、裸 id（chair / katana.glb）、中文 label（椅子 / 太刀）。
  */
 export function resolvePropChoice(input: string, options: StageMetaRow[]): string | null {
   const full = propChoiceName(input);
@@ -259,7 +259,7 @@ export function createPropsPanel(
     meta.textContent = tf("{0} 件道具 · 第 {1}/{2} 页", all.length, pageIdx + 1, pages);
   }
 
-  /** 一件道具上画布：propKey 是舞台认的那一条（内置 builtin:chair / 注册表 glb:arrow.glb） */
+  /** 一件道具上画布：propKey 是舞台认的那一条（内置 builtin:chair / 注册表 glb:katana.glb） */
   async function addChoice(key: string): Promise<void> {
     const hit = choices.find((c) => c.key === key);
     if (!hit) throw new Error(t("道具表里没有这一件"));

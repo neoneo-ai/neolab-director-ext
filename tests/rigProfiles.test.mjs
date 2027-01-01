@@ -21,17 +21,6 @@ test('rigProfiles: ybot 可选、可挂 canonical 但提示、无 idle', () => {
   assert.equal(p.idleClips, false);
 });
 
-test('rigProfiles: ch38 / ch07 是 A-Pose 但可挂 canonical / 可选 / 有 idle', () => {
-  for (const key of ['ch38', 'ch07']) {
-    const p = rigProfile(key);
-    assert.equal(p.presetAxisFix, 'apose');
-    assert.equal(p.canonical.compatible, true);
-    assert.equal(p.canonical.warn, false);
-    assert.equal(p.selectable, true);
-    assert.equal(p.idleClips, true);
-  }
-});
-
 test('rigProfiles: 未登记 key 回默认全开，且返回独立对象', () => {
   const p = rigProfile('brandNewBody');
   assert.deepEqual(

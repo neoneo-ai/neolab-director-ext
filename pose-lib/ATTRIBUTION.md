@@ -1,7 +1,8 @@
 # 姿势库素材来源与授权
 
 `pose-lib/` 里随仓库分发的是 **MakeHuman Community 姿势包 poses01–poses05**（共 100 条），
-由 `npm run lib -- bvh` 从各包的 BVH 直转成场景文件；`inbox/mh/*.png` 是各包自带的
+由 BVH 转换工具从各包的 BVH 直转成场景文件（转换脚本未随本仓库分发，产物已入库）；
+`inbox/mh/*.png` 是各包自带的
 MakeHuman 渲染缩略图（原 `.thumb`）。逐条的作者、授权与原始帖子地址都写在场景文件的
 `meta.author` / `meta.source.license` / `meta.source.url` 里。
 
