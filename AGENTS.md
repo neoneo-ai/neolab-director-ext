@@ -92,7 +92,7 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
 ## 视频导出动作（m2mr / Motion2MixamoRig，2026-12-28 接入）
 
 - **本地改动已版本化：`neolab-patches` 分支（`d847a5f`，基于上游 `f05a718` = v0.1.8）**：全部本地改动
-  （多人 `--people`、patch #1–#7、配套文档）提交在 `D:\Work\projects\Motion2MixamoRig` clone 的
+  （多人 `--people`、patch #1–#7、配套文档）提交在 m2mr clone 的
   `neolab-patches` 分支；远端备份 = GitHub fork（https://github.com/neoneo-ai/Motion2MixamoRig，
   已推；clone 里 `origin` = 上游、`neolab` = fork）。**重新 clone 不再手打 patch**：clone fork →
   `git switch neolab-patches`；上游升级 = `git fetch upstream && git rebase upstream/main neolab-patches`。
@@ -130,7 +130,10 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
 - **坑：中文 / 特殊字符视频名直接炸 gvhmr**：gvhmr 把视频名当 Hydra override 传
   （`video_name=<stem>`），CJK / 括号让词法器报 `LexerNoViableAltException`
   （「6月15日(2).mp4」实测，preflight 全过、加载完 ckpt 才炸）。motionFromVideo 已内置：
-  名字不安全的视频自动复制为 `<产物目录>/<ASCII 下划线名>.mp4` 再交给 m2mr（溯源仍记原始名）。
+  名字不安全的视频自动复制为 `<产物目录>/<ASCII 下划线名>.mp4` 再交给 m2mr。
+  **溯源不进 clip.json**（随仓库分发、个人视频路径不入库）：烘焙成功后脚本自动把
+  源视频路径 / run 目录 / 终版 GLB 合并写入仓库根 `motion-sources.local.json`
+  （.gitignore 本地账本；重新生成时照它找回源视频与中间产物）。
 - **手机竖屏视频无 focal 元数据**：gvhmr 用对角 FOV 启发式（~43mm 等效），in-cam 深度会偏高
   （~65%），但「Pose and bearing are unaffected」——骨骼旋转/朝向不受影响， hips 平移尺度可能偏大；
   m2mr CLI 没暴露 --f_px/--f_mm，属上游行为，见 warning 即可。
@@ -150,7 +153,7 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   恒定握拳 + 手 frame 歪（带歪手腕）——源视频张手 gesture 在 GLB 里是拳头（Blender headless 渲 GLB
   对比：`.scratch-verify/render_glb_frame.py`）。属输入质量而非管线 bug；裸手/浅色手套手部通道才可用。
   处置：身体-only 版做默认（`dance`），手部版另存（`dance_hands`）面板 A/B。`--glb` 重烘用
-  `--source-video` 保溯源（via 推断 m2mr）、`--group` 覆盖分组（视频名一般不命中 Mixamo 组表）。
+  `--source-video` 保溯源（记 `motion-sources.local.json` 本地账本，via 推断 m2mr）、`--group` 覆盖分组（视频名一般不命中 Mixamo 组表）。
 - **腕 orient 闸尝试后已回退（2026-12-31）**：计划的手指 curl 闸复核**前提不存在**（1s 窗 curl 均值>70° 且
   std<5° 扫全部 56 个手部 npz **0 命中**）。真实残差是**腕 orient 噪声**：npz `hand_orient` 逐帧步长 median
   37–57°/帧（max ~180°），烘进 clip 成 `LeftHand` 炸骨（clipQa 标 hard-fail），裸手/戴手套同样。
@@ -244,7 +247,7 @@ FBX 原件不进仓库（Mixamo 仅限个人使用）。运行时**不解析 FBX
   中位 11°，是干净的。修法：从 67 骨 `ybot_rig` 实测 `child_offset_cm(Hand, HandMiddle1)` 作 rest 轴
   传进 `retarget_one_frame(hand_axes=…)`（改 `animation.py` 两处 + `retarget.py` 三处）。
   修后腕角 p50：streetdance 11.7°/11.2°、dance 14.5°/13.5°、orientalshow_full 21°（从 86-95° 降下）。
-  **m2mr 仓库是外部 clone（D:\Work\projects\Motion2MixamoRig）——patch 已入 `neolab-patches` 分支（见本节首条），升级走 rebase 不再手打**。
+  **m2mr 仓库是外部 clone（本地任意目录，clone 见本节首条）——patch 已入 `neolab-patches` 分支，升级走 rebase 不再手打**。
   量化探针：`.scratch-verify/wrist_probe.mjs`（canonical clip，rest 6°）、`glb_wrist_probe.mjs`（源 GLB）。
   只改重定向不需重提取：`m2mr run --video <原视频> --skeleton <旧run>/skeleton_motion.npz --output-dir <新dir> --no-preview`
   （纯 numpy，12-22s/条，不走 GPU 窗口），再 `motion:video --glb <新dir>/mixamo_character.glb --name <旧键> --source-video <原名>`。

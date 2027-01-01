@@ -44,9 +44,33 @@ const REPO = path.resolve(HERE, '..');
 const MODELS_DIR = path.join(REPO, 'lib', 'public', 'models');
 const MOTION_DIR = path.join(REPO, 'lib', 'public', 'motion');
 const SCRATCH_DIR = path.join(REPO, '.scratch-m2mr');
+const SOURCE_LEDGER = path.join(REPO, 'motion-sources.local.json');
 const MAX_VIDEO_CLIP_SECONDS = 15;
 const MAX_VIDEO_CLIP_KB = 700;
 const DANCE_GROUP_RE = /(dance|hiphop|ymca|armada|扭扭舞|舞蹈|嘻哈|超甜|太痛了)/i;
+
+/**
+ * 视频溯源账本（motion-sources.local.json，.gitignore）：clip 键 → 源视频路径 / m2mr 产物 /
+ * 重烘脚本。个人视频路径**不进 clip.json**（clip.json 随仓库分发），只记这里 ——
+ * 重新生成时照它找回源视频与中间产物。合并写入：同键旧字段保留，新值覆盖。
+ */
+function recordSourceLedger(entries) {
+  let doc = {};
+  try { doc = JSON.parse(fs.readFileSync(SOURCE_LEDGER, 'utf8')); } catch { /* 首次创建 */ }
+  doc._readme = doc._readme
+    ?? '视频抽动作溯源账本（本机文件，.gitignore，不随仓库分发）：clip 键 → 源视频与 m2mr 产物路径，供重新生成时找回源。';
+  doc.sources = doc.sources ?? {};
+  for (const [key, value] of Object.entries(entries)) {
+    doc.sources[key] = { ...(doc.sources[key] ?? {}), ...value, updatedAt: new Date().toISOString().slice(0, 10) };
+  }
+  fs.writeFileSync(SOURCE_LEDGER, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
+  console.log(`溯源账本：${path.basename(SOURCE_LEDGER)} 已记录 ${Object.keys(entries).length} 条（gitignore，不入库）`);
+}
+
+/** 仓库相对路径（账本里存相对路径，换机器 / 换盘符不失效）。 */
+function relP(p) {
+  return path.relative(REPO, p).split(path.sep).join('/');
+}
 
 function videoGroup(name, label, via) {
   const raw = `${label ?? ''} ${name ?? ''}`;
@@ -280,6 +304,8 @@ async function main() {
 
   let glbPath;
   let videoBase = null;
+  /* --video 模式的源视频溯源（供本地账本）：{ video, videoAscii?, runDir }，仓库相对路径 */
+  let ledgerSource = null;
 
   if (glbArg) {
     glbPath = path.resolve(glbArg);
@@ -293,7 +319,8 @@ async function main() {
     videoBase = path.basename(videoPath);
     /* gvhmr 把视频名当 Hydra override 传（video_name=<stem>）：非 ASCII / 括号等字符会让
        Hydra 词法器直接炸（LexerNoViableAltException，「6月15日(2).mp4」实测）。名字不安全
-       就复制一份 ASCII 名进产物目录交给 m2mr；溯源（clip.json source.video）仍记原始名。 */
+       就复制一份 ASCII 名进产物目录交给 m2mr；溯源（源视频路径 / run 目录）记
+       motion-sources.local.json（gitignore 本地账本），**不写进 clip.json**（随仓库分发）。 */
     const ext = path.extname(videoBase);
     const stem = videoBase.slice(0, videoBase.length - ext.length);
     const safeStem = stem.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
@@ -318,6 +345,12 @@ async function main() {
         fs.copyFileSync(videoPath, m2mrVideo);
       }
     }
+    /* 溯源进本地账本（不进 clip.json）：源视频路径（外部盘保留绝对路径）+ ASCII 副本 + run 目录。 */
+    ledgerSource = {
+      video: videoPath,
+      ...(m2mrVideo !== videoPath ? { videoAscii: relP(m2mrVideo) } : {}),
+      runDir: relP(runDir),
+    };
 
     const runArgs = [
       'run', '--video', m2mrVideo,
@@ -372,9 +405,9 @@ async function main() {
           maxDurationSeconds: MAX_VIDEO_CLIP_SECONDS,
           maxClipKb: MAX_VIDEO_CLIP_KB,
           rootOffsetTrack: rootTrackFor(report.index),
+          /* 溯源不进 clip.json（随仓库分发）：源视频路径记 motion-sources.local.json（见下）。 */
           extraSource: {
             via: 'm2mr',
-            video: videoBase,
             person: report.index,
             ...(report.nFrames ? { frames: report.nFrames } : {}),
             ...(arg('note', '') ? { note: arg('note') } : {}),
@@ -402,16 +435,27 @@ async function main() {
       const clips = updateMotionIndex(outDir, entries);
       console.log(`index.json: ${clips.length} clips —— 真 reload 导演台页后，多人动作进「动作片段」面板（逐人挂到男女素体可播；soldier 被拦截）`);
       if (layoutFile) console.log(`layout: ${path.basename(layoutFile)}`);
+      /* 溯源记本地账本：多人逐人一条（源视频 / run 目录共用，GLB 各人不同）。 */
+      if (ledgerSource) {
+        const perPerson = {};
+        for (const report of reports) {
+          const key = `${baseName}_p${report.index}${handsSuffix}`;
+          perPerson[key] = { ...ledgerSource, glb: relP(path.join(runDir, report.file)), via: 'm2mr', person: report.index };
+        }
+        recordSourceLedger(perPerson);
+      }
       return;
     }
   }
 
   const { file: glbFile, name } = glbPath;
   const label = arg('label') || name;
-  /* 溯源：--video 模式记原始视频名；--glb 重烘用 --source-video 补（run 目录里的 GLB
-     自身不带视频信息），--via 可显式覆盖（默认 --video=m2mr / --glb=glb）。 */
+  /* 溯源：--video 模式有 ledgerSource（源视频路径 / run 目录）；--glb 重烘用 --source-video 补
+     源视频名（run 目录里的 GLB 自身不带视频信息）。两者都记 motion-sources.local.json
+     （gitignore 本地账本），**不写进 clip.json**（随仓库分发）。--via 可显式覆盖
+     （默认 --video=m2mr / --glb=glb）。 */
   const via = arg('via', '') || (videoBase || arg('source-video', '') ? 'm2mr' : 'glb');
-  const videoName = videoBase || arg('source-video', '') || undefined;
+  const sourceVideoName = videoBase || arg('source-video', '') || undefined;
   console.log(`烘 ${path.basename(glbFile)} → ${name}`);
 
   const src = await loadGlbPack(glbFile, { key: name });
@@ -423,7 +467,6 @@ async function main() {
     maxClipKb: via === 'm2mr' ? MAX_VIDEO_CLIP_KB : undefined,
     extraSource: {
       via,
-      ...(videoName ? { video: videoName } : {}),
       ...(arg('note', '') ? { note: arg('note') } : {}),
     },
   });
@@ -447,6 +490,17 @@ async function main() {
     duration: Number(clip.duration.toFixed(3)),
     tracks: clip.tracks.length,
   }]);
+  /* 溯源记本地账本：--video 模式带源视频路径 + run 目录；--glb 模式只带 --source-video 名。 */
+  if (ledgerSource || sourceVideoName) {
+    recordSourceLedger({
+      [name]: {
+        ...(ledgerSource ?? {}),
+        ...(sourceVideoName ? { video: sourceVideoName } : {}),
+        glb: relP(glbFile),
+        via,
+      },
+    });
+  }
   console.log(`\n${outFile}  ${sizeKb} KB, ${clip.duration.toFixed(2)}s, ${clip.tracks.length} tracks, keys ${keysBefore}→${keysAfter}`);
   console.log(`index.json: ${clips.length} clips —— 真 reload 导演台页后，新动作进「动作片段」面板（挂男女素体可播；soldier 被拦截）`);
 }
