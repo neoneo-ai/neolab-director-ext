@@ -217,6 +217,18 @@ export interface StageController {
     snapshot(): string | null;
     exportImages(opts?: { view?: string; size?: number }): Record<string, string> | null;
     exportClayImage(opts?: Record<string, any>): Record<string, string> | null;
+    /** 验收 / 参考视频：沿时间轴逐帧渲成多通道 mp4（黏土/深度/剪影/骨架）。
+        返回 { backend, [pass]: { blob, ext, mime } }。 */
+    exportPreviewVideo(opts?: {
+      passes?: string[];
+      fps?: number;
+      size?: number;
+      bitrate?: number;
+      view?: string;
+      duration?: number;
+      samples?: number;
+      onProgress?: (p: number) => void;
+    }): Promise<Record<string, any>>;
     exportSelfSubject(opts?: Record<string, any>): Record<string, any> | null;
     applySubject(subject: Record<string, any>, opts?: Record<string, any>): unknown;
     importOpenPose(input: unknown, opts?: Record<string, any>): unknown;

@@ -2,6 +2,8 @@
 
 English | [中文](README.md)
 
+![Director stage: three-person dance (animated)](docs/img/hero.gif)
+
 An extension plugin for the [neoneo-ai/neolab](https://github.com/neoneo-ai/neolab) project — a
 drop-in extension for its Neo Studio client (`<data>/plugins/director/`). A **single plugin
 codebase** carries all 3D posing capabilities:
@@ -22,6 +24,47 @@ repository's `lib/` — one change takes effect everywhere instead of touching t
 subset of the director stage and has been merged into this repository — pose panel (inside the
 director page) + canvas pose node (`pose-3d`). The separate pose extension no longer needs to be
 installed.
+
+The UI is Chinese-first; the screenshots below show the Chinese interface.
+
+## 3D Director Stage page
+
+The pose panel ships a 69-entry pose library (category search, manual quality flags); multi-person
+staging goes up to 4, and multi-person video clips auto-place members by seat anchors / median x.
+
+| Pose library: categorized cards, manual quality flags | Pose diversity: four body types × four poses |
+| --- | --- |
+| ![Pose library](docs/img/pose-library.jpg) | ![Pose diversity](docs/img/poses-diverse.jpg) |
+
+## Animation clips
+
+59 motion clips (locomotion / gestures / head / sitting / dance / sports / combat / archery),
+filterable by source (primitive / body animation / video-imported); LLM text-to-animation with
+auto-mount.
+
+![Animation diversity: four body types × four clips (side kick / jumping jacks / twist dance / wave)](docs/img/animations-diverse.jpg)
+
+Solo close-ups (side kick / breakdancing / MMA kick / archery recoil):
+
+![Animation close-up grid](docs/img/animations-grid.jpg)
+
+## Sets & props
+
+18 factory sets; seat-anchored sets auto-seat members on scene change; Blender scene building /
+frame rendering runs on the host leg (`director_scene_build` spawns Blender — the director page
+does not need to be open).
+
+| Set example: camp (low-poly night campsite) | Set example: cafe with seat-anchor auto-seating |
+| --- | --- |
+| ![Set camp](docs/img/scene-camp.jpg) | ![Set cafe](docs/img/scene-cafe.jpg) |
+
+## Canvas nodes
+
+The "3D pose" node caches its stage by node id so poses survive canvas rebuilds; the "director
+reference" node feeds stage frames to image/video generation nodes as reference, first or last
+frame.
+
+![Canvas "3D pose" node](docs/img/canvas-pose-node.jpg)
 
 ## Installation
 
@@ -150,7 +193,8 @@ npm run build        # or once manually (page + stage bundles)
 - **NatuPy chest inertia** only supports +Z-facing GLB bodies and adult body types (gated by
   sidecar params); procedural skeletons are not supported.
 - **Blender frame rendering / scene building** (`director_scene_build`, set baking) requires
-  local Blender ≥4.2.
+  local Blender ≥4.2 (discovery order: `--blender` > `BLENDER_EXE` env var > standard install
+  locations > PATH; set `BLENDER_EXE` for non-default drives).
 
 ## License
 
@@ -178,6 +222,7 @@ canvas/nodes.js            # canvas node registration: director reference + 3D p
 vite.config.ts             # director page build (page.ts → page.js)
 vite.stage.config.ts       # stage bundle build (lib/stage.js → stage.js)
 scripts/sync_pose_lib.ps1  # pose library sync (pose-lib/ → <data>/pose/lib)
+docs/img/                  # documentation screenshots and GIF
 ext-api.d.ts               # window.__NEO_EXT__ injection surface types (vendored)
 tests/host.test.mjs        # node:test assertions (routes with a fake api)
 ```

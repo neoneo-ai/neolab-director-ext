@@ -349,9 +349,47 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   };
   // 2026-12-26 用户口径：旧 Blender 弹层（描述 look → LLM 写 bpy → 直渲）撤掉 ——
   // 建景走 scripts/blender/scenes（布景面板 / agent scene_build），不再留第二条渲染腿。
-  chrome.dockAction("right", { label: t("截图导出"), iconKey: "image", action: () => void takeShot() });
-  chrome.dockAction("right", { label: t("送生成"), iconKey: "send", action: () => void sendToGen() });
-  chrome.dockAction("right", { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() });
+  // 验收 / 参考视频：沿时间轴逐帧离屏渲成 mp4。默认只出**白模**（shaded，引导视频
+  // 生成的参考）；深度/剪影/骨架等控制通道走显式 passes（API / CLI）。浏览器侧下载落盘。
+  const exportVideo = async (): Promise<void> => {
+    try {
+      toast(t("正在导出验收视频（逐帧离屏渲染，稍候）…"));
+      const res = await stage.exportPreviewVideo({
+        fps: 30,
+        size: 768,
+        duration: stage.playback?.().duration || undefined,
+        view: "front",
+      });
+      const keys = Object.keys(res).filter((k) => k !== "backend");
+      for (const key of keys) {
+        const r = res[key];
+        if (!r || !r.blob) continue;
+        const url = URL.createObjectURL(r.blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `director-preview-${key}.${r.ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        await new Promise((res2) => setTimeout(res2, 250));
+      }
+      toast(tf("验收视频已导出：{0} 个通道", keys.length));
+    } catch (exc) {
+      toast(String(exc instanceof Error ? exc.message : exc));
+    }
+  };
+  // 导出合并成一颗钮：hover 出小菜单（截图/送生成/送画布/视频），少占工具条。
+  chrome.dockMenu("right", {
+    label: t("导出"),
+    iconKey: "send",
+    items: [
+      { label: t("截图导出"), iconKey: "image", action: () => void takeShot() },
+      { label: t("送生成"), iconKey: "send", action: () => void sendToGen() },
+      { label: t("送到画布"), iconKey: "folder", action: () => void sendToCanvas() },
+      { label: t("导出视频"), iconKey: "film", action: () => void exportVideo() },
+    ],
+  });
 
   // ── 姿势：摆姿势归导演台这边也配一份（只套当前素体，不动场上其他人）──
   //    dock 钮顺序 = popPanel 创建顺序：姿势紧跟角色（2026-12-27 用户口径）。

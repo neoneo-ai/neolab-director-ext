@@ -85,6 +85,23 @@
 .ns-director-dock-btn:hover { background: rgb(255 255 255 / 10%); border-color: var(--ns-accent, #4a9eff); }
 .ns-director-dock-btn-on { background: var(--ns-primary-soft, #1d2733); border-color: var(--ns-primary, #4a9eff); }
 
+/* hover 小菜单（导出合并菜单）：浮在工具条钮正下方，鼠标移开即收 */
+.ns-director-dock-menu {
+    position: fixed;
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ns-panel, #16181d) 92%, transparent);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 45%);
+}
+.ns-director-dock-menu[hidden] { display: none; }
+.ns-director-dock-menu-item { justify-content: flex-start; width: 100%; }
+
 /* 弹层：浮在画布上的一扇面板，一次只留一扇，Esc / 点弹层外 / 再点同一条钮都关 */
 .ns-director-pop {
     position: absolute;

@@ -17,6 +17,8 @@ export interface Chrome {
   popPanel(o: { key: string; label: string; iconKey: string; side: "left" | "right" }): HTMLElement;
   /** 工具条上直接干一件事的钮（视角 / 截图导出 / 送生成 / 送到画布） */
   dockAction(side: "left" | "right", o: { label: string; iconKey: string; action: () => void }): HTMLButtonElement;
+  /** 工具条上一颗钮 + hover 弹出的小菜单（导出合并菜单：截图/送生成/送画布/视频） */
+  dockMenu(side: "left" | "right", o: { label: string; iconKey: string; items: { label: string; iconKey?: string; action: () => void }[] }): HTMLButtonElement;
   closePop(): void;
   /** 只关钉了 key 的那一扇（没开就什么都不做）：装载完自动收自己那扇、别误关手边这扇 */
   closePop(key: string): void;
@@ -88,6 +90,56 @@ export function createChrome(host: HTMLElement): Chrome {
     (side === "left" ? dockL : dockR).append(chip);
     return chip;
   }
+  function dockMenu(side: "left" | "right",
+                    o: { label: string; iconKey: string; items: { label: string; iconKey?: string; action: () => void }[] }): HTMLButtonElement {
+    const chip = el("button", {
+      class: "ns-director-btn ns-director-dock-btn",
+      attrs: { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": o.label, title: o.label },
+    }) as HTMLButtonElement;
+    setIconLabel(chip, o.iconKey, o.label);
+    const menu = el("div", { class: "ns-director-dock-menu", attrs: { role: "menu" } });
+    menu.hidden = true;
+    host.append(menu);
+    let timer: ReturnType<typeof setTimeout> | 0 = 0;
+    const place = (): void => {
+      const r = chip.getBoundingClientRect();
+      menu.style.top = `${r.bottom + 6}px`;
+      if (side === "right") menu.style.right = `${window.innerWidth - r.right}px`;
+      else menu.style.left = `${r.left}px`;
+    };
+    const show = (): void => {
+      clearTimeout(timer);
+      place();
+      menu.hidden = false;
+      chip.classList.add("ns-director-dock-btn-on");
+      chip.setAttribute("aria-expanded", "true");
+    };
+    const hide = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        menu.hidden = true;
+        chip.classList.remove("ns-director-dock-btn-on");
+        chip.setAttribute("aria-expanded", "false");
+      }, 220);
+    };
+    for (const it of o.items) {
+      const kids: any[] = [];
+      if (it.iconKey) kids.push(icon(it.iconKey, 14));
+      kids.push(el("span", { text: it.label }));
+      const b = el("button", {
+        class: "ns-director-btn ns-director-dock-menu-item",
+        attrs: { type: "button", role: "menuitem" },
+      }, kids) as HTMLButtonElement;
+      b.onclick = () => { hide(); it.action(); };
+      menu.append(b);
+    }
+    chip.addEventListener("mouseenter", show);
+    chip.addEventListener("mouseleave", hide);
+    menu.addEventListener("mouseenter", show);
+    menu.addEventListener("mouseleave", hide);
+    (side === "left" ? dockL : dockR).append(chip);
+    return chip;
+  }
   function setChrome(on: boolean): void {
     dockL.hidden = !on;
     dockR.hidden = !on;
@@ -115,7 +167,7 @@ export function createChrome(host: HTMLElement): Chrome {
   host.append(dockL, dockR);
 
   return {
-    dockL, dockR, popPanel, dockAction, closePop, openPop, setChrome,
+    dockL, dockR, popPanel, dockAction, dockMenu, closePop, openPop, setChrome,
     detach: () => {
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("click", onDocClick);

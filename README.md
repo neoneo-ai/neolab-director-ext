@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 中文
 
+![导演台：三人跳舞（动图）](docs/img/hero.gif)
+
 本仓库是 [neoneo-ai/neolab](https://github.com/neoneo-ai/neolab) 项目的扩展插件——其 Neo Studio
 客户端的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件代码库**承载全部 3D 姿势能力：
 
@@ -15,6 +17,42 @@
 
 **pose-ext 退役**：`neolab-pose-ext`（独立「3D 姿势」插件）功能上是导演台的子集，已并入本仓库 ——
 姿势面板（导演台页内）+ 画布姿势节点（`pose-3d`）。不再单独装 pose 扩展。
+
+## 3D 导演台页
+
+姿势面板带 69 条姿势库（分类检索、手动质量标）；多人调度最多 4 人，视频多人片段按座位 /
+中位 x 自动铺人。
+
+| 姿势库：分类卡片、手动质量标 | 姿势多样性：四种素体 × 四种姿势 |
+| --- | --- |
+| ![姿势库](docs/img/pose-library.jpg) | ![姿势多样性](docs/img/poses-diverse.jpg) |
+
+## 动画片段
+
+59 条动作片段（移动 / 手势 / 头部 / 坐姿 / 舞蹈 / 运动 / 格斗 / 射箭），来源可筛（原语 /
+素体动画 / 视频导入）；LLM 文字生成动画并自动挂载。
+
+![动画多样性：四种素体 × 四种动画（侧踢 / 开合跳 / 扭扭舞 / 挥手）](docs/img/animations-diverse.jpg)
+
+单人特写（侧踢 / 霹雳舞 / MMA踢 / 射箭后坐）：
+
+![动画特写四宫格](docs/img/animations-grid.jpg)
+
+## 布景与道具
+
+18 个出厂布景；带座位锚点的布景换场时按座位自动落座；Blender 建景 / 出帧走宿主腿
+（`director_scene_build`，spawn Blender，导演台页不必打开）。
+
+| 布景示例：camp 夜营（低多边形野外） | 布景示例：cafe 按座位锚点自动落座 |
+| --- | --- |
+| ![布景 camp](docs/img/scene-camp.jpg) | ![布景 cafe](docs/img/scene-cafe.jpg) |
+
+## 画布节点
+
+「3D 姿势」节点舞台按节点 id 缓存，画布每轮重建节点元素时姿势不丢；「导演台参考」节点把舞台帧
+喂给图像 / 视频生成节点当参考图、首帧、尾帧。
+
+![画布「3D 姿势」节点](docs/img/canvas-pose-node.jpg)
 
 ## 安装
 
@@ -107,7 +145,8 @@ npm run build        # 或手动一次（page + stage 两条产物）
   动画面板拦截 canonical 挂载（见 `lib/core/rigProfiles.js`）。
 - **视频抽动作（`npm run motion:video`）依赖外部工具链**：[Motion2MixamoRig](https://github.com/MaxLiu22/Motion2MixamoRig)
   （Python + GVHMR/SMPL-X 权重，均不入库）；产物是派生骨骼轨道数据（`.clip.json`），随仓库分发的
-  只是骨架轨道，不含源视频 / 权重 / SMPL-X 模型。
+  只是骨架轨道，不含源视频 / 权重 / SMPL-X 模型。源视频溯源记在产 clip 那台机器的本地账本
+  `motion-sources.local.json`（gitignore）。
 - **照片 → 素体 / 网页导入道具**需要本机生成服务（Python + torch + SMPL 等），工具链未随本仓库
   分发；缺服务端点时面板自动禁用并提示，已登记条目与其余功能不受影响。
 - **Mixamo / SMPL 衍生资源不入库**：Mixamo 素材授权仅限个人使用；相应素体 GLB 与原始 FBX
@@ -129,7 +168,7 @@ npm run build        # 或手动一次（page + stage 两条产物）
 ```
 manifest.json               # id=director，api=1，host=host/index.js，tools=host/tools.js，page=web/page.js，canvas=canvas/nodes.js
 host/src/*.ts              # index.ts（路由+兜底）、director.ts（核心）、director-consts.ts、
-                           # agent.ts（agent 命令桥）、tools.ts（四枚 agent 工具）、
+                           # agent.ts（agent 命令桥）、tools.ts（agent 工具）、
                            # poselib.ts（姿势库伺服）、models.ts（素体伺服）、contract.ts（vendored）
 lib/                       # 内联 3d-pose-art 库：stage.js + core/pose/timeline/animation/motion/export/ui
                            #   + lib/public/（素体 / 道具资源）
@@ -140,6 +179,7 @@ canvas/nodes.js            # 画布节点登记：导演台参考 + 3D 姿势（
 vite.config.ts             # 导演台页构建（page.ts → page.js）
 vite.stage.config.ts       # 舞台包构建（lib/stage.js → stage.js）
 scripts/sync_pose_lib.ps1  # 姿势库同步（pose-lib/ → <数据根>/pose/lib）
+docs/img/                  # 文档截图与动图
 ext-api.d.ts               # window.__NEO_EXT__ 注入面类型（vendored）
 tests/host.test.mjs        # node:test 判据（假 api 跑路由）
 ```
