@@ -2,8 +2,9 @@
 
 English | [中文](README.md)
 
-A drop-in extension for Neo-Studio (`<data>/plugins/director/`). A **single plugin codebase**
-carries all 3D posing capabilities:
+An extension plugin for the [neoneo-ai/neolab](https://github.com/neoneo-ai/neolab) project — a
+drop-in extension for its Neo Studio client (`<data>/plugins/director/`). A **single plugin
+codebase** carries all 3D posing capabilities:
 
 - **3D Director Stage page**: canvas-rendered 3D stage (camera / multi-character staging / props /
   default sets / pose panel / storyboard animation / Blender frame rendering) + screenshot export

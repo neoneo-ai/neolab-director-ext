@@ -2,7 +2,8 @@
 
 [English](README.en.md) | 中文
 
-Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件代码库**承载全部 3D 姿势能力：
+本仓库是 [neoneo-ai/neolab](https://github.com/neoneo-ai/neolab) 项目的扩展插件——其 Neo Studio
+客户端的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件代码库**承载全部 3D 姿势能力：
 
 - **3D 导演台页**：canvas 直渲 3D 舞台（机位 / 多角色调度 / 道具 / 默认布景 / 姿势面板 / 分镜动画 /
   Blender 出帧）+ 截图导出进素材库 `gallery/Director/`。

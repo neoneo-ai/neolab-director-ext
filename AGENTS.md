@@ -7,6 +7,45 @@ map to the Chinese sections.
 
 ## English TL;DR
 
+**Repo hygiene**（仓库卫生）
+- **No local absolute paths in any git-tracked file** — code, scripts, docs, data sidecars:
+  drive-letter paths, Unix home dirs and UNC are all banned. They leak personal directory
+  layout and are dead paths on every other machine. Localhost service URLs (127.0.0.1 + port)
+  are network endpoints, not file paths — allowed (and env-overridable).
+- Machine-dependent locations go through **args > env vars > portable fallback**: the standard
+  shapes are run_scene.mjs's Blender discovery chain (`--blender` > `BLENDER_EXE` > Program
+  Files enumeration > PATH) and poseQuality.mjs's data root (`--data-root` / `NEO_DATA_ROOT`,
+  default writes only repo-local files). New scripts touching local executables / directories
+  follow the same pattern — never hardcode.
+- **Personal provenance metadata lives in gitignored local ledgers** (the
+  `motion-sources.local.json` pattern): source video paths / run dirs / final GLBs never go
+  into shipped clip.json / sidecars / index; references to in-repo artifacts use relative
+  paths (e.g. a body sidecar's `poseDirs` points at the sibling `<key>.dirs.json`; the
+  generator's Blender is recorded as a version string, not an install path).
+- Pre-commit self-check (must come back empty): drive-letter grep
+  `git grep -n -I -P "(?<![:\w])[A-Za-z]:[\\/]" -- . ":(exclude)*.lock"`, plus Unix-home and
+  UNC patterns. Built bundles (web/*.js, host/*.js) are tracked too — clean sources give
+  clean artifacts.
+
+**Verification discipline**（验证纪律）
+- **Green numeric gates ≠ visually correct**: clipQa / tests / typecheck passing does not mean
+  the result looks right. Any visible output (sets, poses, clips, bodies, NatuPy deformation,
+  Blender frame renders) must be screenshot-verified before you call it done.
+- **Screenshot several views, not one**: problem frames plus control frames, and both body types
+  when the change touches bodies or clips. Single frames hide defects (the "palm windmill fold"
+  only showed up in Blender close-ups; NatuPy left/right asymmetry only shows from the front).
+- **The verification surface is the director stage page** (playwright + 127.0.0.1:8765) — **not**
+  Blender headless close-up renders, whose LBS/import artifacts once sent us chasing a phantom
+  pipeline bug (see Video → motion). Blender renders are corroborating evidence only.
+- Standard recipe (proven repeatedly in this repo): playwright clicks the clip row → set the
+  range slider via native setter + input event (t seconds) → screenshot; check several
+  timestamps (e.g. t=1/3/5) against source frames; keep before/after comparison images next to
+  the `.bak` of the old artifact.
+- Numeric probes and screenshots complement each other — probes catch sub-visible errors,
+  screenshots catch what numbers can't measure. Do both.
+- Screenshot artifacts live in `.playwright-mcp/` / `.scratch-verify/` (gitignored) — never
+  commit them. Report finished work with screenshot paths so the user can eyeball the result.
+
 **Build & reload**（改完怎么生效）
 - `host/*.js`: `npm run build` → `node scripts/ext-reload.mjs` takes effect (`?gen=` busts the
   ESM cache; no studio restart). But the cache-bust only covers `index.js` — new exports added to
@@ -90,6 +129,51 @@ map to the Chinese sections.
   (`resetNatupyInst`).
 - Limits: +Z-facing GLB bodies with Spine2 only; no raised arms / lying / inverted; sports-bra
   results unreliable.
+
+## 仓库卫生：硬编码路径红线（2027-01-01 开放前扫描后立规）
+
+- **git 跟踪的任何文件（代码 / 脚本 / 文档 / 数据侧车）不写本地绝对路径**：盘符路径
+  （单字母 + 冒号 + 分隔符）、Unix 家目录、UNC 一律不进仓库——泄漏个人目录结构，且在
+  别人机器上全是死路径。2027-01-01 开放前扫描清过一轮，清掉四组：素体侧车的 poseDirs /
+  blender 字段、categories.json 的 note、run_scene.mjs 的 Blender 候选、poseQuality.mjs
+  的数据根。本机服务地址（127.0.0.1 + 端口）是网络端点不是文件路径，允许（且都有 env
+  覆盖位，如 ext-reload 的 STUDIO_HOST）。
+- **机器相关位置走「参数 > 环境变量 > 可移植兜底」**：标准形态是 run_scene.mjs 的 Blender
+  发现链（--blender > BLENDER_EXE > Program Files(x86) 下 Blender Foundation 各版本枚举 >
+  PATH）与 poseQuality.mjs 的数据根（--data-root / NEO_DATA_ROOT，缺省只写仓库内
+  pose-lib/index.json）。新脚本涉及本机可执行文件 / 目录时照此办理，不写死盘符。
+- **个人溯源元数据落 gitignore 本地账本**：源视频路径 / run 目录 / 终版 GLB 记
+  `motion-sources.local.json`（见「视频导出动作」节），绝不写进随仓库分发的 clip.json /
+  侧车 / index。引用仓库内产物用相对路径——素体侧车的 poseDirs 指同目录
+  `<key>.dirs.json`，生成器 Blender 只记版本串（「Blender 5.2」）不记安装路径。
+- **提交前自查**（应零命中；构建产物也在跟踪范围，源码干净产物才干净）：
+  - 盘符：`git grep -n -I -P "(?<![:\w])[A-Za-z]:[\\/]" -- . ":(exclude)*.lock"`
+    （lookbehind 排除 https:// 这类 URL 里的字母+冒号）
+  - Unix 家目录：`git grep -n -I -E "(/Users/[a-z]|/home/[a-z])" -- .`
+  - UNC：行首 / 空白后的双反斜杠（源码里写UNC必是四个连续反斜杠起）——
+    `git grep -n -I -P '(^|[\s=,:])\\\\[A-Za-z0-9]' -- . ":(exclude)*.lock"` 应零命中。
+    注意别误报：JS 字符串 / 正则字面量里的双反斜杠是转义符不是路径
+    （如 `tools\\sync…` 相对路径、`[\\s\\t]`、`"\\w"`，构建产物里尤其多）。
+  - `motion-sources.local.json` 含个人路径是**设计如此**——它是 gitignore 的本地账本，
+    不进仓库即合规。
+
+## 验证纪律：生成结果多截图核对（2027-01-01 立规）
+
+- **数值闸全绿 ≠ 视觉正确**：clipQa / tests / typecheck 过了不等于结果看着对。任何可见输出
+  （布景、姿势、动画 clip、素体、NatuPy 形变、Blender 出帧）都要截图验证过才能说「完成」。
+- **多截几张，不是一张照片**：同一结果要截问题帧 + 对照帧（出问题的时刻前后），动了素体 /
+  clip 的改动男女素体都过一遍。单帧容易藏问题——「掌心风车折」只在 Blender 特写里现形、
+  NatuPy 左右不对称只有正面看才见。
+- **验证面是导演台页面**（playwright + 127.0.0.1:8765），**不要**拿 Blender headless 特写渲图
+  当验收面——LBS/导入伪影曾让我们把渲图假象当管线 bug 追（见「视频导出动作」节手指铰链
+  清理条）。Blender 渲图只作旁证。
+- **标准手法**（本仓库多次验证过）：playwright 点 clip 行挂载 → range slider 用 native
+  setter + input 事件设 t（秒）→ 截图；多时刻（如 t=1/3/5）与源帧对照；重烘前后对照图与
+  旧产物 `.bak` 并存留档。
+- **数值探针与截图互补，不互相替代**：数值探针（clipQa、wrist_probe、roll_probe、骨骼方向
+  向量）抓亚可见误差；截图抓数值量不出的问题。两样都要做。
+- **截图产物落 `.playwright-mcp/` / `.scratch-verify/`**（均已 gitignore），不进仓库。向用户
+  汇报结果时附截图路径（或直接贴截图），让用户能肉眼核对。
 
 ## 改完怎么生效（reload 坑，2026-12-27 踩过一轮）
 
