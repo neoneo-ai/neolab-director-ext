@@ -50,7 +50,7 @@ let toneSave: number | null = null;
  *  残差会让之后按世界坐标落座的人整体偏掉（实测 +0.5x：左排插进会议桌、右排离桌）。 */
 function nudgeCastOutOfSet(setRoot: any, stage: StageController | null): void {
   const cast = stage?.scene?.getObjectByName("characterRoot");
-  if (!cast) return;
+  if (!cast || !stage) return;
   const solids: Box3[] = [];
   setRoot.traverse((o: any) => {
     if (!o.isMesh) return;

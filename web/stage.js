@@ -21559,11 +21559,7 @@ const Oy = {
       note: "提示：ybot / soldier 为另一套骨架，canonical 片段以男女素体为目标 rig，此套上可能不准"
     },
     idleClips: !1
-  },
-  /* A-Pose 绑定：预设 / 原语写在 ybot local 轴空间，套上去会命中活动域修正（clampPoseLimits）。
-     目前没有逐 key 的轴旋转代码，presetAxisFix 是给后续消费的元数据，避免特判再次散落。 */
-  ch38: { presetAxisFix: "apose" },
-  ch07: { presetAxisFix: "apose" }
+  }
 };
 function mg(i) {
   const e = Q2[i];
@@ -21573,7 +21569,7 @@ function mg(i) {
     canonical: { ...Oy.canonical, ...e?.canonical ?? {} }
   };
 }
-const w_ = "poseDemo.customBodies", Oh = /^body[A-Za-z0-9_-]{1,40}$/, Uy = "body", pl = 24, J2 = "/models/", eL = '照片重新生成：npm run body:rig -- "<照片.png>" --key <key> --force，再跑 npm run body:import -- "public/models/<key>.glb" --key <key>';
+const w_ = "poseDemo.customBodies", Oh = /^body[A-Za-z0-9_-]{1,40}$/, Uy = "body", pl = 24, J2 = "/models/", eL = "该素体是本机导入产物、不随仓库分发：照片 → 素体的生成工具链未随本仓库分发，请重新生成或从备份恢复 public/models/<key>.glb";
 function By(i) {
   const e = String(i ?? "").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "");
   if (!e) return null;
@@ -21767,11 +21763,11 @@ const fo = {
      与 +X 夹角 1.2°，天然水平）。**不做逐链旋正**，胸 / 肩保留 MakeHuman 自己权重的结果。
      旧法 `--rest chain`（逐链瞄准官方关节再烘）会在锁骨下留横折、把胸上缘顶前约 1.5cm、
      胸肌顶点抬高约 2cm，两版对比见 docs/body-rest-official-ab.png。
-     实际链方向随产物写成 public/models/<key>.dirs.json，`node scripts/ybotBoneDirs.mjs --check`
-     与 tests/boneDirs.node.test.mjs 照它逐骨复核（同名同骨，不需要骨架映射）。
+     实际链方向随产物写成 public/models/<key>.dirs.json，tests/boneDirs.node.test.mjs 照它逐骨复核
+     （同名同骨，不需要骨架映射；骨向标定脚本未随本仓库分发）。
      GLB 随仓库分发（MPFB2 基网格 CC0；.gitignore 用 !public/models/bodyMale.glb 等三行从
      body*.glb 通配里放出来，三张目标表同样从 body*.json 通配里放出来，见 public/models/ATTRIBUTION.md），
-     缺文件按 importHint 重新生成。机位由闸门按包围盒算出（公式同 main.js fitInstances）。 */
+     缺文件时按 importHint 提示恢复。机位由闸门按包围盒算出（公式同 main.js fitInstances）。 */
   bodyMale: {
     key: "bodyMale",
     label: "标准男性素体（CC0）",
@@ -21783,7 +21779,7 @@ const fo = {
        中性档的轮廓最自然。⚠️ 身高从 1.78 改成 1.72：髋高、接地、机位、100 张卡的 root
        全部按新身高重烘过（rebases + sync-default + preview）。
        另加 --straighten 0.85：官方 T-pose 在这副网格上烘出 6.64% 弓度（塌腰挺胸），校直到 0.99%。 */
-    importHint: '重新生成：npm run body:mpfb -- --key bodyMale --label "标准男性素体（CC0）" --gender 0.5 --age 0.5 --muscle 0.5 --weight 0.5 --proportions 0.5 --cupsize 0.5 --height 1.72 --straighten 0.85（需 Blender + MPFB 扩展；注册成内置后闸门要 --allow-builtin）',
+    importHint: "标准男性素体文件缺失：MPFB2 生成工具链未随本仓库分发，请重新 clone 仓库或从备份恢复该文件",
     view: { camera: [1.51, 1.22, 2.6], target: [0, 0.86, 0] }
   },
   bodyFemale: {
@@ -21795,7 +21791,7 @@ const fo = {
        只调 gender 出来的胸型偏中性，这是 bodyShapePresets.js 里同一条实测结论。
        2026-11-04 起与 bodyMale 同走 --rest official（网格直取官方 T-pose，不逐链旋正）；
        参数暂时保持 0.35 这一档（age 偏少年，要成年女性再抬到 0.5，属于体型的独立决定）。 */
-    importHint: '重新生成：npm run body:mpfb -- --key bodyFemale --label "标准女性素体（CC0）" --gender 0 --age 0.35 --muscle 0.4 --weight 0.55 --proportions 0.55 --cupsize 0.8 --height 1.66（--rest official 为默认；需 Blender + MPFB 扩展；注册成内置后闸门要 --allow-builtin）',
+    importHint: "标准女性素体文件缺失：MPFB2 生成工具链未随本仓库分发，请重新 clone 仓库或从备份恢复该文件",
     view: { camera: [1.46, 1.18, 2.53], target: [0, 0.83, 0] }
   },
   /* 成年女性素体：MPFB「丰腴（soft）」预设在面板里生成过的产物
@@ -21808,7 +21804,7 @@ const fo = {
     url: "/models/bodyFemaleAdult.glb",
     localImport: !0,
     shape: "female",
-    importHint: '重新生成：npm run body:mpfb -- --key bodyFemaleAdult --label "成年女性素体（CC0）" --gender 0.1 --age 0.5 --muscle 0.3 --weight 0.85 --proportions 0.5 --cupsize 0.85 --height 1.62（soft 预设同值；需 Blender + MPFB 扩展；注册成内置后闸门要 --allow-builtin）',
+    importHint: "成年女性素体文件缺失：MPFB2 生成工具链未随本仓库分发，请重新 clone 仓库或从备份恢复该文件",
     view: { camera: [1.52, 1.22, 2.58], target: [0, 0.86, 0] }
   },
   /* 实验：bodyFemale + 肘/膝/腕/踝矫正 shape key（corr_test.py --export 产出）。
@@ -21859,56 +21855,20 @@ const fo = {
     shape: "female",
     view: { camera: [1.75, 1.48, 2.45], target: [0, 0.96, 0] }
   },
-  /* ── 本地导入区（scripts/importMixamo.mjs 的产物）──────────────────────
-     这两个 GLB 在 .gitignore 里（Mixamo 授权仅限个人使用，禁止随仓库分发），
-     克隆仓库的人请自行去 Mixamo 下载同名 FBX 跑一遍导入脚本。
-     机位由脚本按包围盒算出（公式同 main.js fitInstances）。 */
-  ch38: {
-    key: "ch38",
-    label: "男性素体 Ch38（本地导入）",
-    url: "/models/ch38.glb",
-    /* 该 GLB 由 scripts/importMixamo.mjs 生成、在 .gitignore 里：文件缺失时
-       loadCharacter 会给出「怎么拿到文件」的提示，而不是丢一句 fetch 失败 */
-    localImport: !0,
-    /* 睫毛是独立蒙皮网格，素体风格下隐藏（头发/衣服保留，是剪影的一部分） */
-    hideMeshes: ["Ch38_Eyelashes"],
-    view: { camera: [1.57, 1.27, 2.71], target: [0, 0.89, 0] }
-  },
-  ch07: {
-    key: "ch07",
-    label: "女性素体 Ch07（本地导入）",
-    url: "/models/ch07.glb",
-    localImport: !0,
-    hideMeshes: ["Ch07_Eyelashes"],
-    view: { camera: [1.54, 1.24, 2.65], target: [0, 0.87, 0] }
-  },
-  /* ── 照片 → 生成的素体（scripts/smplRigGlb.py）──────────────────────
-     身材来自照片（HMR2.0 估的 SMPL betas），骨骼是 SMPL 关节 + Mixamo 命名，
-     蒙皮是 SMPL 自带权重（top-4）。绑定旋转 = 单位四元数 → 预设 / 限位 / IK 直接可用。
-     GLB 含 SMPL 派生几何，授权与 SMPL 模型同级 → 不入库，缺文件按 importHint 重新生成。
-     机位由 scripts/importBodyGlb.mjs 按包围盒算出（公式同 main.js fitInstances）。 */
-  body1391: {
-    key: "body1391",
-    label: "女性素体 1391（照片生成）",
-    url: "/models/body1391.glb",
-    localImport: !0,
-    importHint: '照片重新生成：npm run body:rig -- "<照片.png>" --key body1391 --force，再跑 npm run body:import -- "public/models/body1391.glb" --key body1391',
-    sourceImage: "F:/Work/素材库/姿势/逼真的女性姿势 _ PoseMy.Art/1391_thumbnail.png",
-    view: { camera: [1.57, 1.27, 2.69], target: [0, 0.89, 0] }
-  },
-  /* ── MPFB2 造的人体（npm run body:mpfb）─────────────────────────────
+  /* ── MPFB2 造的人体─────────────────────────────
      MakeHuman 的 base mesh + MPFB2 自带的 mixamo 骨架（52 骨、五指各 3 节）：
      体型走表型滑块（性别 / 年龄 / 肌肉 / 体重 / 比例 / 身高），肤色与衣服在 Blender 侧再加。
-     绑定姿态由 scripts/mpfbBody.py 烘成 T-pose，骨旋转再经 rebakeRig 烘成单位四元数 →
+     绑定姿态烘成 T-pose，骨旋转再经 rebakeRig 烘成单位四元数 →
      预设 / 限位 / IK / 手势直接可用。GLB 随仓库分发（MPFB2 基网格是 CC0 资产，.gitignore 里
-     单独放行），缺文件时按 importHint 重新生成；网页面板调体型产出的一次性变体
-     （bodyMPFB-<时间戳>.glb，scripts/mpfbBody.mjs）仍按本地产物处理，不入库。 */
+     单独放行），缺文件时按 importHint 提示恢复；网页面板调体型产出的一次性变体
+     （bodyMPFB-<时间戳>.glb）仍按本地产物处理，不入库。生成工具链（Blender + MPFB2 脚本）
+     未随本仓库分发。 */
   bodyMPFB: {
     key: "bodyMPFB",
     label: "MPFB 素体（CC0 · 体型可调）",
     url: "/models/bodyMPFB.glb",
     localImport: !0,
-    importHint: '重新生成：npm run body:mpfb -- --key bodyMPFB --label "MPFB 素体" --height 1.75 --gender 0.5 --muscle 0.5 --weight 0.5（需 Blender + MPFB 扩展）',
+    importHint: "MPFB 素体文件缺失：MPFB2 生成工具链未随本仓库分发，请重新 clone 仓库或从备份恢复该文件",
     view: { camera: [1.45, 1.18, 2.67], target: [0, 0.84, 0] }
   }
 }, Ir = Object.keys(fo), ml = [...Ir], gl = /* @__PURE__ */ new Map();
@@ -22093,7 +22053,7 @@ function zu(i) {
 function Gy(i, e) {
   const t = i instanceof Error ? i.message : String(i);
   if (e.localImport) {
-    const n = e.importHint || `Mixamo 素体的授权仅限个人使用、不随仓库分发：请到 mixamo.com 下载同名 FBX，运行 npm run import -- <文件.fbx> --key ${e.key} 生成后刷新`;
+    const n = e.importHint || "本地素体不随仓库分发：请重新生成或从备份恢复模型文件后刷新";
     return new Error(`${e.url} 读取不到。${n}`);
   }
   return new Error(`加载 ${e.url} 失败：${t}`);
@@ -26942,7 +26902,7 @@ class dM {
    * 「命中即改形」的影响面已经 scripts/poseLimits.mjs 标定过：
    *  · 作者骨架（ybot + 程序化素体，T-Pose 轴向）· 全预设 · 全姿势库样本 = **0 命中**
    *    → 套用现有内容完全不变形，这条通道对既有作品零风险；
-   *  · A-Pose 骨架（rigProfiles presetAxisFix='apose'：soldier / ch38 / ch07）会命中 →
+   *  · A-Pose 骨架（rigProfiles presetAxisFix='apose'：soldier）会命中 →
    *    属于**修正**：预设写在 ybot 的 local 轴空间，直接套过去会出现 ±170° 大腿这类
    *    解剖上不存在的位置（FK 摆姿势自交的病灶）。修正由本函数统一执行，不逐 key 分支。
    * @returns {{ hits: Array, maxOverDeg: number, changed: boolean }}
@@ -32144,7 +32104,7 @@ async function IM(i) {
   if (!e.ok) throw new Error(`${i} → HTTP ${e.status}`);
   return e.json();
 }
-const KD = (i = HD) => IM(i), Hf = (i) => IM(VD(i)), ZD = "姿势库还没有数据：先跑 npm run lib:cats 抓分类，再跑 npm run lib -- save/preview/reindex 生成条目（出厂库 pose-lib/ 随仓库分发，本机新存的姿态在 pose-lab/）", kM = "/__pose-lib", NM = "pose-lib", _x = "库写入不可用：pose-lib 写端点只在 npm run dev 里存在（构建产物不带本地库）";
+const KD = (i = HD) => IM(i), Hf = (i) => IM(VD(i)), ZD = "姿势库还没有数据：出厂库 pose-lib/ 应随仓库分发 —— 请确认安装完整（重新 clone 或重跑 scripts/sync_pose_lib.ps1）；本机新存的姿态在 pose-lab/", kM = "/__pose-lib", NM = "pose-lib", _x = "库写入不可用：pose-lib 写端点只在 npm run dev 里存在（构建产物不带本地库）";
 function QD(i) {
   const e = i?.preview;
   return e?.clay ?? e?.skeleton ?? e?.silhouette ?? e?.depth ?? i?.sourceImage ?? null;
@@ -32669,7 +32629,7 @@ const DM = "/__prop", tF = "prop-import", nF = ".glb,.obj,.ply,.stl,.fbx", iF = 
   "-x": "-x 轴→Y",
   "-y": "-y 轴→Y",
   "-z": "-z 轴→Y"
-}, Sh = "网页导入道具需要本机 dev 服务（npm run dev）：构建产物与静态服务器不带 /__prop/import 端点；CLI 导入（npm run prop:import）、已登记的道具与姿势/导出都不受影响";
+}, Sh = "网页导入道具需要本机导入服务（工具链未随本仓库分发）：构建产物与静态服务器不带 /__prop/import 端点；已登记的道具与姿势/导出都不受影响";
 async function oF(i) {
   const e = new Uint8Array(await i.arrayBuffer());
   let t = "";
@@ -34721,7 +34681,7 @@ function dO(i = null) {
     ...e.map((s) => ({ ...s, builtin: !1 }))
   ], errors: t };
 }
-const fO = "/__pose3d", pO = "pose3d-body", mO = /^body[A-Za-z0-9_-]{1,40}$/, $x = "poseDemo.bodyImportView", Gx = 16 * 1024 * 1024, hc = "照片 → 素体需要本机 dev 服务（npm run dev + Python + torch + SMPL 模型 + HMR2 权重）：构建产物与静态服务器不带 /__pose3d/body 端点；素体下拉里的已登记条目、预设与姿势不受影响", QM = ["front", "selfie", "back"], gO = {
+const fO = "/__pose3d", pO = "pose3d-body", mO = /^body[A-Za-z0-9_-]{1,40}$/, $x = "poseDemo.bodyImportView", Gx = 16 * 1024 * 1024, hc = "照片 → 素体需要本机生成服务（Python + torch + SMPL 模型 + HMR2 权重，工具链未随本仓库分发）：构建产物与静态服务器不带 /__pose3d/body 端点；素体下拉里的已登记条目、预设与姿势不受影响", QM = ["front", "selfie", "back"], gO = {
   front: "正面照",
   selfie: "自拍·镜像",
   back: "背面照"

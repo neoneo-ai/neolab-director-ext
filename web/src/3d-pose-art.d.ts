@@ -191,7 +191,7 @@ export interface StageController {
     setMemberTransform(id: string | number, patch: { x?: number; y?: number; z?: number; rotationY?: number }): { id: number; x: number; y: number; z: number; rotationY: number };
     fitMembers(): { x: number; z: number; width: number } | null;
     /** 座位自动落座：给第 id 个（或下标）成员套姿态预设——setMemberTransform 摆到位后套坐姿用。 */
-    applyPresetToMember(id: number, key: string): boolean;
+    applyPresetToMember(id: string | number, key: string): boolean;
     /** 参考图平面（D10）：描图板层。导出截图时整层照旧隐藏。 */
     refPlanes: {
       add(subject: Record<string, any>): Promise<{ ok: boolean; id?: string; error?: string }>;

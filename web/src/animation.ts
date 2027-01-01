@@ -316,7 +316,7 @@ export function createAnimationPanel(stage: StageController, pop: HTMLElement): 
     const counts = new Map<string, number>();
     for (const m of base) counts.set(groupOf(m), (counts.get(groupOf(m)) ?? 0) + 1);
     const keys = [...counts.keys()].sort((a, b) => groupRank(a) - groupRank(b) || a.localeCompare(b, "zh"));
-    const chips = [{ key: "", label: tf("全部（{0}）", base.length) }, ...keys.map((k) => ({ key: k, label: tf("{0}（{1}）", k, counts.get(k)) }))];
+    const chips = [{ key: "", label: tf("全部（{0}）", base.length) }, ...keys.map((k) => ({ key: k, label: tf("{0}（{1}）", k, counts.get(k) ?? 0) }))];
     clipChips.replaceChildren(...chips.map(({ key, label }) => {
       const on = key === groupFilter;
       const b = el("button", {
