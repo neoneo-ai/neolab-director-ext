@@ -1,5 +1,7 @@
 # neolab-director-ext — 3D 导演台扩展（画布直渲 + 画布姿势节点，库内联）
 
+[English](README.en.md) | 中文
+
 Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件代码库**承载全部 3D 姿势能力：
 
 - **3D 导演台页**：canvas 直渲 3D 舞台（机位 / 多角色调度 / 道具 / 默认布景 / 姿势面板 / 分镜动画 /
@@ -45,9 +47,10 @@ Neo-Studio 的 drop-in 扩展（`<data>/plugins/director/`）。**单一插件�
 
 ## Agent 工具（manifest.tools → host/tools.js）
 
-五枚（D3）：`director_scene_list`（只读）/ `director_scene_save` / `director_scene_load` /
-`director_screenshot` / `director_stage`（后四枚 `agent_writes` 写闸；director_stage 的
-只读动作豁免）。3D 舞台在浏览器页里、工具在宿主进程里 ——
+六枚：`director_scene_list`（只读）/ `director_scene_save` / `director_scene_load` /
+`director_screenshot` / `director_stage` / `director_scene_build`（后五枚 `agent_writes` 写闸；
+director_stage 的只读动作豁免；director_scene_build 走宿主腿 spawn Blender，导演台页不必打开）。
+3D 舞台在浏览器页里、工具在宿主进程里 ——
 中间是命令桥：工具 `requestPage` 入队，页（`web/src/agent-bridge.ts`）每 700ms 轮询领取执行、
 结果 POST 回来。页未打开 = 显式拒 `director_page_unavailable`；超时 / 执行失败各有显式码
 （`director_page_timeout` / `director_page_action_failed`），不静默等。错误码与路由逐字同源；
@@ -95,6 +98,27 @@ npm run build        # 或手动一次（page + stage 两条产物）
   `<数据根>/pose/lib`；宿主从数据根伺服 `/pose-lib/`。姿势库运行时只读，「存为姿势」写 `pose/scenes/`。
 - **给库加公开键时**：`stage.js` 里 `__poseDebug`（调试钩子）与 `stageApi`（公开出口）形状相近，
   锚点别只靠缩进 —— 加键时锚点要带 `stageApi` 独有的上下文。
+
+## 已知限制
+
+- **素体 / 动画 rig 边界**：canonical 动作片段（预烘 `.clip.json`）以男女素体
+  （bodyMale/bodyFemale）为目标 rig；ybot 同轴约定可挂（可能不准）；soldier 是另一套骨架，
+  动画面板拦截 canonical 挂载（见 `lib/core/rigProfiles.js`）。
+- **视频抽动作（`npm run motion:video`）依赖外部工具链**：[Motion2MixamoRig](https://github.com/MaxLiu22/Motion2MixamoRig)
+  （Python + GVHMR/SMPL-X 权重，均不入库）；产物是派生骨骼轨道数据（`.clip.json`），随仓库分发的
+  只是骨架轨道，不含源视频 / 权重 / SMPL-X 模型。
+- **照片 → 素体 / 网页导入道具**需要本机生成服务（Python + torch + SMPL 等），工具链未随本仓库
+  分发；缺服务端点时面板自动禁用并提示，已登记条目与其余功能不受影响。
+- **Mixamo / SMPL 衍生资源不入库**：Mixamo 素材授权仅限个人使用；相应素体 GLB 与原始 FBX
+  都不随仓库分发（见 `lib/public/models/ATTRIBUTION.md`）。
+- **NatuPy 胸部惯性**只支持朝 +Z 的 GLB 素体与成年体型（侧车 params 门禁），程序化骨架不适用。
+- **Blender 出帧 / 建景**（`director_scene_build`、布景烘焙）需要本机 Blender ≥4.2。
+
+## 许可
+
+代码以 [Apache-2.0](LICENSE) 发布；随包分发的第三方资源（three.js、素体 / 道具模型、
+姿势库、NatuPy 移植）各有其上游授权，见 [THIRD-PARTY.md](THIRD-PARTY.md) 与
+`lib/public/models/ATTRIBUTION.md`、`pose-lib/ATTRIBUTION.md`。
 
 ## 目录
 
