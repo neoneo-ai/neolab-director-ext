@@ -159,6 +159,9 @@ Code is released under [Apache-2.0](LICENSE). Third-party resources distributed 
 — see [THIRD-PARTY.en.md](THIRD-PARTY.en.md), `lib/public/models/ATTRIBUTION.md` and
 `pose-lib/ATTRIBUTION.md`.
 
+Community: [Code of Conduct](CODE_OF_CONDUCT.en.md) · [Security policy](SECURITY.md) ·
+[Contributing guide](CONTRIBUTING.en.md).
+
 ## Directory layout
 
 ```

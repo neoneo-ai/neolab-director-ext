@@ -122,6 +122,8 @@ npm run build        # 或手动一次（page + stage 两条产物）
 姿势库、NatuPy 移植）各有其上游授权，见 [THIRD-PARTY.md](THIRD-PARTY.md) 与
 `lib/public/models/ATTRIBUTION.md`、`pose-lib/ATTRIBUTION.md`。
 
+社区文件：[贡献者公约](CODE_OF_CONDUCT.md) · [安全策略](SECURITY.md) · [贡献指南](CONTRIBUTING.md)。
+
 ## 目录
 
 ```

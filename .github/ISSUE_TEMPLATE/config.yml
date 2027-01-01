@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全上报 / Security report
+    url: https://github.com/neoneo-ai/neolab-director-ext/security/advisories/new
+    about: 安全漏洞走私有披露（勿开公开 issue）/ Report vulnerabilities privately (not via public issues).
