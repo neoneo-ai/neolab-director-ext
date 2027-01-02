@@ -27,7 +27,7 @@ interface ToolSvc {
 
 /** director_stage 的只读动作（不改场面，不受写闸）：词表与回读都在这里。 */
 const STAGE_READ_ACTIONS = new Set([
-  'actions', 'meta/list', 'state', 'motion/list',
+  'actions', 'meta/list', 'state', 'motion/list', 'motion/find', 'motion/describe', 'motion/check',
   'preset/list', 'prop/list', 'playback/state', 'pose/list',
   'member/list', 'camera/read',
 ])
@@ -129,8 +129,11 @@ export default [
   {
     name: 'director_stage',
     description:
-      '导演台 live 场面遥控（导演台页须打开）：action = 页的动作词表 —— 先 action="actions" 拿全清单、' +
-      'action="meta/list" 拿素体 / 姿势预设 / 道具 / 外观词表（别猜键）。摆场面一条链：' +
+      '导演台 live 场面遥控（导演台页须打开）：先查后用 —— action="actions" 拿全清单、' +
+      'action="meta/list" 拿素体 / 姿势预设 / 道具 / 外观词表（别猜键）；动作先 motion/find（q/group/source 收窄）' +
+      '再 motion/describe（来源分类 + 挂载模板 + 参数口径），挂载后 motion/check 校验接管；' +
+      '分发：存好的轨迹（baked/glb）只挂载不可调时长，多人 _p<i> 单挂只动一人；参数化原语可调 seconds/speed/amp；' +
+      '多拍意图走 timeline/script（beats，dropped/clamped 明账）。摆场面一条链：' +
       'member/add（cast）→ 姿势二选：库条目 pose/list（q / group / gender 检索）+ pose/apply（id，只打当前素体）' +
       '或程序化预设 preset/list + preset/apply（key）→ member/move（走位 x/z/rotationY 或 dx/dz/dRot）' +
       '→ prop/add（道具）→ camera/frame（景别 factor / 俯仰 elev）→ director_screenshot 出图；' +
@@ -138,8 +141,8 @@ export default [
       '动画参考帧 anim/export（当前脚本 clip 逐帧 → gallery/Director/<name>/ 采样 ≤9 含首尾；' +
       'args：name 目录名 / label / note；回 {dir, ids, fps, seconds, sampled} —— 像素不进回包，' +
       '同写 director 交接口，生视频页自动进全参考）。' +
-      '只读动作（actions / meta/list / state / motion/list / preset/list / prop/list / playback/state / ' +
-      'pose/list / member/list / camera/read）不受写闸。',
+      '只读动作（actions / meta/list / state / motion/list / motion/find / motion/describe / motion/check / ' +
+      'preset/list / prop/list / playback/state / pose/list / member/list / camera/read）不受写闸。',
     inputSchema: {
       type: 'object',
       properties: {

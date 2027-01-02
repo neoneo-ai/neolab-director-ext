@@ -358,7 +358,9 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
         fps: 30,
         size: 768,
         duration: stage.playback?.().duration || undefined,
-        view: "front",
+        /* 用现场相机：front 固定机位俯视角度不同，后墙（backdrop 深色）变黑、
+           视口俯视看到的房间墙是浅灰 —— current 与视口所见一致 */
+        view: "current",
       });
       const keys = Object.keys(res).filter((k) => k !== "backend");
       for (const key of keys) {

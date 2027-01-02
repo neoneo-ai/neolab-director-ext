@@ -446,6 +446,17 @@ test('director_stage：写闸关着 —— 改场面的动作显式拒，只读�
     (exc) => exc.code === 'director_page_unavailable')
 })
 
+test('director_stage：motion/find / describe / check 只读不受写闸（走到页检查）', async () => {
+  ext.apply(ctx.api)
+  const svc = svcWithWrites(false)
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'motion/find', args: { q: '舞蹈' } }),
+    (exc) => exc.code === 'director_page_unavailable')
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'motion/describe', args: { key: 'walk' } }),
+    (exc) => exc.code === 'director_page_unavailable')
+  await assert.rejects(() => toolByName('director_stage').run(svc, { action: 'motion/check', args: {} }),
+    (exc) => exc.code === 'director_page_unavailable')
+})
+
 test('director_stage：空 action 显式拒 director_bad_request', async () => {
   ext.apply(ctx.api)
   const svc = svcWithWrites(true)

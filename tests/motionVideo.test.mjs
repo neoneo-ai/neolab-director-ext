@@ -227,6 +227,84 @@ test('qaClip：90° 尖峰 → hard explosion；Hips 瞬移 → hard teleport', 
   assert.ok(qaTp.hard.some((h) => h.check === 'teleport'), `hard: ${JSON.stringify(qaTp.hard)}`)
 })
 
+test('qaClip：Ajian 口径 slide / dip / pop 仅 warn（不拒收）', async () => {
+  /* 贴地水平滑行：LeftFoot 局部 x 0→0.12（世界约 12cm，超标定阈值 10cm），y 取 rest 高度 → 全程贴地 */
+  const slide = {
+    id: 'x', name: 'x', duration: 1,
+    tracks: [{ bone: 'LeftFoot', channel: 'position', keys: [
+      { time: 0, value: [0, -0.41886, 0] }, { time: 1, value: [0.12, -0.41886, 0] },
+    ] }],
+  }
+  const qaSlide = await qaClip(slide)
+  assert.ok(qaSlide.ok, `slide 不应 hard: ${JSON.stringify(qaSlide.hard)}`)
+  assert.ok(qaSlide.warn.some((w) => w.check === 'slide'), `warn: ${JSON.stringify(qaSlide.warn)}`)
+
+  /* 单帧尖峰：Hips y 第 15 帧 +0.05 → 三次偏离 0.05m */
+  const popKeys = Array.from({ length: 31 }, (_, i) => ({ time: i / 30, value: [0, i === 15 ? 1.05 : 1, 0] }));
+  const pop = {
+    id: 'x', name: 'x', duration: 1,
+    tracks: [{ bone: 'Hips', channel: 'position', keys: popKeys }],
+  }
+  const qaPop = await qaClip(pop)
+  assert.ok(qaPop.ok, `pop 不应 hard: ${JSON.stringify(qaPop.hard)}`)
+  assert.ok(qaPop.warn.some((w) => w.check === 'pop'), `warn: ${JSON.stringify(qaPop.warn)}`)
+
+  /* 静止 clip：无 slide / dip / pop */
+  const still = {
+    id: 'x', name: 'x', duration: 1,
+    tracks: [
+      { bone: 'Hips', channel: 'position', keys: [{ time: 0, value: [0, 1, 0] }, { time: 1, value: [0, 1, 0] }] },
+      { bone: 'LeftFoot', channel: 'position', keys: [{ time: 0, value: [0, -0.41886, 0] }, { time: 1, value: [0, -0.41886, 0] }] },
+    ],
+  }
+  const qaStill = await qaClip(still)
+  assert.ok(!qaStill.warn.some((w) => ['slide', 'dip', 'pop'].includes(w.check)), `warn: ${JSON.stringify(qaStill.warn)}`)
+})
+
+test('qaClip：手指折叠 / 手掌跟随仅 warn（不拒收）', async () => {
+  /* 指节绕 X 转 150°：相对 rest 超 120° */
+  const fold = {
+    id: 'x', name: 'x', duration: 1,
+    tracks: [{ bone: 'LeftHandIndex1', channel: 'quaternion', keys: [
+      { time: 0, value: [Math.sin(75 * Math.PI / 180), 0, 0, Math.cos(75 * Math.PI / 180)] },
+      { time: 1, value: [Math.sin(75 * Math.PI / 180), 0, 0, Math.cos(75 * Math.PI / 180)] },
+    ] }],
+  }
+  const qaFold = await qaClip(fold)
+  assert.ok(qaFold.ok, `fingers 不应 hard: ${JSON.stringify(qaFold.hard)}`)
+  assert.ok(qaFold.warn.some((w) => w.check === 'fingers'), `warn: ${JSON.stringify(qaFold.warn)}`)
+
+  /* 手掌逐帧转 10°，指基局部反转抵消（世界朝向不动）→ 手掌跟随 warn */
+  const handKeys = Array.from({ length: 11 }, (_, i) => {
+    const half = (i * 10 * Math.PI / 180) / 2;
+    return { time: i / 30, value: [Math.sin(half), 0, 0, Math.cos(half)] };
+  })
+  const baseKeys = Array.from({ length: 11 }, (_, i) => {
+    const half = (-i * 10 * Math.PI / 180) / 2;
+    return { time: i / 30, value: [Math.sin(half), 0, 0, Math.cos(half)] };
+  })
+  const follow = {
+    id: 'x', name: 'x', duration: 0.3,
+    tracks: [
+      { bone: 'LeftHand', channel: 'quaternion', keys: handKeys },
+      ...['Index1', 'Middle1', 'Ring1', 'Pinky1', 'Thumb1'].map((s) => ({ bone: `LeftHand${s}`, channel: 'quaternion', keys: baseKeys })),
+    ],
+  }
+  const qaFollow = await qaClip(follow)
+  assert.ok(qaFollow.ok, `follow 不应 hard: ${JSON.stringify(qaFollow.hard)}`)
+  assert.ok(qaFollow.warn.some((w) => w.check === 'follow'), `warn: ${JSON.stringify(qaFollow.warn)}`)
+
+  /* 静止：无 fingers / follow */
+  const still = {
+    id: 'x', name: 'x', duration: 1,
+    tracks: [{ bone: 'LeftHandIndex1', channel: 'quaternion', keys: [
+      { time: 0, value: [0, 0, 0, 1] }, { time: 1, value: [0, 0, 0, 1] },
+    ] }],
+  }
+  const qaStill = await qaClip(still)
+  assert.ok(!qaStill.warn.some((w) => ['fingers', 'follow'].includes(w.check)), `warn: ${JSON.stringify(qaStill.warn)}`)
+})
+
 test('measureUnitCompByLengths：量到体型比例差（~1.1）而非单位缩放（ybot unitComp=100）——故不接入覆盖', async () => {
   const pack = await loadGlbPack(ybotGlb, { key: 'ybot' })
   const target = await loadCanonicalTarget(modelsDir)
