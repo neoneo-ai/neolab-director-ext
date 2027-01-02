@@ -1,8 +1,73 @@
-# neolab-director-ext — 3D Director Stage Extension (canvas rendering + canvas pose node, inlined library)
+# neolab-director-ext — 3D Director Stage Extension (canvas rendering + canvas pose node)
 
 English | [中文](README.md)
 
 ![Director stage: three-person dance (animated)](docs/img/hero.gif)
+
+**Start here** · Paste this into your AI coding agent:
+
+```text
+Set up neolab-director-ext from https://github.com/neoneo-ai/neolab-director-ext
+or use my local clone. Read AGENTS.md and .agents/skills/director-motion/SKILL.md.
+Install into <data>/plugins/director, run npm run build, then reload the extension.
+Find the three-person dance clip (motion/find), mount it (motion/clip), check it
+(motion/check), then export a preview video. I handle character licenses myself.
+```
+
+## Start with a movement
+
+Open the director stage, pick a clip in the Animation panel to mount it on the current
+character, then scrub the timeline to inspect the detail:
+
+| Try | What to look for |
+| --- | --- |
+| **Twist dance (loop)** | Front view for the dance steps, side view for arm/leg counter-swing |
+| **Jumping jacks** | Arms and legs opening/closing together, landing pose |
+| **Side kick** | Kicking leg, center of mass, toe direction |
+| **Walk (loop)** | Planted foot stays put — root speed is calibrated to stride length |
+
+## Make your own with an agent
+
+The agent never writes bone values directly — it runs `motion/find` to search,
+`motion/describe` to inspect a clip (primitive / baked / GLB-native / video-imported,
+multi-person `_p<i>`, mount arguments), then `motion/clip` to mount and
+`motion/check` to verify binding and duration. See
+[`.agents/skills/director-motion/SKILL.md`](.agents/skills/director-motion/SKILL.md);
+multi-beat intents go through `timeline/script` (≤ 12 beats, ≤ 6 s total, dropped
+beats reported honestly). The discover → mount → check flow borrows
+[Ajian-Motion](https://github.com/Ajian-Motion/ajian-motion)'s agent-control ideas —
+the flow only, not its motion library; this repo already has 74 clips.
+
+## Work from the command line
+
+```sh
+npm run motion:bake    # FBX → pre-baked .clip.json + motion/index.json (incremental)
+npm run motion:video -- --video <mp4>   # video → m2mr → canonical .clip.json (≤15s, ≤700KB)
+npm run motion:qa     # clipQa: hard fails reject; slide/dip/pop/fingers/follow warn only
+npm run build && npm run typecheck && npm test
+```
+
+`motion:qa` warnings are triage hints, not rejection reasons — dance and combat
+kicks, jumps and spins legitimately hit low feet and sharp bends. Only hard fails
+(NaN / explosion >60°/frame / teleport >0.5 m/frame) reject.
+
+## What it does
+
+- **Stage a scene**: 69 poses, 18 sets (seat anchors auto-seat members), props,
+  camera, HDRI.
+- **Mount motions**: 74 entries in the motion vocabulary (67 pre-baked clips + primitives / body animations);
+  multi-person video clips auto-place members by `medianX`.
+- **Generate animation**: LLM writes beat scripts → deterministic local expansion
+  into keyframes, with root motion calibrated to stride (no foot sliding).
+- **Export**: screenshots into the asset library; frame-exact offscreen multi-pass
+  video (shaded / depth / silhouette / skeleton), current camera + brightness
+  calibration (grey walls, not all black).
+- **Check**: the `motion:qa` gate plus `motion/check` mount verification;
+  numeric probes and screenshots complement each other.
+
+**Where we're going**: smoother clip transitions, better occluded-hand quality,
+and tighter gait / root-motion alignment. A reproducible small example is most
+useful — see [Contributing](CONTRIBUTING.en.md).
 
 An extension plugin for the [neoneo-ai/neolab](https://github.com/neoneo-ai/neolab) project — a
 drop-in extension for its Neo Studio client (`<data>/plugins/director/`). A **single plugin
@@ -16,16 +81,20 @@ codebase** carries all 3D posing capabilities:
 - **Canvas reference node**: director-stage reference (read-only card; rendered images land in the
   asset library — the canvas holds results, not tasks).
 
-**Inlined library**: the former standalone repository `3d-pose-art` (a three.js pose editor that
-started as a demo, became a library, and served only these two extensions) now lives in this
-repository's `lib/` — one change takes effect everywhere instead of touching three codebases.
-
-**pose-ext retired**: `neolab-pose-ext` (the standalone "3D Pose" plugin) was functionally a
-subset of the director stage and has been merged into this repository — pose panel (inside the
-director page) + canvas pose node (`pose-3d`). The separate pose extension no longer needs to be
-installed.
-
 The UI is Chinese-first; the screenshots below show the Chinese interface.
+
+## Documentation
+
+The detailed docs are split under `docs/` (Chinese-first):
+
+| Doc | Contents |
+| --- | --- |
+| [Quick start](docs/START.md) | Install, first clip, build & test |
+| [Keyboard](docs/KEYBOARD.md) | WASD camera movement, timeline & pose shortcuts, drag gestures |
+| [Agent control](docs/AGENT.md) | find → describe → clip → check, tools and command bridge |
+| [Motions](docs/MOTIONS.md) | 74 clips, CLI, rig boundaries |
+| [Check & verification](docs/CHECK.md) | clipQa rules, screenshot discipline, gait & brightness calibration |
+| [Reference](docs/REFERENCE.md) | Route contract, layout, license |
 
 ## 3D Director Stage page
 
@@ -38,7 +107,7 @@ staging goes up to 4, and multi-person video clips auto-place members by seat an
 
 ## Animation clips
 
-59 motion clips (locomotion / gestures / head / sitting / dance / sports / combat / archery),
+74 entries in the motion vocabulary (locomotion / gestures / head / sitting / dance / sports / combat / archery),
 filterable by source (primitive / body animation / video-imported); LLM text-to-animation with
 auto-mount.
 
@@ -79,8 +148,7 @@ frame.
    ```
 3. Activate: `POST /studio/ext/reload` (or restart the host). A "3D Director Stage" card then
    appears in the creation section, and "Director Reference" / "3D Pose" nodes appear under the
-   canvas "Add node" menu. The old `pose` extension can be uninstalled (its capabilities are
-   merged into this one).
+   canvas "Add node" menu.
 
 ## Trust model
 
@@ -213,7 +281,7 @@ manifest.json               # id=director, api=1, host=host/index.js, tools=host
 host/src/*.ts              # index.ts (routes + fallbacks), director.ts (core), director-consts.ts,
                            # agent.ts (agent command bridge), tools.ts (agent tools),
                            # poselib.ts (pose library serving), models.ts (body model serving), contract.ts (vendored)
-lib/                       # inlined 3d-pose-art library: stage.js + core/pose/timeline/animation/motion/export/ui
+lib/                       # stage.js + core/pose/timeline/animation/motion/export/ui
                            #   + lib/public/ (body / prop assets)
 pose-lib/                  # shipped pose library (sync source; scripts/sync_pose_lib.ps1 populates the data root)
 web/src/*.ts               # director page modules: page/chrome/widgets/context/pose/props/camera/shots/anim/agent-bridge + i18n-ext + ext

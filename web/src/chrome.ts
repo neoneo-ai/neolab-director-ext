@@ -14,7 +14,7 @@ export interface Chrome {
   dockL: HTMLElement;
   dockR: HTMLElement;
   /** 一扇弹层 = 工具条上一颗钮 + 挂在顶栏下方的一块面板 */
-  popPanel(o: { key: string; label: string; iconKey: string; side: "left" | "right" }): HTMLElement;
+  popPanel(o: { key: string; label: string; iconKey: string; iconSvg?: string; side: "left" | "right" }): HTMLElement;
   /** 工具条上直接干一件事的钮（视角 / 截图导出 / 送生成 / 送到画布） */
   dockAction(side: "left" | "right", o: { label: string; iconKey: string; action: () => void }): HTMLButtonElement;
   /** 工具条上一颗钮 + hover 弹出的小菜单（导出合并菜单：截图/送生成/送画布/视频） */
@@ -54,12 +54,22 @@ export function createChrome(host: HTMLElement): Chrome {
     hit.chip.classList.add("ns-director-dock-btn-on");
     hit.chip.setAttribute("aria-expanded", "true");
   }
-  function popPanel(o: { key: string; label: string; iconKey: string; side: "left" | "right" }): HTMLElement {
+  /** studio 图标表没有的图形走 iconSvg：24×24 viewBox、stroke currentColor、圆头圆角，与 icon() 同口径 */
+  function customIcon(inner: string, size = 14): SVGElement {
+    const box = document.createElement("span");
+    box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"`
+      + ` viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"`
+      + ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`
+      + ` style="flex:none;vertical-align:-3px">${inner}</svg>`;
+    return box.firstChild as SVGElement;
+  }
+  function popPanel(o: { key: string; label: string; iconKey: string; iconSvg?: string; side: "left" | "right" }): HTMLElement {
     const chip = el("button", {
       class: "ns-director-btn ns-director-dock-btn",
       attrs: { type: "button", "aria-expanded": "false", "aria-label": o.label, title: o.label },
     }) as HTMLButtonElement;
-    setIconLabel(chip, o.iconKey, o.label);
+    if (o.iconSvg) chip.replaceChildren(customIcon(o.iconSvg, 14), ` ${o.label}`);
+    else setIconLabel(chip, o.iconKey, o.label);
     const close = el("button", {
       class: "ns-director-btn ns-director-pop-close",
       attrs: { type: "button", title: t("关闭面板（Esc）") },

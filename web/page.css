@@ -51,6 +51,19 @@
   height: 100%;
 }
 
+/* 快捷键常驻提示：舞台左下角淡字，不挡画布交互（pointer-events:none） */
+.ns-director-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 5;
+  padding: 4px 8px;
+  color: var(--ns-dim, #888);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* 裁切参考框：标出截图会保留的区域（cover 裁切），框外压暗；不挡鼠标 */
 .ns-director-crop {
   position: absolute;

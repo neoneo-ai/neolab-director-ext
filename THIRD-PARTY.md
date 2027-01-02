@@ -11,7 +11,7 @@
   「multiple instances」控制台警告，属已知代价）。
 - **CC0 标准素体 / 内置道具** — `lib/public/models/`（bodyMale/bodyFemale 等 GLB + props），
   由宿主 `/director-models/` 伺服。逐文件来源与授权登记在 `lib/public/models/ATTRIBUTION.md`。
-- **MakeHuman Community 姿势包（CC0 / CC-BY 混合）** — `pose-lib/`（出厂姿势库 100 条 + 缩略图），
+- **MakeHuman Community 姿势包（CC0 / CC-BY 混合）** — `pose-lib/`（出厂姿势库 69 条 + 缩略图），
   逐条授权写在场景文件 `meta.source` 里，汇总见 `pose-lib/ATTRIBUTION.md`。
 - **NatuPy（MIT）** — 胸部惯性物理的 JS 移植参考与系数数据，见 `lib/public/natupy/LICENSE`。
 - **3d-pose-art 库本体** — 原独立仓库（demo → 库），现内联为本仓库 `lib/`（本仓库自有代码，

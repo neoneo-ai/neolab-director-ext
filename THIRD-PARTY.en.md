@@ -14,7 +14,7 @@ into `pose-lib/`. Third-party sources distributed with the package:
 - **CC0 standard bodies / built-in props** — `lib/public/models/` (bodyMale/bodyFemale etc. GLBs
   + props), served by the host under `/director-models/`. Per-file sources and licenses are
   registered in `lib/public/models/ATTRIBUTION.md`.
-- **MakeHuman Community pose packs (mixed CC0 / CC-BY)** — `pose-lib/` (100 shipped poses +
+- **MakeHuman Community pose packs (mixed CC0 / CC-BY)** — `pose-lib/` (69 shipped poses +
   thumbnails); per-entry licenses are written in each scene file's `meta.source`, summarized in
   `pose-lib/ATTRIBUTION.md`.
 - **NatuPy (MIT)** — reference and coefficient data for the JS port of chest-inertia physics;

@@ -36,7 +36,7 @@ npm run build        # 产物重建（host/*.js + web/page.js + web/stage.js）
 
 - **注释解释「为什么」**，不复述代码；踩过的坑写进 `AGENTS.md` 对应小节。
 - 宿主路由 / agent 工具的错误码逐字同源（`{ success: false, code, error }`），不静默等、不吞错。
-- 库出口形状（`stageApi` / `__poseDebug`）加键时锚点要带独有上下文（见 README「给库加公开键时」）。
+- 库出口形状（`stageApi` / `__poseDebug`）加键时锚点要带独有上下文（见 [docs/START.md](docs/START.md)「给库加公开键时」）。
 - 词表住库、经出口透出，宿主不复刻（`director_stage` 的 action 词表由页自述）。
 
 ## 资源与授权

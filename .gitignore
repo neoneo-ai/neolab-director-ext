@@ -12,6 +12,9 @@ scripts/blender/out/
 # 视频抽动作的本地溯源账本（源视频路径 / m2mr 产物映射）——个人路径不入库
 motion-sources.local.json
 
+# Mixamo FBX 原件不入库（仅限个人使用）；烘好的 .clip.json 入库
+lib/public/models/*.fbx
+
 # 本地导入产物不入库（授权原因；登记口径见 lib/public/models/ATTRIBUTION.md）
 lib/public/models/props/prop-*.glb
 lib/public/models/bodyMPFB-*.glb

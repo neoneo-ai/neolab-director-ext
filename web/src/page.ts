@@ -51,6 +51,13 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
   // assetBase 指向宿主伺服的模型前缀（/director-models/ → 库 public/），素体走真 GLB。
   const stageHost = el("div", { class: "ns-director-stage" });
   host.appendChild(stageHost);
+  /* 常驻快捷键提示：stage 是 ui:false（stage 层 toast 静默），提示必须在页面层。
+     与 docs/KEYBOARD.md 同口径：WASD / 方向键移视角、Space/C 升降、Shift 加速、拖拽转视角、滚轮缩放。 */
+  const hint = el("div", {
+    class: "ns-director-hint",
+    text: t("WASD / ↑↓←→ 移视角 · Space/C 升降 · Shift 加速 · 拖拽转视角 · 滚轮缩放"),
+  });
+  stageHost.appendChild(hint);
   const stage = createStage(stageHost, {
     ui: false,
     debug: false,
@@ -645,7 +652,10 @@ async function renderDirector(host: HTMLElement, ctx?: { query: Record<string, s
 
   // ── 动画：自然语言 → LLM 写节拍脚本 → timeline/script 展开播放（带 move 的拍角色真的挪位）。
   //    侧弹层（不是居中大弹窗）：340px 贴左边不挡画布；dock 钮 / Esc / 点外关闭归 chrome.popPanel。 ──
-  const animPop = chrome.popPanel({ key: "anim", label: t("动画"), iconKey: "sparkles", side: "left" });
+  /* 动画钮用跑步小人（studio 图标表没有这一枚，走 iconSvg 自定义） */
+  const RUN_ICON = '<circle cx="14" cy="4" r="2"/><path d="M12.5 7 10 11"/><path d="M12.5 7 15.5 9.5"/>'
+    + '<path d="M11 8.5 7.5 9.5"/><path d="M10 11 12.5 14 12.5 19"/><path d="M10 11 7.5 14 4.5 14.5"/>';
+  const animPop = chrome.popPanel({ key: "anim", label: t("动画"), iconKey: "sparkles", iconSvg: RUN_ICON, side: "left" });
   host.append(animPop);
   createAnimationPanel(stage, animPop);
 

@@ -77,6 +77,24 @@ const PACK_LABELS = {
   'great-sword-slash': '巨剑连斩',
   'strut-walking': '昂首阔步',
   'aerial-evade': '空中规避',
+  /* Mixamo 批量补充（PRESETS 对应） */
+  'climbing-ladder': '攀梯',
+  'descending-stairs': '下楼梯',
+  ducking: '潜伏',
+  'edge-slip': '边缘滑移',
+  jumping: '单手撑地跳',
+  'open-door-outwards': '向外开门',
+  'opening-a-filing-cabinet': '打开文件柜',
+  'pick-fruit': '采摘水果',
+  'run-to-flip': '冲刺翻转',
+  'run-to-stop': '冲刺急停',
+  'running-jump': '助跑跳跃',
+  'running-slide': '滑步',
+  'vault-over-box': '翻越盒子',
+  'two-cycle-sprint': '两圈冲刺',
+  'picking-up-object': '拾取物品',
+  'standard-walk': '标准步行',
+  'standard-run': '标准跑步',
 };
 
 async function main() {

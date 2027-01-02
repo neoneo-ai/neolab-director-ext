@@ -2,6 +2,176 @@
   "version": 1,
   "clips": [
     {
+      "file": "climbing-ladder.clip.json",
+      "key": "climbing-ladder_glb",
+      "label": "攀梯",
+      "group": "移动",
+      "cyclical": false,
+      "character": "climbing-ladder",
+      "duration": 0.767,
+      "tracks": 54
+    },
+    {
+      "file": "descending-stairs.clip.json",
+      "key": "descending-stairs_glb",
+      "label": "下楼梯",
+      "group": "移动",
+      "cyclical": false,
+      "character": "descending-stairs",
+      "duration": 0.933,
+      "tracks": 54
+    },
+    {
+      "file": "ducking.clip.json",
+      "key": "ducking_glb",
+      "label": "潜伏",
+      "group": "移动",
+      "cyclical": false,
+      "character": "ducking",
+      "duration": 1.533,
+      "tracks": 54
+    },
+    {
+      "file": "edge-slip.clip.json",
+      "key": "edge-slip_glb",
+      "label": "边缘滑移",
+      "group": "运动",
+      "cyclical": false,
+      "character": "edge-slip",
+      "duration": 2.467,
+      "tracks": 54
+    },
+    {
+      "file": "jumping.clip.json",
+      "key": "jumping_glb",
+      "label": "单手撑地跳",
+      "group": "移动",
+      "cyclical": false,
+      "character": "jumping",
+      "duration": 1.167,
+      "tracks": 54
+    },
+    {
+      "file": "open-door-outwards.clip.json",
+      "key": "open-door-outwards_glb",
+      "label": "向外开门",
+      "group": "运动",
+      "cyclical": false,
+      "character": "open-door-outwards",
+      "duration": 4.1,
+      "tracks": 54
+    },
+    {
+      "file": "opening-a-filing-cabinet.clip.json",
+      "key": "opening-a-filing-cabinet_glb",
+      "label": "打开文件柜",
+      "group": "运动",
+      "cyclical": false,
+      "character": "opening-a-filing-cabinet",
+      "duration": 14.167,
+      "tracks": 54
+    },
+    {
+      "file": "pick-fruit.clip.json",
+      "key": "pick-fruit_glb",
+      "label": "采摘水果",
+      "group": "运动",
+      "cyclical": false,
+      "character": "pick-fruit",
+      "duration": 6.2,
+      "tracks": 54
+    },
+    {
+      "file": "picking-up-object.clip.json",
+      "key": "picking-up-object_glb",
+      "label": "拾取物品",
+      "group": "运动",
+      "cyclical": false,
+      "character": "picking-up-object",
+      "duration": 3.433,
+      "tracks": 54
+    },
+    {
+      "file": "run-to-flip.clip.json",
+      "key": "run-to-flip_glb",
+      "label": "冲刺翻转",
+      "group": "移动",
+      "cyclical": true,
+      "character": "run-to-flip",
+      "duration": 2.233,
+      "tracks": 54
+    },
+    {
+      "file": "run-to-stop.clip.json",
+      "key": "run-to-stop_glb",
+      "label": "冲刺急停",
+      "group": "移动",
+      "cyclical": true,
+      "character": "run-to-stop",
+      "duration": 1.8,
+      "tracks": 54
+    },
+    {
+      "file": "running-jump.clip.json",
+      "key": "running-jump_glb",
+      "label": "助跑跳跃",
+      "group": "移动",
+      "cyclical": true,
+      "character": "running-jump",
+      "duration": 0.9,
+      "tracks": 54
+    },
+    {
+      "file": "running-slide.clip.json",
+      "key": "running-slide_glb",
+      "label": "滑步",
+      "group": "移动",
+      "cyclical": true,
+      "character": "running-slide",
+      "duration": 1.533,
+      "tracks": 54
+    },
+    {
+      "file": "standard-run.clip.json",
+      "key": "standard-run_glb",
+      "label": "标准跑步",
+      "group": "移动",
+      "cyclical": true,
+      "character": "standard-run",
+      "duration": 0.733,
+      "tracks": 54
+    },
+    {
+      "file": "standard-walk.clip.json",
+      "key": "standard-walk_glb",
+      "label": "标准步行",
+      "group": "移动",
+      "cyclical": true,
+      "character": "standard-walk",
+      "duration": 1.167,
+      "tracks": 54
+    },
+    {
+      "file": "two-cycle-sprint.clip.json",
+      "key": "two-cycle-sprint_glb",
+      "label": "两圈冲刺",
+      "group": "移动",
+      "cyclical": false,
+      "character": "two-cycle-sprint",
+      "duration": 1.067,
+      "tracks": 54
+    },
+    {
+      "file": "vault-over-box.clip.json",
+      "key": "vault-over-box_glb",
+      "label": "翻越盒子",
+      "group": "移动",
+      "cyclical": false,
+      "character": "vault-over-box",
+      "duration": 3.533,
+      "tracks": 54
+    },
+    {
       "file": "dance_hands.clip.json",
       "key": "dance_hands_glb",
       "label": "舞蹈·含手部",
